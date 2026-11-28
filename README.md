@@ -22,3 +22,26 @@ A 的采样循环与 C 的命令钩子由同一个代理进程加载。`sample_p
 ```bash
 python -B -m unittest discover -s tests -v
 ```
+
+## A 的输出文件
+
+A 将交给 B 回放的观测保存为 **UTF-8 JSONL**，例如 `rack5-seed7.jsonl`。每行是一个完整的 JSON 对象，代表一次交付给 B 的单个机柜观测。按交付时间排序。现场采集和合成测试使用相同格式，通过 `source` 区分来源。在线代理继续使用 `publish_observation()` 接收相同的两份快照。
+
+| 每行字段 | 类型 | A 填什么 |
+| --- | --- | --- |
+| `run_id`、`source` | 字符串 | 同一轮共用 `run_id`。`recorded` 表示现场采集，`fixture` 表示合成样例。可另附 `scenario` 和整数 `seed` 用于复现。 |
+| `rack_id` | 整数 | 目标机柜，取值 1–10。传感器与执行器使用 Controller 原名称，例如 `rack5-top-proximity`。 |
+| `sensor_received_offset_s`、`actuator_received_offset_s` | 数字，后者也可为 `null` | 分别在收到传感器、执行器响应时读取 `monotonic()`，减去本轮采集起点，单位为秒。复用旧响应时沿用其原接收时间。执行器响应缺失时用 `null`，并写 `actuator_snapshot: {"details":{}}`。 |
+| `frame_offset_s` | 数字 | A 将本帧交给 B 的时间，使用同一起点，取值大于或等于本帧已有的两个接收偏移。 |
+| `sensor_snapshot` | 对象 | 保留 Controller 的 `version`、`readings` 和 `quality`。B 使用顶部和底部的 `proximity`、`co2`、`temperature`、`smoke`。每个传感器的读数和质量按同一名称配对。 |
+| `actuator_snapshot` | 对象 | `details` 中保留该柜的 `door_lock`、`alarm`、`evac_light`。每项带 `commanded`、`effective` 和布尔值 `faulted`。 |
+
+`quality` 保留每个传感器的 `status`（`good`、`stale`、`missing`）、`sample_tick` 和 `age_seconds`。缺失数值写 `null`，保留上游给出的质量信息。同一传感器重读时保留原 `sample_tick`。趋势等派生字段可另存，B 仍能从采样值和质量复核依据。
+
+下面是一条可直接保存的合成记录。5 号机柜的顶部接近传感器丢包，底部读到零。警报已经生效，疏散灯实际值仍为 `0.6`。样例只列出本帧取得的通道。
+
+```jsonl
+{"run_id":"rack5-demo","source":"fixture","rack_id":5,"frame_offset_s":1.25,"sensor_received_offset_s":1.20,"actuator_received_offset_s":1.24,"sensor_snapshot":{"version":12,"readings":{"rack5-top-proximity":null,"rack5-bottom-proximity":0,"rack5-top-temperature":25},"quality":{"rack5-top-proximity":{"status":"missing","sample_tick":null,"age_seconds":null},"rack5-bottom-proximity":{"status":"good","sample_tick":10,"age_seconds":0},"rack5-top-temperature":{"status":"good","sample_tick":10,"age_seconds":0}}},"actuator_snapshot":{"details":{"rack5-door_lock":{"commanded":0,"effective":0,"faulted":false},"rack5-alarm":{"commanded":1,"effective":1,"faulted":false},"rack5-evac_light":{"commanded":1,"effective":0.6,"faulted":false}}}}
+```
+
+**回放时**，B 为每个 `run_id` 使用独立的 `BAssessment`。在同一回放时钟下，按 `frame_offset_s` 推进时间，将两份接收偏移映射为该时钟的 `sensor_received_at` 和 `actuator_received_at`，再调用 `observe()`。上面一行应得到 `occupancy=possibly_occupied`、`egress_status=unconfirmed`、`proposal_review=degraded`，原因包含 `PROXIMITY_EVIDENCE_INCOMPLETE` 和 `EGRESS_WARNING_PENDING`。
