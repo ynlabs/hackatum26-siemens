@@ -35,3 +35,6 @@ files_hashsums.md
 *.qcow2
 *.iso
 *.gguf
+
+# Additional local C environments
+.venv*/

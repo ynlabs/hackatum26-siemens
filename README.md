@@ -1,18 +1,29 @@
 # hackatum26-siemens
 Siemens Challenge – hackaTUM 2026
 
-## 当前进度
 
-仓库提供团队 Proxy 的最小集成脚手架。队友的安全模块尚未接入，
-`safety_adapter.py` 默认拒绝所有设备写指令；读取接口保持可用。
-这不是已经完成的安全方案。原先 8080 上运行的官方示例与本项目是不同进程。
+## Jiaqi 的 C 接入
+
+`jiaqi_Cpart` 已对齐 `feat/proxy-integration` 的统一 Proxy 接口。
+正式路径是 `proxy_app.py -> safety_adapter.review_command -> c_safety.reviewer`。
+C 不发送设备命令；允许的原命令和替代动作全部由 `proxy_app.py` 发送。
+B 尚未发布风险快照时默认拒绝，不进行临时网络采样。
+详见 [C 的统一接口与交接](docs/C_UNIFIED_HANDOFF.md)。
+旧版独立 C Proxy/Coordinator 只保留用于原型测试，不要与统一 Proxy 同时启动。
+
+## 集成脚手架原说明
+
+本分支已将 C 接入团队 Proxy，`safety_adapter.py` 调用 C 的纯裁决模块。
+B 尚未发布风险判断与对应观测时，默认拒绝设备写指令；读取接口保持可用。
+后台采样与 B 发布循环仍需接入，这不是已经完成的全场景安全方案。
+原先 8080 上运行的官方示例与本项目是不同进程。
 
 ## 文件与负责人
 
 | 文件 | 用途 |
 |---|---|
 | `proxy_app.py` | 集成负责人：接收请求、调用审核入口、落实允许/拒绝/替代决定 |
-| `safety_adapter.py` | 集成负责人对接队友真实入口的位置，目前仅有拒绝占位逻辑 |
+| `safety_adapter.py` | 调用 C 裁决，提供 B 风险发布和实验重置入口 |
 | `.env.example` | 不含密钥的本机配置示例 |
 | `requirements.txt` | Python 依赖 |
 | `scripts/start_proxy.sh` | 启动团队 Proxy，终端按 Ctrl+C 停止它 |
@@ -63,10 +74,10 @@ python -m unittest discover -s tests -v
 未接入队友模块时，合法设备操作会返回：
 
 ```json
-{"status": "blocked", "reason": "Safety modules are not connected yet."}
+{"status": "blocked", "reason": "B_ASSESSMENT_UNAVAILABLE: B has not published risk evidence for this rack."}
 ```
 
-这是预期行为。后续在 adapter 中接入队友的统一判断函数，见 [接口约定](docs/integration.md)。
+这是未发布 B 数据时的预期行为。接入方式见 [C 统一接口](docs/C_UNIFIED_HANDOFF.md)。
 控制请求通过 `POST /actuator/{name}/command`，请求体为 `{"value": 0}` 或 `{"value": 1}`。
 不支持的写接口不会透传。日志输出 request_id、审核决定和 Controller 响应状态，Token 不写入日志。
 
