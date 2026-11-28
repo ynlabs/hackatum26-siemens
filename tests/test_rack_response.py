@@ -3,7 +3,7 @@ from contextlib import ExitStack
 import unittest
 from unittest.mock import patch
 
-from b_risk.b_assessment import BAssessment
+from b_risk import BAssessment
 from b_risk.proposal_policy import automatic_warning_block, command_allowed
 
 
@@ -11,8 +11,8 @@ class RackResponseTest(unittest.TestCase):
     def test_local_gap_and_independent_rescue(self):
         now = 100.0
         with ExitStack() as stack:
-            for module in ("interlock", "occupancy_risk", "risk_estimator"):
-                stack.enter_context(patch(f"b_risk.{module}.monotonic", new=lambda: now))
+            for module in ("b_risk.interlock", "b_risk.occupancy_risk", "b_risk.risk_estimator"):
+                stack.enter_context(patch(f"{module}.monotonic", new=lambda: now))
             b = BAssessment(clock=lambda: now)
             outcomes = {}
             for tick in range(21):

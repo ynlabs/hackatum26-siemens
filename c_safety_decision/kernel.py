@@ -12,6 +12,11 @@ from threading import Lock
 
 DEVICES = frozenset({"alarm", "evac_light", "door_lock", "gas_pump", "sprinkler",
                      "hvac", "exhaust_fan", "power_breaker"})
+# Simulator-specific response thresholds, aligned with B Assessment 0c9ce02.
+WARNING_EFFECTIVE_MIN = .7
+WATER_BREAKER_MIN = .95
+WATER_START_MAX_LOAD = .25
+WATER_HOLD_MAX_LOAD = .45
 NAME = re.compile(r"rack([1-9]|10)-([a-z_]+)")
 
 
@@ -264,10 +269,10 @@ class Policy:
             if not evidence.fresh(evidence.sensor_received_at, now, self.max_age):
                 return result("block", "OBSERVATION_STALE", "Require a current observation when withdrawing water.")
             power = evidence.pair("power", now, self.max_age)
-            isolated = evidence.effective("power_breaker", 1, now, self.max_age, minimum_on=.95)
+            isolated = evidence.effective("power_breaker", 1, now, self.max_age, minimum_on=WATER_BREAKER_MIN)
             # Loss of isolation is sufficient to withdraw water even if a
             # thermal channel is missing. It cannot authorize starting water.
-            if not isolated or power is None or max(power) > .45:
+            if not isolated or power is None or max(power) > WATER_HOLD_MAX_LOAD:
                 return result("allow", "STOP_WATER", "Withdraw water on loss of confirmed electrical isolation.")
             forecast_claimed = isinstance(assessment, dict) and assessment.get("hazard_projected") is True
             cooled = (temp is not None and smoke is not None and not hazard and not forecast_claimed
@@ -284,7 +289,7 @@ class Policy:
             if evidence.feedback(d, now, self.max_age) is None:
                 return result("block", "TARGET_FEEDBACK_UNAVAILABLE", "Require fresh healthy target actuator feedback.")
             if (not evidence.effective("door_lock", 0, now, self.max_age)
-                    or not all(evidence.effective(device, 1, now, self.max_age, minimum_on=.7)
+                    or not all(evidence.effective(device, 1, now, self.max_age, minimum_on=WARNING_EFFECTIVE_MIN)
                                for device in ("alarm", "evac_light"))):
                 return result("defer", "EGRESS_LIGHT_NOT_CONFIRMED", "Wait for an unlocked exit, effective alarm and evacuation lighting before isolation.", ("egress_effective",), True)
             return result("allow", "ISOLATE_HAZARDOUS_RACK", "Local fire with unlocked exit and effective evacuation signals.")
@@ -292,14 +297,14 @@ class Policy:
             if evidence.feedback(d, now, self.max_age) is None:
                 return result("block", "TARGET_FEEDBACK_UNAVAILABLE", "Require fresh healthy sprinkler feedback.")
             power = evidence.pair("power", now, self.max_age)
-            isolated = evidence.effective("power_breaker", 1, now, self.max_age, minimum_on=.95)
+            isolated = evidence.effective("power_breaker", 1, now, self.max_age, minimum_on=WATER_BREAKER_MIN)
             if not hazard:
                 return result("block", "NO_HAZARD_FOR_WATER", "No measured hazard justifies water damage.")
-            if not isolated or power is None or max(power) > .25:
+            if not isolated or power is None or max(power) > WATER_START_MAX_LOAD:
                 return result("defer", "POWER_NOT_CONFIRMED_OFF", "Require healthy effective breaker and fresh low top/bottom power readings.", ("breaker_effective", "power_low"), True)
             return result("allow", "WATER_AFTER_POWER_ISOLATION", "Local water interlock satisfied; water still damages assets.")
         if d == "hvac":
-            if v == 1 and max(smoke) >= 20:
+            if v == 1 and hazard:
                 return result("block", "SMOKE_RECIRCULATION_RISK", "Do not recirculate observed smoke.", signal=True)
             if v == 0 and not (hazard or forecast):
                 return result("block", "COOLING_STOP_UNJUSTIFIED", "No measured hazard justifies stopping cooling.")

@@ -83,3 +83,8 @@ python -B -m b_risk.replay_b tests/data/rack5-recorded.jsonl --tick-hz 1 --propo
 这些是比赛模拟器参数。队友进程内评分结果不能直接当作统一 HTTP Proxy 的测试成绩。
 
 统一入口已接入队友 A 的采集/清洗帧及执行流程；真实环境动态联调仍待完成，参见根目录 README。
+
+B 独立启动器的自动救援线程不属于团队 Proxy，不在本包启动。主动响应已由
+`ProxyRuntime.respond_once()` 经标准审核/统一执行路径实现，不能另起旁路写设备。
+与 `jiaqi_Cpart@3937493` 合并时保留以上停水/停气振荡修复；C 的独立规则见
+[C/B 对齐说明](../docs/C_B_PROXY_ALIGNMENT.md)。

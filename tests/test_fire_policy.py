@@ -48,6 +48,14 @@ class FirePolicyTests(unittest.TestCase):
             self.assertFalse(self.decide("power_breaker", 1).allowed)
             self.assertFalse(self.decide("sprinkler", 1).allowed)
 
+    def test_hvac_start_independently_blocks_measured_early_fire(self):
+        for temperature, smoke, allowed in ((45, 2, False), (44.99, 2, True),
+                                             (45, 1.99, True), (60, 0, False),
+                                             (30, 20, False)):
+            with self.subTest(temperature=temperature, smoke=smoke):
+                thermal(self.e, temperature, smoke)
+                self.assertEqual(self.decide("hvac", 1).allowed, allowed)
+
     def test_isolation_requires_all_three_egress_feedbacks(self):
         for device in ("alarm", "evac_light"):
             self.e.actuators["details"][f"rack5-{device}"]["effective"] = .7

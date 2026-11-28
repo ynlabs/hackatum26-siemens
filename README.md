@@ -19,6 +19,8 @@ A 来自 PR #7 的 `observation_cleaning_service`，已接入统一入口。
 B 已归入 `b_risk/`，来源为
 [Assessment 的 0c9ce02](https://github.com/ynlabs/hackatum26-siemens/commit/0c9ce0295500fe0ba2e688ced6f64f267eec49e3)。
 **本次已整合主动疏散和局部灭火响应；新版仍需重新运行真实 HTTP + Agent 动态测试。**
+C 同时吸收 [jiaqi_Cpart 的 3937493](https://github.com/ynlabs/hackatum26-siemens/commit/3937493199c6d8d5d1c4c1871eeb10ecfde2b1ac)
+中的独立 HVAC 火情审核、阈值常量和联合测试，保留已集成的预测与停水保护，见 [C/B 对齐说明](docs/C_B_PROXY_ALIGNMENT.md)。
 入口参照 Siemens `participant_architecture_examples/proxy_example.py` 的 Flask 转发结构，
 保留传感器质量与原始接收时间，由 A 清洗无效数值，不采用示例中默认放行及任意 POST 转发的行为。
 
@@ -101,7 +103,7 @@ Proxy 是唯一调度者：A 使用同步 `ingest/latest_frame` 模式，不额�
 
 | 文件 | 作用 |
 |---|---|
-| `c_safety_decision/safety_adapter.py` | 对外接口：发布风险、审核命令、重置 |
+| `c_safety_decision/safety_adapter.py` | 旧接口兼容层；标准 Proxy 直接持有 reviewer，不使用此单例 |
 | `c_safety_decision/reviewer.py` | 根据风险和观测返回 allow / block / replace |
 | `c_safety_decision/kernel.py` | 设备规则、观测结构、缓存和新鲜度检查 |
 
