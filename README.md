@@ -5,6 +5,7 @@ Siemens Challenge – hackaTUM 2026
 
 新增的 C 安全执行层位于 `c_safety/`。原有 A/B 模块和默认模板接口保持原样。
 该模块需要显式接入，不会因导入代码就开始控制机房。
+个人开发分支为 `jiaqi_Cpart`。温度/烟雾趋势由 B 负责，C 消费约定的观测和风险输出。
 
 详见 [C 的方案、接口、运行与讲解说明](docs/C_HANDOFF.md)。
 

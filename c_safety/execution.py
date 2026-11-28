@@ -1,7 +1,7 @@
 """Single-process single-writer execution with explicit, default-off automation.
 
 Transport.send must have a bounded timeout and must never retry writes itself.
-This module does not provide a real HTTP transport until team authority is agreed.
+The optional HTTP transport is in proxy.py; imports never start device writes.
 """
 
 from dataclasses import asdict, dataclass, field
