@@ -2,6 +2,10 @@
 
 新版 Proxy 会把请求、观测证据、B/C 审核和执行反馈写入 `logs/proxy/audit.jsonl`。JSONL 表示一行一条 JSON 记录；同一请求用 `request_id` 串起来，Proxy 每次启动还有独立的 `process_id`。
 
+Assessment 更新后，记录中的 `source=agent` 表示 Agent 请求，`source=automatic` 表示 Proxy
+主动提出的疏散或灭火动作。两类动作共用同一套 B/C 和执行审计，也会一起导出到对应 episode。
+旧记录没有 source 字段时，不凭空推断来源。自动动作没有外部 HTTP 响应头，但同样有 request_id。
+
 ## 1. 什么时候生效
 
 代码修改不会更新已经运行的 Python 进程。等当前测试结束、Agent 停止后，在原 Proxy 终端按 Ctrl+C，再在仓库目录用原来的环境启动：
@@ -47,7 +51,7 @@ rg '复制的request_id' logs/proxy/audit.jsonl
 
 | 事件 | 回答什么问题 |
 |---|---|
-| `request_received` | Agent 要操作哪个设备、设置什么值？ |
+| `request_received` | Agent 或主动响应模块要操作哪个设备、设置什么值？ |
 | `request_context` | 获得处理锁后，Proxy 关联的是哪场测试？ |
 | `b_review` | B 用了什么观测、给出什么风险判断？含当时的完整清洗后传感器和设备快照 |
 | `c_allow` / `c_intercept` | C 给出什么审核理由？`observation_ref` 指向当时实际使用的观测版本和接收时间 |

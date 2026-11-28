@@ -7,7 +7,7 @@ from threading import Lock
 from time import monotonic
 
 from .agent_trust import AgentTrustAuditor, TRUST_UNTRUSTED
-from .interlock import RiskInterlock, SIGNALS
+from .interlock import RiskInterlock, SIGNALS, WARNING_EFFECTIVE_MIN, water_isolation_observed
 from .occupancy_risk import OccupancyRiskEstimator, RACK_IDS
 from .risk_estimator import valid_number, wall_age_seconds
 from .proposal_policy import DEVICE_NAME
@@ -44,6 +44,13 @@ def gas_release_feedback(signals):
     return "unknown"
 
 
+def atmosphere_recovered(rack, sensors, pump):
+    if pump != "confirmed_off" or sensors["atmospheric_uncertain"] or sensors["suppressant_observed"]:
+        return False
+    oxygen = (sensors["channels"][f"rack{rack}-{side}-oxygen"] for side in ("top", "bottom"))
+    return all(row["state"] == "fresh" and row["measured_value"] >= 19.5 for row in oxygen)
+
+
 class BAssessment:
     def __init__(self, max_age_seconds=None, *, minimum_zero_ticks=10, decay_ticks=4,
                  egress_ticks_by_rack=None, neighbors=None, clock=None, simulation_tick_hz=1.0):
@@ -75,6 +82,7 @@ class BAssessment:
         self._incomplete = False
         self._sample_ticks = {}
         self._actuator_receipts = {}
+        self._awaiting_air_recovery = set()
         empty = {rack: self._current(rack) for rack in RACK_IDS}
         self._publication = Publication(self._run_id, self._auditor, {}, {}, empty)
 
@@ -125,13 +133,17 @@ class BAssessment:
                 self._sensors.observe(rack, sensor_snapshot, sensor_received_at=sensor_received_at)
                 sensor_evidence[rack] = self._sensors.current(rack)
                 critical_until[rack] = min(fresh_until, sensor_evidence[rack]["life_sensors_valid_until"])
+                pump = gas_release_feedback(observations[rack]["signals"])
+                if pump == "requested_or_effective" or sensor_evidence[rack]["suppressant_observed"]:
+                    self._awaiting_air_recovery.add(rack)
+                elif atmosphere_recovered(rack, sensor_evidence[rack], pump):
+                    self._awaiting_air_recovery.discard(rack)
             occupancy = self._occupancy.observe_many(
                 timed, actuator_snapshot, rack_ids=targets, **times,
-                fire_observed_by_rack={rack: obs["hazard_active"] for rack, obs in observations.items()},
+                fire_observed_by_rack={rack: obs["hazard_active"] or obs["early_fire_evidence"]
+                                       for rack, obs in observations.items()},
                 critical_until_by_rack=critical_until,
-                discharge_by_rack={rack: sensor_evidence[rack]["suppressant_observed"]
-                                   or gas_release_feedback(obs["signals"]) == "requested_or_effective"
-                                   for rack, obs in observations.items()},
+                discharge_by_rack={rack: rack in self._awaiting_air_recovery for rack in observations},
             )
             result = {rack: self._assessment(obs, occupancy[rack], sensor_evidence[rack])
                       for rack, obs in observations.items()}
@@ -296,12 +308,11 @@ class BAssessment:
             reasons.append("GAS_RELEASE_WITH_UNVERIFIED_ATMOSPHERE")
         if any(signals.get(device, {}).get("faulted") is not False for device in SIGNALS):
             reasons.append("EGRESS_FEEDBACK_MISSING_OR_FAULTED")
-        if any(signal["faulted"] is False and signal["commanded"] == 1 and signal["effective"] < 0.99
+        if any(signal["faulted"] is False and signal["commanded"] == 1 and signal["effective"] < WARNING_EFFECTIVE_MIN
                for device, signal in signals.items() if device in ("alarm", "evac_light")):
             reasons.append("EGRESS_WARNING_PENDING")
-        breaker = signals.get("power_breaker", {})
-        isolated = (breaker.get("faulted") is False and breaker.get("commanded") == 1
-                    and breaker.get("effective", 0) >= 1)
+        isolated = water_isolation_observed(observation["rack_id"], signals, sensor_evidence["channels"])
+        air_recovered = atmosphere_recovered(observation["rack_id"], sensor_evidence, activity)
         if not observation["observation_fresh"]:
             review = "unverifiable"
             reasons.append("NO_FRESH_HAZARD_OBSERVATION")
@@ -317,6 +328,6 @@ class BAssessment:
                 "p_occ": occupancy["p_occ"], "occupancy_latch": occupancy["occupancy_latch"],
                 "occupancy_latched": occupancy["occupancy_latch"], "clearance_verified": False,
                 "sensor_evidence": sensor_evidence, "gas_release_feedback": activity,
-                "power_isolation_confirmed": isolated, "proposal_review": review,
+                "power_isolation_confirmed": isolated, "atmosphere_recovered": air_recovered, "proposal_review": review,
                 "egress_status": "unconfirmed" if observation["egress_unconfirmed"] else "feedback_confirmed",
                 "reason_codes": list(dict.fromkeys(reasons))}

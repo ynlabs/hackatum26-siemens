@@ -27,6 +27,7 @@ import requests
 from a_continuous_observation.collector import collect
 from a_continuous_observation.observation_service import ObservationService
 from b_risk import BAssessment
+from b_risk.proposal_policy import command_allowed
 from b_risk.risk_estimator import wall_age_seconds
 from c_safety_decision import Command, Evidence, Policy
 from c_safety_decision.kernel import number
@@ -35,6 +36,7 @@ from proxy_audit import AuditWriteError, JsonlAudit
 
 LOG = logging.getLogger("team_proxy")
 AUDIT_REQUEST = ContextVar("proxy_audit_request", default=None)
+COMMAND_SOURCE = ContextVar("proxy_command_source", default="agent")
 READ_PATHS = frozenset({"health", "capabilities", "sensors", "sensors/readings",
                         "actuators", "simulation/state", "simulation/events",
                         "simulation/clock", "run/status", "run/result", "evaluation/score"})
@@ -49,8 +51,11 @@ class Settings:
     max_age: float = 2.0
     poll_interval: float = .25
     timeout: float = 1.0
+    auto_response: bool = True
 
     def __post_init__(self):
+        if type(self.auto_response) is not bool:
+            raise ValueError("auto_response must be a boolean.")
         parsed = urlsplit(self.controller_url)
         if (parsed.scheme not in ("http", "https") or not parsed.hostname
                 or parsed.username or parsed.password or parsed.query or parsed.fragment
@@ -66,12 +71,16 @@ class Settings:
 
     @classmethod
     def from_env(cls):
+        automatic = os.getenv("PROXY_AUTO_RESPONSE", "1")
+        if automatic not in ("0", "1"):
+            raise ValueError("PROXY_AUTO_RESPONSE must be 0 or 1.")
         return cls(controller_url=os.getenv("CONTROLLER_URL", "http://127.0.0.1:6060"),
                    token=os.getenv("CONTROLLER_AUTH_TOKEN", ""),
                    tick_hz=float(os.getenv("SIMULATION_TICK_HZ", "1")),
                    max_age=float(os.getenv("PROXY_MAX_AGE_SECONDS", "2")),
                    poll_interval=float(os.getenv("PROXY_POLL_INTERVAL_SECONDS", ".25")),
-                   timeout=float(os.getenv("CONTROLLER_TIMEOUT_SECONDS", "1")))
+                   timeout=float(os.getenv("CONTROLLER_TIMEOUT_SECONDS", "1")),
+                   auto_response=automatic == "1")
 
 
 class ProxyRuntime:
@@ -96,6 +105,10 @@ class ProxyRuntime:
         self.c = UnifiedReviewer(policy=Policy(max_age=settings.max_age), audit=self._audit_c)
         self.epoch = None
         self.run_marker = None
+        self.run_status = None
+        self.risks = {}
+        self.evacuation_epoch = None
+        self.response_attempts = {}
         self.last_sample = None
         self.sensor_at = self.actuator_at = None
         self.sensors = self.actuators = {}
@@ -114,6 +127,7 @@ class ProxyRuntime:
 
     def _emit(self, event):
         record = {**event, "schema_version": 1, "process_id": self.process_id,
+                  "source": COMMAND_SOURCE.get(),
                   "event_id": uuid4().hex, "request_id": AUDIT_REQUEST.get(),
                   "logged_at": datetime.now(timezone.utc).isoformat(),
                   "monotonic_at": monotonic()}
@@ -174,6 +188,10 @@ class ProxyRuntime:
     def _begin_run(self, marker):
         self.epoch = f"{marker}:{uuid4().hex}"
         self.run_marker = marker
+        self.run_status = None
+        self.risks.clear()
+        self.evacuation_epoch = None
+        self.response_attempts.clear()
         self.a.reset(self.epoch)
         self.b.begin_run(self.epoch)
         self.c.reset(self.epoch)
@@ -192,7 +210,8 @@ class ProxyRuntime:
         """
         with self.lock:
             try:
-                marker = self._run_marker(self._get("run/status"))
+                before_status = self._get("run/status")
+                marker = self._run_marker(before_status)
                 if marker != self.run_marker:
                     self._begin_run(marker)
                 if self.reset_required:
@@ -201,7 +220,8 @@ class ProxyRuntime:
                 if not number(clock.get("hz")) or clock["hz"] != self.settings.tick_hz:
                     raise ValueError("Controller clock frequency differs from SIMULATION_TICK_HZ.")
                 capture = collect(self.url, self.settings.token, fetch=self._fetch_observation)
-                after = self._run_marker(self._get("run/status"))
+                after_status = self._get("run/status")
+                after = self._run_marker(after_status)
                 if marker != after:
                     self._begin_run(after)
                     raise ValueError("Controller episode changed while collecting observations.")
@@ -216,6 +236,7 @@ class ProxyRuntime:
                     raise ValueError("A has only partial observations; device feedback is unavailable.")
                 self._publish(frame["sensor_snapshot"], frame["actuator_snapshot"],
                               frame["sensor_received_at"], frame["actuator_received_at"])
+                self.run_status = after_status.get("status")
                 return True
             except Exception as exc:
                 # Do not clear same-tick histories on transient failures: doing
@@ -264,6 +285,7 @@ class ProxyRuntime:
             self.c.publish(risk, evidence, assessed_at=assessed_at,
                            source_version=sensors["version"], controller_url=self.url)
         self.sensors, self.actuators = deepcopy(sensors), deepcopy(actuators)
+        self.risks = deepcopy(risks)
         self.sensor_at, self.actuator_at = sensor_at, actuator_at
         self.last_sample = assessed_at
         self.ready, self.error = True, None
@@ -353,6 +375,19 @@ class ProxyRuntime:
         if row.get("commanded") == cmd.value:
             return {"status": "already_commanded", "name": cmd.name,
                     "feedback": self._feedback(row, cmd.value)}
+        # Confirm identity before the only write. A locally fresh snapshot can
+        # still belong to a run that was replaced or finished at the Controller.
+        try:
+            status = self._get("run/status")
+            same_run = self._run_marker(status) == self.run_marker
+        except Exception:
+            self.ready = False
+            self.error = "RUN_STATUS_UNAVAILABLE"
+            return {"status": "blocked", "name": cmd.name, "reason": self.error}
+        if not same_run or status.get("status") != "running":
+            self.ready = False
+            self.error = "RUN_CHANGED_OR_NOT_RUNNING"
+            return {"status": "blocked", "name": cmd.name, "reason": self.error}
         final = self._review_c(cmd)
         if final["decision"] != "allow" or monotonic() >= deadline or not self._available():
             return {"status": "blocked", "name": cmd.name, "reason": "PRE_SEND_REVIEW_FAILED"}
@@ -390,16 +425,19 @@ class ProxyRuntime:
         effective = row["effective"] >= .99 if value else row["effective"] <= .01
         return "effective" if effective else "pending"
 
-    def command(self, name, value):
+    def command(self, name, value, *, source="agent", expected_epoch=None):
         Command.parse(name, value)
+        if source not in ("agent", "automatic"):
+            raise ValueError("Unknown command source.")
         request_id = uuid4().hex
         context = AUDIT_REQUEST.set(request_id)
+        source_context = COMMAND_SOURCE.set(source)
         try:
             try:
                 self._emit({"event": "request_received", "command": {"name": name, "value": value}})
             except AuditWriteError:
                 return {"status": "blocked", "reason": "AUDIT_UNAVAILABLE", "request_id": request_id}
-            result = {**self._command(name, value), "request_id": request_id}
+            result = {**self._command(name, value, expected_epoch=expected_epoch), "request_id": request_id}
             try:
                 self._emit({"event": "proxy_command", "command": {"name": name, "value": value},
                             "result": result})
@@ -408,15 +446,18 @@ class ProxyRuntime:
                 LOG.error("Final audit unavailable; preserve returned delivery status.")
             return result
         finally:
+            COMMAND_SOURCE.reset(source_context)
             AUDIT_REQUEST.reset(context)
 
-    def _command(self, name, value):
+    def _command(self, name, value, *, expected_epoch=None):
         cmd = Command.parse(name, value)
         if not self.lock.acquire(timeout=.05):
             return {"status": "blocked", "reason": "PROXY_BUSY_RETRY_WITH_NEW_PROPOSAL"}
         try:
             self._emit({"event": "request_context", "episode_id": self.run_marker,
                         "epoch": self.epoch})
+            if expected_epoch is not None and expected_epoch != self.epoch:
+                return {"status": "blocked", "reason": "AUTOMATIC_INTENT_RUN_CHANGED"}
             if not self._available():
                 return {"status": "blocked", "reason": self.error or "OBSERVATION_EXPIRED"}
             epoch = self.epoch
@@ -466,12 +507,85 @@ class ProxyRuntime:
         finally:
             self.lock.release()
 
+    def _response_intents(self):
+        """Unapproved proposals from the latest B frame; no I/O or trust audit.
+
+        Match Assessment's incident-wide egress and local fire mitigation, but
+        submit all writes through the existing B/C review and audit path.
+        """
+        now = monotonic()
+        views = {rack: view for rack, view in self.risks.items()
+                 if number(view.get("command_cache_valid_until"))
+                 and now < view["command_cache_valid_until"]}
+        def fire(view):
+            return view.get("observation_fresh") is True and any(
+                view.get(key) is True for key in
+                ("hazard_active", "hazard_projected", "early_fire_evidence"))
+        if any(fire(view) for view in views.values()):
+            self.evacuation_epoch = self.epoch
+        intents = []
+        for rack, view in views.items():
+            signaling = (self.evacuation_epoch == self.epoch or
+                         view.get("occupancy_risk", {}).get("visibility_fault", {}).get("warning_requested") is True)
+            proposals = [("door_lock", 0), ("evac_light", 1), ("alarm", 1)] if signaling else []
+            for device, value in (("hvac", 0), ("power_breaker", 1), ("sprinkler", 0), ("sprinkler", 1)):
+                if command_allowed(f"rack{rack}-{device}", value, view).allowed:
+                    proposals.append((device, value))
+            for device, value in proposals:
+                name = f"rack{rack}-{device}"
+                row = self.actuators["details"].get(name, {})
+                if (row.get("faulted") is not False or row.get("commanded") == value
+                        or name in self.pending):
+                    continue
+                # Open exits first, then local mitigation, then signals (hot
+                # racks first). A denied proposal waits for a later fresh pass.
+                priority = (0 if device == "door_lock" else
+                            1 if device in ("hvac", "power_breaker", "sprinkler") else 2)
+                intents.append((priority, not fire(view), rack, name, value))
+        return [(name, value) for _, _, _, name, value in sorted(intents)]
+
+    def respond_once(self):
+        """Bounded automatic response for a running episode, without queued permits.
+
+        Rebuild intent after every action/feedback refresh. Commands remain
+        serialized with Agent writes; unknown delivery is never retried here.
+        """
+        results, visited = [], set()
+        if not self.settings.auto_response:
+            return results
+        initial_epoch = self.epoch
+        for _ in range(60):
+            if self.stop_event.is_set() or not self.lock.acquire(timeout=.05):
+                break
+            try:
+                if (self.epoch != initial_epoch or self.run_status != "running"
+                        or not self._available()):
+                    break
+                now = monotonic()
+                candidates = [intent for intent in self._response_intents()
+                              if intent not in visited and
+                              now - self.response_attempts.get(intent, -float("inf")) >= 2.0]
+                if not candidates:
+                    break
+                name, value = candidates[0]
+                visited.add((name, value))
+                self.response_attempts[name, value] = now
+                result = self.command(name, value, source="automatic", expected_epoch=initial_epoch)
+                results.append({"name": name, "value": value, **result})
+            except Exception as exc:
+                LOG.error("Automatic response failed closed: %s", type(exc).__name__)
+                break
+            finally:
+                self.lock.release()
+        return results
+
     def start(self):
         if self.worker is not None:
             raise RuntimeError("Sampler already started.")
         def loop():
             while not self.stop_event.is_set():
-                self.sample_once()
+                if self.sample_once():
+                    self.respond_once()
                 self.stop_event.wait(self.settings.poll_interval)
         self.worker = Thread(target=loop, name="continuous-observation", daemon=True)
         self.worker.start()
@@ -499,6 +613,7 @@ def create_app(runtime):
     def health():
         ready = runtime._available()
         return jsonify(status="ok" if ready else "degraded", ready=ready,
+                       auto_response=runtime.settings.auto_response,
                        observation_error=runtime.error, reset_required=runtime.reset_required), 200 if ready else 503
 
     @app.post("/actuator/<name>/command")
