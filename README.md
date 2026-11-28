@@ -53,6 +53,10 @@ python proxy_app.py
 设置 `PROXY_AUTO_RESPONSE=0` 后重启 Proxy，可单独检查 Agent 请求路径。
 不要同时启动队友旧版 `run_b_proxy.py`；它的独立写入路径未导入主线。
 
+对已请求断电但隔离效果不足的机柜，Proxy 会持续跟踪并在默认 10 秒后显示需要处置。
+用 `python scripts/check_response.py` 查看每柜反馈、等待原因、被过滤的候选和最近执行结果；
+条件恢复后仍通过 B/C 重新审核喷水。详情见 [隔离不足响应说明](docs/ISOLATION_RESPONSE_ZH.md)。
+
 ## 入口连接方式
 
 1. `sample_once()`：检查 `/run/status` 和 `/simulation/clock`，调用 A 的 `collector.collect()`

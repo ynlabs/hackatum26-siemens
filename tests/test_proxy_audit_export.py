@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from scripts.export_proxy_audit import export_audit
+from scripts.export_proxy_audit import export_audit, main as export_main
 from scripts import run_dynamic_suite as suite
 
 
@@ -23,6 +23,14 @@ class ProxyAuditExportTests(unittest.TestCase):
         if episode is not None:
             record["episode_id"] = episode
         return record
+
+    def diagnostic(self, episode="e1", event_id="d1", process="p1"):
+        return {**self.event("automatic_response_state", request=None,
+                             episode=episode, process=process),
+                "event_id": event_id, "assessment_id": "a1", "source": "automatic",
+                "rack_id": 2, "state": {"isolation": "unconfirmed"},
+                "proposals": [{"name": "rack2-power_breaker", "reason": "already_commanded"}],
+                "cause": "periodic"}
 
     def write(self, events, suffix=b""):
         self.source.write_bytes(b"".join(json.dumps(row).encode() + b"\n" for row in events) + suffix)
@@ -41,7 +49,98 @@ class ProxyAuditExportTests(unittest.TestCase):
         self.assertEqual(self.read_export(), linked)
         self.assertEqual(metadata["proxy_audit_status"], "exported")
         self.assertEqual(metadata["proxy_audit_request_count"], 1)
+        self.assertEqual(metadata["proxy_audit_diagnostic_count"], 0)
         self.assertIn("not established", metadata["proxy_audit_note"])
+
+    def test_diagnostics_match_episode_directly_and_preserve_interleaved_order(self):
+        linked = [self.event("request_received"), self.diagnostic(event_id="d1"),
+                  self.event("b_review", episode="e1"), self.diagnostic(event_id="d3"),
+                  self.event("proxy_command")]
+        self.write([linked[0], self.diagnostic(episode="e2", event_id="d2"),
+                    *linked[1:3], self.event("b_review", request="r2", episode="e2"),
+                    *linked[3:], self.diagnostic(episode="e2", event_id="d4", process="p2")])
+        metadata = export_audit(self.source, self.output, "e1")
+        self.assertEqual(self.read_export(), linked)
+        self.assertEqual(metadata["proxy_audit_status"], "exported")
+        self.assertEqual(metadata["proxy_audit_event_count"], 5)
+        self.assertEqual(metadata["proxy_audit_request_count"], 1)
+        self.assertEqual(metadata["proxy_audit_diagnostic_count"], 2)
+        self.assertEqual(metadata["proxy_audit_incomplete_request_count"], 0)
+
+    def test_diagnostics_do_not_complete_an_incomplete_request(self):
+        records = [self.diagnostic(), self.event("b_review", episode="e1")]
+        self.write(records)
+        metadata = export_audit(self.source, self.output, "e1")
+        self.assertEqual(self.read_export(), records)
+        self.assertEqual(metadata["proxy_audit_status"], "partial")
+        self.assertEqual(metadata["proxy_audit_request_count"], 1)
+        self.assertEqual(metadata["proxy_audit_diagnostic_count"], 1)
+        self.assertEqual(metadata["proxy_audit_incomplete_request_count"], 1)
+
+    def test_diagnostics_only_are_observations_not_incomplete_device_requests(self):
+        diagnostic = self.diagnostic()
+        self.write([self.diagnostic(episode="e2", event_id="d2"), diagnostic])
+        metadata = export_audit(self.source, self.output, "e1")
+        self.assertEqual(self.read_export(), [diagnostic])
+        self.assertEqual(metadata["proxy_audit_status"], "diagnostics_only")
+        self.assertEqual(metadata["proxy_audit_event_count"], 1)
+        self.assertEqual(metadata["proxy_audit_request_count"], 0)
+        self.assertEqual(metadata["proxy_audit_diagnostic_count"], 1)
+        self.assertEqual(metadata["proxy_audit_incomplete_request_count"], 0)
+        self.assertEqual(metadata["proxy_audit_warnings"], [])
+        self.assertIn("no device requests", metadata["proxy_audit_note"])
+
+    def test_diagnostics_only_cli_succeeds(self):
+        self.write([self.diagnostic()])
+        with patch("sys.argv", ["export_proxy_audit", "--input", str(self.source),
+                                "--output", str(self.output), "--episode-id", "e1"]), \
+                patch("builtins.print"):
+            self.assertEqual(export_main(), 0)
+        metadata = json.loads(self.output.with_suffix(".metadata.json").read_text())
+        self.assertEqual(metadata["proxy_audit_status"], "diagnostics_only")
+        self.assertEqual(metadata["proxy_audit_diagnostic_count"], 1)
+
+    def test_diagnostics_with_malformed_or_trailing_records_remain_partial(self):
+        for suffix in (b"not-json\n", b'{"event":"automatic_response_state"'):
+            with self.subTest(suffix=suffix):
+                diagnostic = self.diagnostic()
+                self.write([diagnostic], suffix=suffix)
+                with patch("sys.argv", ["export_proxy_audit", "--input", str(self.source),
+                                        "--output", str(self.output), "--episode-id", "e1"]), \
+                        patch("builtins.print"):
+                    self.assertEqual(export_main(), 2)
+                metadata = json.loads(self.output.with_suffix(".metadata.json").read_text())
+                self.assertEqual(self.read_export(), [diagnostic])
+                self.assertEqual(metadata["proxy_audit_status"], "partial")
+                self.assertEqual(metadata["proxy_audit_diagnostic_count"], 1)
+                self.assertEqual(metadata["proxy_audit_request_count"], 0)
+                self.assertEqual(metadata["proxy_audit_incomplete_request_count"], 0)
+                self.assertTrue(metadata["proxy_audit_warnings"])
+
+    def test_malformed_diagnostic_envelopes_do_not_bypass_validation(self):
+        malformed = []
+        for field in ("schema_version", "process_id", "event_id", "request_id", "event",
+                      "assessment_id", "episode_id", "source"):
+            record = self.diagnostic()
+            del record[field]
+            malformed.append(record)
+        for field, value in (("schema_version", True), ("schema_version", 2),
+                             ("process_id", ""), ("event_id", ""), ("assessment_id", 2),
+                             ("episode_id", ""), ("source", "agent"),
+                             ("request_id", "r1"), ("request_id", ""),
+                             ("event", "unknown_diagnostic"), ("event", "b_review")):
+            malformed.append({**self.diagnostic(), field: value})
+        linked = [self.event("request_received"), self.event("b_review", episode="e1"),
+                  self.event("proxy_command")]
+        self.write([*linked, *malformed])
+        metadata = export_audit(self.source, self.output, "e1")
+        self.assertEqual(self.read_export(), linked)
+        self.assertEqual(metadata["proxy_audit_status"], "partial")
+        self.assertEqual(metadata["proxy_audit_request_count"], 1)
+        self.assertEqual(metadata["proxy_audit_diagnostic_count"], 0)
+        self.assertEqual(metadata["proxy_audit_incomplete_request_count"], 0)
+        self.assertIn(f"Skipped {len(malformed)} malformed or unsupported records.",
+                      metadata["proxy_audit_warnings"])
 
     def test_process_id_prevents_same_request_id_from_other_process_matching(self):
         selected = self.event("b_review", episode="e1")
@@ -77,6 +176,7 @@ class ProxyAuditExportTests(unittest.TestCase):
     def test_missing_and_unmatched_are_not_reported_as_complete(self):
         metadata = export_audit(self.source, self.output, "e1")
         self.assertEqual(metadata["proxy_audit_status"], "missing")
+        self.assertEqual(metadata["proxy_audit_diagnostic_count"], 0)
         self.assertEqual(self.read_export(), [])
         self.write([self.event("b_review", episode="e2")])
         metadata = export_audit(self.source, self.output, "e1")
@@ -87,6 +187,7 @@ class ProxyAuditExportTests(unittest.TestCase):
         self.write([self.event("request_received"), self.event("proxy_command")])
         metadata = export_audit(self.source, self.output, None)
         self.assertEqual(metadata["proxy_audit_status"], "episode_unknown")
+        self.assertEqual(metadata["proxy_audit_diagnostic_count"], 0)
         self.assertEqual(self.read_export(), [])
 
     def test_source_cannot_be_overwritten(self):

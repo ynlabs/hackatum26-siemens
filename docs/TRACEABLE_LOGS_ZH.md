@@ -57,6 +57,12 @@ rg '复制的request_id' logs/proxy/audit.jsonl
 | `c_allow` / `c_intercept` | C 给出什么审核理由？`observation_ref` 指向当时实际使用的观测版本和接收时间 |
 | `execution_result` | 某个原始或替代动作是否被接受？设备反馈是什么？ |
 | `proxy_command` | 整条请求最终返回什么？替代动作分别得到什么结果？ |
+| `automatic_response_state` | 独立的每柜响应诊断：是否持续等待隔离、为何没有候选、是否需处置；用 assessment_id 标识，不是设备请求 |
+
+`automatic_response_state` 的 `request_id` 为 null，按 episode 导出并单独统计
+`proxy_audit_diagnostic_count`，不计入请求数或不完整请求数。只有诊断时导出状态为
+`diagnostics_only`；出现损坏记录等警告仍为 `partial`。字段和查看方式见
+[隔离不足响应说明](ISOLATION_RESPONSE_ZH.md)。
 
 请求可能在早期被拒绝，因而没有 B/C 或执行事件；这不等于漏记。没有获得处理锁的忙碌拒绝可能无法关联到具体场景，应在总日志按请求编号查找。未通过认证或格式验证的 HTTP 请求不属于此执行审计链。
 
