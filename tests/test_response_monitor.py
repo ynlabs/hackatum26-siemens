@@ -61,6 +61,24 @@ class SuppressionMonitorTests(unittest.TestCase):
         self.assertTrue(waiting["requires_attention"])
         self.assertEqual(self.observe(111, water=0)["state"], "isolation_failed")
 
+    def test_health_distinguishes_degradation_from_pending_and_unknown(self):
+        for health, fault, expected in ((.90, False, "degraded"), (1, False, "pending_or_unexplained"),
+                                        (None, False, "insufficient_health_unknown"), (1, True, "faulted")):
+            with self.subTest(health=health, fault=fault):
+                self.monitor.reset()
+                views, actuators = frame(100)
+                for feedback in (views[2]["signals"]["power_breaker"], actuators["details"]["rack2-power_breaker"]):
+                    feedback["faulted"] = fault
+                    if health is not None:
+                        feedback["health"] = health
+                row = self.monitor.update(views, actuators, now=100, available=True)["racks"][0]
+                self.assertEqual(row["breaker_condition"], expected)
+                self.assertFalse(row["isolation_start_confirmed"])
+                if health is None:
+                    self.assertNotIn("health", row["breaker"])
+                expired = self.monitor.snapshot(now=103, available=True)["racks"][0]
+                self.assertEqual(expired["breaker_condition"], "observation_unavailable")
+
     def test_recovery_requires_both_breaker_and_fresh_low_power(self):
         self.observe(100)
         self.observe(111)

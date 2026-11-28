@@ -20,12 +20,32 @@ def _mapping(value):
 
 def _feedback(value):
     row = _mapping(value)
-    return {
+    feedback = {
         "commanded": row.get("commanded") if number(row.get("commanded"), 0, 1)
         and row["commanded"] in (0, 1) else None,
         "effective": row.get("effective") if number(row.get("effective"), 0, 1) else None,
         "faulted": row.get("faulted") if type(row.get("faulted")) is bool else None,
     }
+    if number(row.get("health"), 0, 1):
+        feedback["health"] = row["health"]
+    return feedback
+
+
+def _breaker_condition(breaker, fresh):
+    """Explain public feedback; never infer repair or grant a permit from health."""
+    if not fresh:
+        return "observation_unavailable"
+    if breaker["faulted"]:
+        return "faulted"
+    if breaker["commanded"] != 1:
+        return "not_requested"
+    if breaker["effective"] >= WATER_BREAKER_MIN:
+        return "effective"
+    if "health" not in breaker:
+        return "insufficient_health_unknown"
+    if breaker["health"] < WATER_BREAKER_MIN:
+        return "degraded"
+    return "pending_or_unexplained"
 
 
 class SuppressionMonitor:
@@ -169,6 +189,7 @@ class SuppressionMonitor:
                 "requires_attention": requires_attention,
                 "reason_codes": list(dict.fromkeys(reasons)),
                 "breaker": breaker, "sprinkler": sprinkler, "power": power,
+                "breaker_condition": _breaker_condition(breaker, fresh),
                 "isolation_start_confirmed": start_isolated,
                 "isolation_hold_confirmed": hold_isolated,
                 "start_policy_allowed": bool(policy and policy.allowed and start_isolated and measured),
@@ -190,5 +211,6 @@ class SuppressionMonitor:
                 row["start_policy_allowed"] = False
                 row["start_policy_rule"] = "OBSERVATION_UNAVAILABLE"
                 row["isolation_start_confirmed"] = row["isolation_hold_confirmed"] = False
+                row["breaker_condition"] = "observation_unavailable"
                 row["reason_codes"] = list(dict.fromkeys([*row["reason_codes"], "OBSERVATION_UNAVAILABLE"]))
         return {"racks": racks, "requires_attention": any(row["requires_attention"] for row in racks)}

@@ -677,6 +677,7 @@ class ProxyRuntime:
             signature = json.dumps({
                 "state": state["state"], "attention": state["requires_attention"],
                 "reasons": state["reason_codes"],
+                "breaker_condition": state["breaker_condition"],
                 "proposals": [(p["command"], p["status"], p["reason"]) for p in state["proposals"]],
                 "last_command": last.get("command"), "last_status": result.get("status"),
                 "last_reason": result.get("reason"), "last_tags": result.get("b_tags"),

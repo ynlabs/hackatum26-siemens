@@ -102,6 +102,19 @@ class IsolationResponseTests(unittest.TestCase):
         self.assertTrue(any(p["command"] == {"name": "rack5-power_breaker", "value": 1}
                             and p["status"] == "already_requested" for p in proposals))
 
+    def test_public_health_survives_a_b_and_monitor_without_granting_isolation(self):
+        self.device("power_breaker")["health"] = .878
+        self.fire(effective=.878)
+        self.runtime.respond_once()
+        self.assertEqual(self.runtime.risks[5]["signals"]["power_breaker"]["health"], .878)
+        self.assertEqual(self.runtime.risks[5]["water_start_interlock"]["breaker"]["health"], .878)
+        state = self.rack()
+        self.assertEqual(state["breaker"]["health"], .878)
+        self.assertEqual(state["breaker_condition"], "degraded")
+        self.assertFalse(state["start_policy_allowed"])
+        self.assertEqual(self.writes("sprinkler", 1), [])
+        self.assertTrue(any(e["state"]["breaker_condition"] == "degraded" for e in self.diagnostics()))
+
     def test_withheld_water_proposal_preserves_specific_b_evidence_in_audit(self):
         self.fire(effective=.878)
         self.power(.49)

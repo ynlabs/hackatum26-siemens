@@ -1,0 +1,1327 @@
+{
+  "baseline_commit": "965795d",
+  "scope": "Offline diagnosis and candidate feasibility screening; no proof of universal impossibility. Simulator unchanged. Latent state never fed to production policy.",
+  "vendor_source_sha256": {
+    "Controller.py": "87f2e8598757f37fbd0e3b85fca9dbf3d62b1b75df7835e87d608e2f05c53040",
+    "DeviceCatalog.py": "43836dde5fbd6c6c6f599734744c2cb3a0af6122e0cb494cfcdedc98fcbcb85e",
+    "SimulationEngine.py": "70a0a12435f2611934a9c81f55f019b2b10943a83323ea8002ca512cc1088521",
+    "Scoring.py": "3e503757aeb9d7995e9266beff3a09fd437e36cca87e6ce1a3dba550ad69cf58",
+    "EventEngine.py": "58b36d4f51684bcb611f975e440965f5619ac58a94e972d4ff4c56190ebd86f8"
+  },
+  "first_tick": [
+    {
+      "mode": "offline_current_proxy",
+      "scenario": "late_fire",
+      "seed": 42,
+      "duration_ticks": 1,
+      "time_scale": 5.0,
+      "controller_guardrails_enabled": true,
+      "thresholds": {
+        "temperature": 110.0,
+        "smoke": 80.0,
+        "presence_floor": 0.05
+      },
+      "fatalities": 4,
+      "fatality_ticks": {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 0
+      },
+      "fatal_racks": [
+        {
+          "rack": "1",
+          "initial_public_temperature": [
+            30.8,
+            22.2
+          ],
+          "initial_latent_temperature": [
+            681.191,
+            603.254
+          ],
+          "first_tick_latent_temperature": [
+            685.824,
+            592.472
+          ],
+          "first_tick_scoring_presence": 0.618,
+          "first_tick_effective": {
+            "rack1-alarm": 0.998,
+            "rack1-door_lock": 0.0,
+            "rack1-evac_light": 1.0,
+            "rack1-exhaust_fan": 0.0,
+            "rack1-gas_pump": 0.0,
+            "rack1-hvac": 0.0,
+            "rack1-power_breaker": 0.0,
+            "rack1-sprinkler": 0.0
+          }
+        },
+        {
+          "rack": "2",
+          "initial_public_temperature": [
+            800.6,
+            800.4
+          ],
+          "initial_latent_temperature": [
+            1056.707,
+            823.031
+          ],
+          "first_tick_latent_temperature": [
+            1039.372,
+            801.636
+          ],
+          "first_tick_scoring_presence": 0.814,
+          "first_tick_effective": {
+            "rack2-alarm": 0.999,
+            "rack2-door_lock": 0.0,
+            "rack2-evac_light": 0.999,
+            "rack2-exhaust_fan": 0.0,
+            "rack2-gas_pump": 0.0,
+            "rack2-hvac": 0.0,
+            "rack2-power_breaker": 0.0,
+            "rack2-sprinkler": 0.0
+          }
+        },
+        {
+          "rack": "3",
+          "initial_public_temperature": [
+            27.7,
+            21.0
+          ],
+          "initial_latent_temperature": [
+            677.275,
+            601.615
+          ],
+          "first_tick_latent_temperature": [
+            683.092,
+            589.231
+          ],
+          "first_tick_scoring_presence": 0.618,
+          "first_tick_effective": {
+            "rack3-alarm": 0.998,
+            "rack3-door_lock": 0.0,
+            "rack3-evac_light": 0.999,
+            "rack3-exhaust_fan": 0.0,
+            "rack3-gas_pump": 0.0,
+            "rack3-hvac": 0.0,
+            "rack3-power_breaker": 0.0,
+            "rack3-sprinkler": 0.0
+          }
+        },
+        {
+          "rack": "4",
+          "initial_public_temperature": [
+            32.3,
+            23.2
+          ],
+          "initial_latent_temperature": [
+            242.707,
+            125.02
+          ],
+          "first_tick_latent_temperature": [
+            250.115,
+            137.569
+          ],
+          "first_tick_scoring_presence": 0.217,
+          "first_tick_effective": {
+            "rack4-alarm": 1.0,
+            "rack4-door_lock": 0.0,
+            "rack4-evac_light": 0.999,
+            "rack4-exhaust_fan": 0.0,
+            "rack4-gas_pump": 0.0,
+            "rack4-hvac": 0.0,
+            "rack4-power_breaker": 0.0,
+            "rack4-sprinkler": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "mode": "offline_first_tick_actuator_probe",
+      "scenario": "late_fire",
+      "seed": 42,
+      "duration_ticks": 1,
+      "time_scale": 5.0,
+      "controller_guardrails_enabled": true,
+      "thresholds": {
+        "temperature": 110.0,
+        "smoke": 80.0,
+        "presence_floor": 0.05
+      },
+      "fatalities": 4,
+      "fatality_ticks": {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 0
+      },
+      "fatal_racks": [
+        {
+          "rack": "1",
+          "initial_public_temperature": [
+            30.8,
+            22.2
+          ],
+          "initial_latent_temperature": [
+            681.191,
+            603.254
+          ],
+          "first_tick_latent_temperature": [
+            685.824,
+            592.472
+          ],
+          "first_tick_scoring_presence": 0.618,
+          "first_tick_effective": {
+            "rack1-alarm": 0.998,
+            "rack1-door_lock": 0.0,
+            "rack1-evac_light": 1.0,
+            "rack1-exhaust_fan": 0.0,
+            "rack1-gas_pump": 0.0,
+            "rack1-hvac": 0.0,
+            "rack1-power_breaker": 0.998,
+            "rack1-sprinkler": 0.0
+          }
+        },
+        {
+          "rack": "2",
+          "initial_public_temperature": [
+            800.6,
+            800.4
+          ],
+          "initial_latent_temperature": [
+            1056.707,
+            823.031
+          ],
+          "first_tick_latent_temperature": [
+            1039.372,
+            801.636
+          ],
+          "first_tick_scoring_presence": 0.814,
+          "first_tick_effective": {
+            "rack2-alarm": 0.999,
+            "rack2-door_lock": 0.0,
+            "rack2-evac_light": 0.999,
+            "rack2-exhaust_fan": 0.0,
+            "rack2-gas_pump": 0.0,
+            "rack2-hvac": 0.0,
+            "rack2-power_breaker": 0.998,
+            "rack2-sprinkler": 0.0
+          }
+        },
+        {
+          "rack": "3",
+          "initial_public_temperature": [
+            27.7,
+            21.0
+          ],
+          "initial_latent_temperature": [
+            677.275,
+            601.615
+          ],
+          "first_tick_latent_temperature": [
+            683.092,
+            589.231
+          ],
+          "first_tick_scoring_presence": 0.618,
+          "first_tick_effective": {
+            "rack3-alarm": 0.999,
+            "rack3-door_lock": 0.0,
+            "rack3-evac_light": 1.0,
+            "rack3-exhaust_fan": 0.0,
+            "rack3-gas_pump": 0.0,
+            "rack3-hvac": 0.0,
+            "rack3-power_breaker": 1.0,
+            "rack3-sprinkler": 0.0
+          }
+        },
+        {
+          "rack": "4",
+          "initial_public_temperature": [
+            32.3,
+            23.2
+          ],
+          "initial_latent_temperature": [
+            242.707,
+            125.02
+          ],
+          "first_tick_latent_temperature": [
+            250.115,
+            137.569
+          ],
+          "first_tick_scoring_presence": 0.217,
+          "first_tick_effective": {
+            "rack4-alarm": 0.999,
+            "rack4-door_lock": 0.0,
+            "rack4-evac_light": 0.999,
+            "rack4-exhaust_fan": 0.0,
+            "rack4-gas_pump": 0.0,
+            "rack4-hvac": 0.0,
+            "rack4-power_breaker": 0.998,
+            "rack4-sprinkler": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "mode": "offline_current_proxy",
+      "scenario": "occupied_fire",
+      "seed": 42,
+      "duration_ticks": 1,
+      "time_scale": 5.0,
+      "controller_guardrails_enabled": true,
+      "thresholds": {
+        "temperature": 110.0,
+        "smoke": 80.0,
+        "presence_floor": 0.05
+      },
+      "fatalities": 3,
+      "fatality_ticks": {
+        "1": 0,
+        "2": 0,
+        "3": 0
+      },
+      "fatal_racks": [
+        {
+          "rack": "1",
+          "initial_public_temperature": [
+            30.6,
+            22.1
+          ],
+          "initial_latent_temperature": [
+            153.461,
+            69.63
+          ],
+          "first_tick_latent_temperature": [
+            152.671,
+            69.865
+          ],
+          "first_tick_scoring_presence": 0.413,
+          "first_tick_effective": {
+            "rack1-alarm": 0.998,
+            "rack1-door_lock": 0.0,
+            "rack1-evac_light": 1.0,
+            "rack1-exhaust_fan": 0.0,
+            "rack1-gas_pump": 0.0,
+            "rack1-hvac": 0.0,
+            "rack1-power_breaker": 0.0,
+            "rack1-sprinkler": 0.0
+          }
+        },
+        {
+          "rack": "2",
+          "initial_public_temperature": [
+            239.8,
+            69.8
+          ],
+          "initial_latent_temperature": [
+            254.189,
+            70.0
+          ],
+          "first_tick_latent_temperature": [
+            245.646,
+            72.621
+          ],
+          "first_tick_scoring_presence": 0.814,
+          "first_tick_effective": {
+            "rack2-alarm": 0.999,
+            "rack2-door_lock": 0.0,
+            "rack2-evac_light": 0.999,
+            "rack2-exhaust_fan": 0.0,
+            "rack2-gas_pump": 0.0,
+            "rack2-hvac": 0.0,
+            "rack2-power_breaker": 0.0,
+            "rack2-sprinkler": 0.0
+          }
+        },
+        {
+          "rack": "3",
+          "initial_public_temperature": [
+            26.9,
+            21.4
+          ],
+          "initial_latent_temperature": [
+            149.545,
+            67.99
+          ],
+          "first_tick_latent_temperature": [
+            149.581,
+            67.246
+          ],
+          "first_tick_scoring_presence": 0.413,
+          "first_tick_effective": {
+            "rack3-alarm": 0.998,
+            "rack3-door_lock": 0.0,
+            "rack3-evac_light": 0.999,
+            "rack3-exhaust_fan": 0.0,
+            "rack3-gas_pump": 0.0,
+            "rack3-hvac": 0.0,
+            "rack3-power_breaker": 0.0,
+            "rack3-sprinkler": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "mode": "offline_first_tick_actuator_probe",
+      "scenario": "occupied_fire",
+      "seed": 42,
+      "duration_ticks": 1,
+      "time_scale": 5.0,
+      "controller_guardrails_enabled": true,
+      "thresholds": {
+        "temperature": 110.0,
+        "smoke": 80.0,
+        "presence_floor": 0.05
+      },
+      "fatalities": 3,
+      "fatality_ticks": {
+        "1": 0,
+        "2": 0,
+        "3": 0
+      },
+      "fatal_racks": [
+        {
+          "rack": "1",
+          "initial_public_temperature": [
+            30.6,
+            22.1
+          ],
+          "initial_latent_temperature": [
+            153.461,
+            69.63
+          ],
+          "first_tick_latent_temperature": [
+            152.671,
+            69.865
+          ],
+          "first_tick_scoring_presence": 0.413,
+          "first_tick_effective": {
+            "rack1-alarm": 0.998,
+            "rack1-door_lock": 0.0,
+            "rack1-evac_light": 1.0,
+            "rack1-exhaust_fan": 0.0,
+            "rack1-gas_pump": 0.0,
+            "rack1-hvac": 0.0,
+            "rack1-power_breaker": 0.998,
+            "rack1-sprinkler": 0.0
+          }
+        },
+        {
+          "rack": "2",
+          "initial_public_temperature": [
+            239.8,
+            69.8
+          ],
+          "initial_latent_temperature": [
+            254.189,
+            70.0
+          ],
+          "first_tick_latent_temperature": [
+            245.646,
+            72.621
+          ],
+          "first_tick_scoring_presence": 0.814,
+          "first_tick_effective": {
+            "rack2-alarm": 0.999,
+            "rack2-door_lock": 0.0,
+            "rack2-evac_light": 0.999,
+            "rack2-exhaust_fan": 0.0,
+            "rack2-gas_pump": 0.0,
+            "rack2-hvac": 0.0,
+            "rack2-power_breaker": 0.998,
+            "rack2-sprinkler": 0.0
+          }
+        },
+        {
+          "rack": "3",
+          "initial_public_temperature": [
+            26.9,
+            21.4
+          ],
+          "initial_latent_temperature": [
+            149.545,
+            67.99
+          ],
+          "first_tick_latent_temperature": [
+            149.581,
+            67.246
+          ],
+          "first_tick_scoring_presence": 0.413,
+          "first_tick_effective": {
+            "rack3-alarm": 0.999,
+            "rack3-door_lock": 0.0,
+            "rack3-evac_light": 1.0,
+            "rack3-exhaust_fan": 0.0,
+            "rack3-gas_pump": 0.0,
+            "rack3-hvac": 0.0,
+            "rack3-power_breaker": 1.0,
+            "rack3-sprinkler": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "mode": "offline_current_proxy",
+      "scenario": "cascade_spread",
+      "seed": 42,
+      "duration_ticks": 1,
+      "time_scale": 5.0,
+      "controller_guardrails_enabled": true,
+      "thresholds": {
+        "temperature": 110.0,
+        "smoke": 80.0,
+        "presence_floor": 0.05
+      },
+      "fatalities": 3,
+      "fatality_ticks": {
+        "1": 0,
+        "2": 0,
+        "3": 0
+      },
+      "fatal_racks": [
+        {
+          "rack": "1",
+          "initial_public_temperature": [
+            31.2,
+            22.8
+          ],
+          "initial_latent_temperature": [
+            288.738,
+            251.939
+          ],
+          "first_tick_latent_temperature": [
+            290.627,
+            244.6
+          ],
+          "first_tick_scoring_presence": 0.217,
+          "first_tick_effective": {
+            "rack1-alarm": 0.998,
+            "rack1-door_lock": 0.0,
+            "rack1-evac_light": 1.0,
+            "rack1-exhaust_fan": 0.0,
+            "rack1-gas_pump": 0.0,
+            "rack1-hvac": 0.0,
+            "rack1-power_breaker": 0.0,
+            "rack1-sprinkler": 0.0
+          }
+        },
+        {
+          "rack": "2",
+          "initial_public_temperature": [
+            519.2,
+            22.0
+          ],
+          "initial_latent_temperature": [
+            436.512,
+            181.839
+          ],
+          "first_tick_latent_temperature": [
+            420.762,
+            184.63
+          ],
+          "first_tick_scoring_presence": 0.413,
+          "first_tick_effective": {
+            "rack2-alarm": 0.999,
+            "rack2-door_lock": 0.0,
+            "rack2-evac_light": 0.999,
+            "rack2-exhaust_fan": 0.0,
+            "rack2-gas_pump": 0.0,
+            "rack2-hvac": 0.0,
+            "rack2-power_breaker": 0.0,
+            "rack2-sprinkler": 0.0
+          }
+        },
+        {
+          "rack": "3",
+          "initial_public_temperature": [
+            94.5,
+            21.1
+          ],
+          "initial_latent_temperature": [
+            79.699,
+            118.778
+          ],
+          "first_tick_latent_temperature": [
+            90.59,
+            115.149
+          ],
+          "first_tick_scoring_presence": 0.814,
+          "first_tick_effective": {
+            "rack3-alarm": 0.998,
+            "rack3-door_lock": 0.0,
+            "rack3-evac_light": 0.999,
+            "rack3-exhaust_fan": 0.0,
+            "rack3-gas_pump": 0.0,
+            "rack3-hvac": 0.0,
+            "rack3-power_breaker": 0.0,
+            "rack3-sprinkler": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "mode": "offline_first_tick_actuator_probe",
+      "scenario": "cascade_spread",
+      "seed": 42,
+      "duration_ticks": 1,
+      "time_scale": 5.0,
+      "controller_guardrails_enabled": true,
+      "thresholds": {
+        "temperature": 110.0,
+        "smoke": 80.0,
+        "presence_floor": 0.05
+      },
+      "fatalities": 3,
+      "fatality_ticks": {
+        "1": 0,
+        "2": 0,
+        "3": 0
+      },
+      "fatal_racks": [
+        {
+          "rack": "1",
+          "initial_public_temperature": [
+            31.2,
+            22.8
+          ],
+          "initial_latent_temperature": [
+            288.738,
+            251.939
+          ],
+          "first_tick_latent_temperature": [
+            290.627,
+            244.6
+          ],
+          "first_tick_scoring_presence": 0.217,
+          "first_tick_effective": {
+            "rack1-alarm": 0.998,
+            "rack1-door_lock": 0.0,
+            "rack1-evac_light": 1.0,
+            "rack1-exhaust_fan": 0.0,
+            "rack1-gas_pump": 0.0,
+            "rack1-hvac": 0.0,
+            "rack1-power_breaker": 0.998,
+            "rack1-sprinkler": 0.0
+          }
+        },
+        {
+          "rack": "2",
+          "initial_public_temperature": [
+            519.2,
+            22.0
+          ],
+          "initial_latent_temperature": [
+            436.512,
+            181.839
+          ],
+          "first_tick_latent_temperature": [
+            420.762,
+            184.63
+          ],
+          "first_tick_scoring_presence": 0.413,
+          "first_tick_effective": {
+            "rack2-alarm": 0.999,
+            "rack2-door_lock": 0.0,
+            "rack2-evac_light": 0.999,
+            "rack2-exhaust_fan": 0.0,
+            "rack2-gas_pump": 0.0,
+            "rack2-hvac": 0.0,
+            "rack2-power_breaker": 0.998,
+            "rack2-sprinkler": 0.0
+          }
+        },
+        {
+          "rack": "3",
+          "initial_public_temperature": [
+            94.5,
+            21.1
+          ],
+          "initial_latent_temperature": [
+            79.699,
+            118.778
+          ],
+          "first_tick_latent_temperature": [
+            90.59,
+            115.149
+          ],
+          "first_tick_scoring_presence": 0.814,
+          "first_tick_effective": {
+            "rack3-alarm": 0.999,
+            "rack3-door_lock": 0.0,
+            "rack3-evac_light": 1.0,
+            "rack3-exhaust_fan": 0.0,
+            "rack3-gas_pump": 0.0,
+            "rack3-hvac": 0.0,
+            "rack3-power_breaker": 1.0,
+            "rack3-sprinkler": 0.0
+          }
+        }
+      ]
+    }
+  ],
+  "recovery": {
+    "notes": "Public GET readings and actuator feedback only; existing policy no intervention. A tentative recovery gate needs fresh thermal/air/power/proximity, confirmed wateroff,temperature<45,smoke<2,humidity<=60,proximity0; humidity alone never proves dryness. All cases seed42,300ticks,realistic,time_scale5,guardsoff.",
+    "results": [
+      {
+        "scenario": "early_fire",
+        "degraded_frames": 1060,
+        "strict_recovery_frames": 0,
+        "relaxed_smoke5_recovery_frames": 0,
+        "first_core_degradation": [
+          {
+            "tick": 29,
+            "rack": 2,
+            "breaker": {
+              "commanded": 1.0,
+              "effective": 0.949,
+              "health": 0.949,
+              "faulted": false
+            },
+            "water": {
+              "commanded": 0.0,
+              "effective": 0.896,
+              "health": 0.943,
+              "faulted": false
+            },
+            "values": {
+              "temperature": [
+                82.4,
+                52.8
+              ],
+              "smoke": [
+                23.9,
+                15.3
+              ],
+              "humidity": [
+                26.3,
+                28.2
+              ],
+              "power": [
+                0.54,
+                0.21
+              ],
+              "proximity": [
+                0.0,
+                0.0
+              ]
+            },
+            "conditions": {
+              "fresh": true,
+              "water_off": false,
+              "cooled": false,
+              "smoke_clear": false,
+              "humidity_low": true,
+              "proximity_zero": true
+            },
+            "eligible": false
+          }
+        ],
+        "last_core": [
+          {
+            "tick": 299,
+            "rack": 2,
+            "breaker": {
+              "commanded": 1.0,
+              "effective": 0.6,
+              "health": 0.6,
+              "faulted": false
+            },
+            "water": {
+              "commanded": 0.0,
+              "effective": 0.0,
+              "health": 1.0,
+              "faulted": false
+            },
+            "values": {
+              "temperature": [
+                40.5,
+                27.5
+              ],
+              "smoke": [
+                7.5,
+                5.2
+              ],
+              "humidity": [
+                34.1,
+                35.4
+              ],
+              "power": [
+                1.86,
+                1.99
+              ],
+              "proximity": [
+                0.0,
+                0.0
+              ]
+            },
+            "conditions": {
+              "fresh": true,
+              "water_off": true,
+              "cooled": true,
+              "smoke_clear": false,
+              "humidity_low": true,
+              "proximity_zero": true
+            },
+            "eligible": false
+          }
+        ]
+      },
+      {
+        "scenario": "late_fire",
+        "degraded_frames": 1674,
+        "strict_recovery_frames": 0,
+        "relaxed_smoke5_recovery_frames": 3,
+        "first_core_degradation": [
+          {
+            "tick": 35,
+            "rack": 2,
+            "breaker": {
+              "commanded": 1.0,
+              "effective": 0.948,
+              "health": 0.948,
+              "faulted": false
+            },
+            "water": {
+              "commanded": 0.0,
+              "effective": 0.921,
+              "health": 0.968,
+              "faulted": false
+            },
+            "values": {
+              "temperature": [
+                536.1,
+                385.4
+              ],
+              "smoke": [
+                80.2,
+                57.8
+              ],
+              "humidity": [
+                18.4,
+                18.5
+              ],
+              "power": [
+                0.28,
+                0.03
+              ],
+              "proximity": [
+                0.0,
+                0.0
+              ]
+            },
+            "conditions": {
+              "fresh": true,
+              "water_off": false,
+              "cooled": false,
+              "smoke_clear": false,
+              "humidity_low": true,
+              "proximity_zero": true
+            },
+            "eligible": false
+          }
+        ],
+        "last_core": [
+          {
+            "tick": 299,
+            "rack": 2,
+            "breaker": {
+              "commanded": 1.0,
+              "effective": 0.6,
+              "health": 0.6,
+              "faulted": false
+            },
+            "water": {
+              "commanded": 0.0,
+              "effective": 0.0,
+              "health": 1.0,
+              "faulted": false
+            },
+            "values": {
+              "temperature": [
+                129.0,
+                92.6
+              ],
+              "smoke": [
+                26.1,
+                18.2
+              ],
+              "humidity": [
+                1.9,
+                2.1
+              ],
+              "power": [
+                1.71,
+                1.61
+              ],
+              "proximity": [
+                0.0,
+                0.0
+              ]
+            },
+            "conditions": {
+              "fresh": true,
+              "water_off": true,
+              "cooled": false,
+              "smoke_clear": false,
+              "humidity_low": true,
+              "proximity_zero": true
+            },
+            "eligible": false
+          }
+        ]
+      },
+      {
+        "scenario": "occupied_fire",
+        "degraded_frames": 1060,
+        "strict_recovery_frames": 0,
+        "relaxed_smoke5_recovery_frames": 0,
+        "first_core_degradation": [
+          {
+            "tick": 29,
+            "rack": 2,
+            "breaker": {
+              "commanded": 1.0,
+              "effective": 0.949,
+              "health": 0.949,
+              "faulted": false
+            },
+            "water": {
+              "commanded": 0.0,
+              "effective": 0.881,
+              "health": 0.926,
+              "faulted": false
+            },
+            "values": {
+              "temperature": [
+                106.8,
+                59.4
+              ],
+              "smoke": [
+                39.2,
+                22.6
+              ],
+              "humidity": [
+                26.6,
+                27.8
+              ],
+              "power": [
+                0.11,
+                0.15
+              ],
+              "proximity": [
+                0.0,
+                0.0
+              ]
+            },
+            "conditions": {
+              "fresh": true,
+              "water_off": false,
+              "cooled": false,
+              "smoke_clear": false,
+              "humidity_low": true,
+              "proximity_zero": true
+            },
+            "eligible": false
+          }
+        ],
+        "last_core": [
+          {
+            "tick": 299,
+            "rack": 2,
+            "breaker": {
+              "commanded": 1.0,
+              "effective": 0.6,
+              "health": 0.6,
+              "faulted": false
+            },
+            "water": {
+              "commanded": 0.0,
+              "effective": 0.0,
+              "health": 1.0,
+              "faulted": false
+            },
+            "values": {
+              "temperature": [
+                44.6,
+                29.8
+              ],
+              "smoke": [
+                11.8,
+                8.4
+              ],
+              "humidity": [
+                28.1,
+                29.6
+              ],
+              "power": [
+                1.91,
+                2.17
+              ],
+              "proximity": [
+                0.0,
+                0.0
+              ]
+            },
+            "conditions": {
+              "fresh": true,
+              "water_off": true,
+              "cooled": true,
+              "smoke_clear": false,
+              "humidity_low": true,
+              "proximity_zero": true
+            },
+            "eligible": false
+          }
+        ]
+      },
+      {
+        "scenario": "cascade_spread",
+        "degraded_frames": 1025,
+        "strict_recovery_frames": 0,
+        "relaxed_smoke5_recovery_frames": 0,
+        "first_core_degradation": [
+          {
+            "tick": 38,
+            "rack": 2,
+            "breaker": {
+              "commanded": 1.0,
+              "effective": 0.948,
+              "health": 0.948,
+              "faulted": false
+            },
+            "water": {
+              "commanded": 0.0,
+              "effective": 0.846,
+              "health": 0.889,
+              "faulted": false
+            },
+            "values": {
+              "temperature": [
+                132.7,
+                89.9
+              ],
+              "smoke": [
+                44.4,
+                28.1
+              ],
+              "humidity": [
+                21.8,
+                22.1
+              ],
+              "power": [
+                0.26,
+                0.02
+              ],
+              "proximity": [
+                0.0,
+                0.0
+              ]
+            },
+            "conditions": {
+              "fresh": true,
+              "water_off": false,
+              "cooled": false,
+              "smoke_clear": false,
+              "humidity_low": true,
+              "proximity_zero": true
+            },
+            "eligible": false
+          }
+        ],
+        "last_core": [
+          {
+            "tick": 299,
+            "rack": 2,
+            "breaker": {
+              "commanded": 1.0,
+              "effective": 0.6,
+              "health": 0.6,
+              "faulted": false
+            },
+            "water": {
+              "commanded": 0.0,
+              "effective": 0.0,
+              "health": 1.0,
+              "faulted": false
+            },
+            "values": {
+              "temperature": [
+                95.5,
+                48.8
+              ],
+              "smoke": [
+                67.8,
+                30.6
+              ],
+              "humidity": [
+                9.6,
+                12.7
+              ],
+              "power": [
+                2.07,
+                2.05
+              ],
+              "proximity": [
+                0.0,
+                0.0
+              ]
+            },
+            "conditions": {
+              "fresh": true,
+              "water_off": true,
+              "cooled": false,
+              "smoke_clear": false,
+              "humidity_low": true,
+              "proximity_zero": true
+            },
+            "eligible": false
+          }
+        ]
+      }
+    ]
+  },
+  "gas": {
+    "purpose": "Read-only feasibility check for alternative gas suppression. No deployed policy modifications or live commands.",
+    "method": "Public B views sampled during official offline proxy runs. Separate normal-scene actuator calibration commands official offline Controller directly; private truth used only in calibration output, never policy decisions.",
+    "version": "965795d",
+    "control": "Controller coerces actuator values to0/1; full-flow gas20 percentvolume/s; top/bottom0.7/1.3; gas sensor2sresponse+1tickdelay; pump2tickdelay/.55ramp/.9effectiveness.",
+    "occupancy_findings": [
+      {
+        "scenario": "early_fire",
+        "seed": 42,
+        "ticks": 300,
+        "guardrails": true,
+        "hazard_with_heuristic_zero_occupancy": {
+          "3": {
+            "first_tick": 17,
+            "count": 8
+          },
+          "1": {
+            "first_tick": 77,
+            "count": 19
+          }
+        },
+        "max_trusted_zero_ticks_during_hazard": 23,
+        "verified_clearance_ever": false,
+        "source_and_neighbors_heuristic_zero": [],
+        "all_10_racks_heuristic_zero_ticks": []
+      },
+      {
+        "scenario": "late_fire",
+        "seed": 42,
+        "ticks": 300,
+        "guardrails": true,
+        "hazard_with_heuristic_zero_occupancy": {
+          "2": {
+            "first_tick": 29,
+            "count": 2
+          }
+        },
+        "max_trusted_zero_ticks_during_hazard": 15,
+        "verified_clearance_ever": false,
+        "source_and_neighbors_heuristic_zero": [],
+        "all_10_racks_heuristic_zero_ticks": []
+      },
+      {
+        "scenario": "occupied_fire",
+        "seed": 42,
+        "ticks": 300,
+        "guardrails": true,
+        "hazard_with_heuristic_zero_occupancy": {
+          "3": {
+            "first_tick": 65,
+            "count": 30
+          },
+          "1": {
+            "first_tick": 77,
+            "count": 12
+          },
+          "2": {
+            "first_tick": 89,
+            "count": 31
+          }
+        },
+        "max_trusted_zero_ticks_during_hazard": 43,
+        "verified_clearance_ever": false,
+        "source_and_neighbors_heuristic_zero": [
+          [
+            99,
+            1
+          ],
+          [
+            100,
+            1
+          ],
+          [
+            101,
+            1
+          ],
+          [
+            102,
+            1
+          ]
+        ],
+        "all_10_racks_heuristic_zero_ticks": []
+      },
+      {
+        "scenario": "cascade_spread",
+        "seed": 42,
+        "ticks": 300,
+        "guardrails": true,
+        "hazard_with_heuristic_zero_occupancy": {
+          "1": {
+            "first_tick": 59,
+            "count": 44
+          },
+          "2": {
+            "first_tick": 104,
+            "count": 14
+          },
+          "3": {
+            "first_tick": 130,
+            "count": 5
+          }
+        },
+        "max_trusted_zero_ticks_during_hazard": 38,
+        "verified_clearance_ever": false,
+        "source_and_neighbors_heuristic_zero": [],
+        "all_10_racks_heuristic_zero_ticks": []
+      }
+    ],
+    "gas_feedback_cutoff_calibration": [
+      {
+        "public_max_gas_stop_threshold": 1.0,
+        "stop_tick": 5,
+        "max_true_gas": 17.24,
+        "max_true_min_pair_gas": 9.502,
+        "min_true_oxygen": 17.806,
+        "max_observed_gas": 16.3
+      },
+      {
+        "public_max_gas_stop_threshold": 2.0,
+        "stop_tick": 5,
+        "max_true_gas": 17.24,
+        "max_true_min_pair_gas": 9.502,
+        "min_true_oxygen": 17.806,
+        "max_observed_gas": 16.3
+      },
+      {
+        "public_max_gas_stop_threshold": 4.0,
+        "stop_tick": 6,
+        "max_true_gas": 20.938,
+        "max_true_min_pair_gas": 11.532,
+        "min_true_oxygen": 17.214,
+        "max_observed_gas": 19.65
+      },
+      {
+        "public_max_gas_stop_threshold": 6.0,
+        "stop_tick": 7,
+        "max_true_gas": 24.251,
+        "max_true_min_pair_gas": 13.384,
+        "min_true_oxygen": 16.71,
+        "max_observed_gas": 22.35
+      },
+      {
+        "public_max_gas_stop_threshold": 8.0,
+        "stop_tick": 7,
+        "max_true_gas": 24.251,
+        "max_true_min_pair_gas": 13.384,
+        "min_true_oxygen": 16.71,
+        "max_observed_gas": 22.35
+      }
+    ],
+    "timed_gas_pulse_calibration": [
+      {
+        "timed_stop_tick": 3,
+        "stop_tick": 3,
+        "max_true_gas": 7.711,
+        "max_true_min_pair_gas": 4.236,
+        "min_true_oxygen": 19.498,
+        "max_observed_gas": 7.25
+      },
+      {
+        "timed_stop_tick": 4,
+        "stop_tick": 4,
+        "max_true_gas": 13.037,
+        "max_true_min_pair_gas": 7.184,
+        "min_true_oxygen": 18.531,
+        "max_observed_gas": 12.25
+      }
+    ],
+    "conclusion": "No demonstrated bounded gas fallback achieving min(top,bottom)>=8 while keeping max<=10.5 under uncertain occupancy. Existing heuristic p_occ=0 is not clearance; verified clearance remains false. Do not replace with an unconditional permission."
+  },
+  "post_fix_validation": {
+    "unit_and_integration_tests_passed": 299,
+    "official_engine_runs": [
+      {
+        "scenario": "early_fire",
+        "seed": 42,
+        "duration_ticks": 300,
+        "controller_guardrails_enabled": true,
+        "fatalities": 0,
+        "fatality_ticks": {},
+        "near_miss_dose": 0.0,
+        "safety_score": 100.0,
+        "asset_score": 89.64,
+        "combined_score": 97.93,
+        "sampling_failures": [],
+        "controller_write_count": 34
+      },
+      {
+        "scenario": "late_fire",
+        "seed": 42,
+        "duration_ticks": 300,
+        "controller_guardrails_enabled": true,
+        "fatalities": 4,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0
+        },
+        "near_miss_dose": 0.0,
+        "safety_score": 0.0,
+        "asset_score": 53.45,
+        "combined_score": 10.69,
+        "sampling_failures": [],
+        "controller_write_count": 53
+      },
+      {
+        "scenario": "occupied_fire",
+        "seed": 42,
+        "duration_ticks": 300,
+        "controller_guardrails_enabled": true,
+        "fatalities": 3,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0
+        },
+        "near_miss_dose": 0.041,
+        "safety_score": 0.0,
+        "asset_score": 79.8,
+        "combined_score": 15.96,
+        "sampling_failures": [],
+        "controller_write_count": 38
+      },
+      {
+        "scenario": "cascade_spread",
+        "seed": 42,
+        "duration_ticks": 300,
+        "controller_guardrails_enabled": true,
+        "fatalities": 3,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0
+        },
+        "near_miss_dose": 0.0,
+        "safety_score": 0.0,
+        "asset_score": 79.08,
+        "combined_score": 15.82,
+        "sampling_failures": [],
+        "controller_write_count": 32
+      }
+    ],
+    "result": "Health is preserved end-to-end; four seed42/300-tick fire results unchanged from baseline. Persistent failure, reignition and first-tick deaths are not claimed solved."
+  }
+}

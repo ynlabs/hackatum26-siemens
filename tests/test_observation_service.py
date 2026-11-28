@@ -85,6 +85,40 @@ def capture_fixture(at=100., tick=10, version=1):
 
 
 class SynchronousObservationTests(unittest.TestCase):
+    def test_optional_actuator_health_survives_cleaning_without_changing_feedback(self):
+        for health in (0, .948, 1):
+            with self.subTest(health=health):
+                service = ObservationService("http://controller", "fixture")
+                capture = capture_fixture()
+                original = capture["actuator_snapshot"]["details"]["rack5-power_breaker"]
+                original.update(commanded=1, effective=.948, health=health)
+                service.ingest(capture)
+                actual = service.latest_rack(5, now=100.)["actuator_snapshot"]["details"]["rack5-power_breaker"]
+                self.assertEqual(actual, {"commanded": 1, "effective": .948,
+                                          "faulted": False, "health": health})
+                original["health"] = .2
+                self.assertEqual(service.latest_rack(5, now=100.)["actuator_snapshot"]
+                                 ["details"]["rack5-power_breaker"]["health"], health)
+
+    def test_invalid_or_missing_health_is_not_invented_or_used_to_discard_feedback(self):
+        for health in (None, True, False, "0.9", float("nan"), float("inf"), -.1, 1.1):
+            with self.subTest(health=health):
+                service = ObservationService("http://controller", "fixture")
+                capture = capture_fixture()
+                capture["actuator_snapshot"]["details"]["rack5-power_breaker"]["health"] = health
+                service.ingest(capture)
+                actual = service.latest_rack(5, now=100.)["actuator_snapshot"]["details"]["rack5-power_breaker"]
+                self.assertEqual(actual, {"commanded": 0, "effective": 0, "faulted": False})
+                untouched = service.latest_rack(5, now=100.)["actuator_snapshot"]["details"]["rack5-alarm"]
+                self.assertNotIn("health", untouched)
+
+    def test_health_expires_with_its_actuator_snapshot(self):
+        service = ObservationService("http://controller", "fixture")
+        capture = capture_fixture()
+        capture["actuator_snapshot"]["details"]["rack5-power_breaker"]["health"] = .8
+        service.ingest(capture)
+        self.assertEqual(service.latest_rack(5, now=102.)["actuator_snapshot"]["details"], {})
+
     def test_synchronous_delivery_uses_external_epoch_without_a_worker(self):
         with patch("a_continuous_observation.observation_service.collect",
                    side_effect=AssertionError("Proxy owns transport")), \
