@@ -166,6 +166,22 @@ class OccupancyRiskTests(unittest.TestCase):
         self.assertNotIn("UNATTRIBUTED_CO2_RISE", risks[1]["evidence"])
         self.assertEqual(risks[2]["neighbor_co2_sources"], [])
 
+    def test_fire_allows_continuous_egress_but_a_lost_proximity_sample_relatches(self):
+        estimator = OccupancyRiskEstimator()
+        for tick in range(1, 16):
+            self.now += 1
+            sensors, feedback = snapshots(tick)
+            for name in ("alarm", "evac_light"):
+                feedback["details"]["rack1-" + name].update(commanded=1, effective=0.7)
+            sensors["readings"]["rack1-top-co2"] += 30 * tick
+            if tick == 15:
+                sensors["quality"]["rack1-top-proximity"]["status"] = "missing"
+            risk = self.publish(estimator, sensors, feedback, fires={1: True})[1]
+            if tick == 14:
+                self.assertEqual(risk["p_occ"], 0)
+                self.assertIn("FIRE_OBSERVED", risk["evidence"])
+        self.assertTrue(risk["occupancy_latch"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -86,7 +86,7 @@ class PolicyTests(unittest.TestCase):
 
     def test_recovery_and_release_remain_explicitly_unsupported(self):
         for device, value in (("power_breaker", 0), ("door_lock", 1), ("alarm", 0),
-                              ("evac_light", 0), ("sprinkler", 0)):
+                              ("evac_light", 0)):
             with self.subTest(device=device):
                 self.assertFalse(self.decide(device, value, fixture(hot=False)).allowed)
 

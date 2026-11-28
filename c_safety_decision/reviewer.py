@@ -4,7 +4,7 @@ B publishes its result together with the exact A observation used to compute it.
 No HTTP, worker, sampling, or device writes are performed in this module.
 """
 from copy import deepcopy
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 import json
 import logging
 import re
@@ -112,11 +112,6 @@ class UnifiedReviewer:
         if not 0 <= now - entry.assessed_at < self.policy.max_age:
             return "B_ASSESSMENT_STALE", "B risk assessment expired during review."
         expires = min(deadline, entry.assessed_at + self.policy.max_age)
-        b_deadline = entry.risk.get("command_cache_valid_until")
-        if b_deadline is not None:
-            if not number(b_deadline) or now >= b_deadline:
-                return "B_COMMAND_EVIDENCE_EXPIRED", "B command evidence expired during review."
-            expires = min(expires, b_deadline)
         commands = actions if decision == "replace" else [command]
         kinds = set()
         needs_feedback = decision == "replace"
@@ -124,9 +119,14 @@ class UnifiedReviewer:
             kinds.update(("temperature", "smoke"))
         for action in commands:
             cmd = Command.parse(action["name"], action["value"])
-            if not self.policy.evaluate(cmd.name, cmd.value, evidence, now).allowed:
+            checked = self.policy.evaluate(cmd.name, cmd.value, evidence, now)
+            if not checked.allowed:
                 return "C_EVIDENCE_EXPIRED", "Action prerequisites no longer hold after audit."
-            if (cmd.device, cmd.value) not in FIRST_RESPONSE:
+            if cmd.device == "sprinkler" and cmd.value == 0:
+                needs_feedback = True
+                if checked.code == "STOP_WATER_LOCAL_COOLING":
+                    kinds.update(("temperature", "smoke"))
+            elif (cmd.device, cmd.value) not in FIRST_RESPONSE:
                 kinds.update(("temperature", "smoke"))
                 needs_feedback |= cmd.device in ("sprinkler", "power_breaker")
                 if cmd.device == "sprinkler":
@@ -179,7 +179,15 @@ class UnifiedReviewer:
                 event.update(epoch=entry.evidence.epoch, source_version=entry.evidence.sensors.get("version"),
                              reset_generation=generation, assessment_revision=entry.revision,
                              b_reason_codes=entry.risk.get("reason_codes", []),
-                             b_command_review=entry.risk.get("command_review"))
+                             observation_ref={
+                                 "epoch": entry.evidence.epoch,
+                                 "source_version": entry.evidence.sensors.get("version"),
+                                 "sensor_snapshot_timestamp": entry.evidence.sensors.get("timestamp"),
+                                 "sensor_received_monotonic": entry.evidence.sensor_received_at,
+                                 "actuator_received_monotonic": entry.evidence.actuator_received_at,
+                                 "actuator_version": entry.evidence.actuators.get("version"),
+                                 "assessed_monotonic": entry.assessed_at,
+                                 "sensor_age_unit": "wall_seconds"})
             try:
                 self.audit(self._redact(event, token))
             except Exception:
@@ -213,20 +221,8 @@ class UnifiedReviewer:
         try:
             if risk["proposal_review"] == "unverifiable" and (cmd.device, cmd.value) not in FIRST_RESPONSE:
                 return result("block", "B_EVIDENCE_UNVERIFIABLE", "B cannot verify the evidence for this operation.", entry=entry)
-            card = risk.get("command_review")
-            if card is not None:
-                if (not isinstance(card, dict) or card.get("name") != cmd.name
-                        or card.get("value") != cmd.value or type(card.get("block")) is not bool):
-                    return result("block", "B_COMMAND_MISMATCH", "B reviewed a different command.", entry=entry)
-            b_deadline = risk.get("command_cache_valid_until")
-            if b_deadline is not None and (not number(b_deadline) or now >= b_deadline):
-                return result("block", "B_COMMAND_EVIDENCE_EXPIRED", "B command evidence expired.", entry=entry)
             decision = self.policy.evaluate(cmd.name, cmd.value, evidence, now)
-            b_veto = card is not None and (card["block"] or card.get("trust_level") == "TRUST_UNTRUSTED")
-            if b_veto:
-                decision = replace(decision, outcome="block", code="B_COMMAND_REJECTED",
-                                   reason="B rejected this proposal; the original is never forwarded.")
-            b_hazard = risk["hazard_active"] or risk["hazard_projected"]
+            b_hazard = risk["hazard_active"] or risk["hazard_projected"] or risk.get("early_fire_evidence") is True
             if decision.allowed:
                 if (cmd.device in ("sprinkler", "power_breaker") and cmd.value == 1 and not b_hazard):
                     return result("block", "B_HAZARD_NOT_CONFIRMED", "B has not indicated a hazard justifying suppression or power isolation.", entry=entry)
@@ -238,10 +234,6 @@ class UnifiedReviewer:
             if b_hazard and temperature is not None and smoke is not None:
                 actions = []
                 for device, value in (("alarm", 1), ("evac_light", 1), ("door_lock", 0), ("gas_pump", 0)):
-                    # B's veto concerns the original proposal. Independently reviewed
-                    # positive warnings may replace it; never replay that same command.
-                    if b_veto and (device not in ("alarm", "evac_light") or (device, value) == (cmd.device, cmd.value)):
-                        continue
                     feedback = evidence.feedback(device, now, self.policy.max_age)
                     # Pending/satisfied/faulted actions are not blindly resent.
                     if feedback is None or feedback["commanded"] == value:

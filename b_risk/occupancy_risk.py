@@ -1,6 +1,7 @@
 """Estimate conservative occupancy risk from Siemens simulator observations."""
 
 from collections import deque
+from .interlock import WARNING_EFFECTIVE_MIN
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from threading import Lock
@@ -170,7 +171,8 @@ class OccupancyRiskEstimator:
                 fresh[sensor] = sample
         return fresh, changed
 
-    def _egress_until(self, rack_id: int, snapshot: Mapping, received: float | None, now: float) -> float:
+    def _egress_until(self, rack_id: int, snapshot: Mapping, received: float | None, now: float,
+                      *, require_both=False) -> float:
         details = snapshot.get("details")
         if not self._receipt_fresh(received, now) or not isinstance(details, Mapping):
             return 0.0
@@ -181,9 +183,10 @@ class OccupancyRiskEstimator:
                 return False
             commanded, value = row.get("commanded"), row.get("effective")
             return (valid_number(commanded, 0, 1) and commanded == expected
-                    and valid_number(value, 0, 1) and value == expected)
+                    and valid_number(value, 0, 1) and (value <= 0.01 if expected == 0 else value >= WARNING_EFFECTIVE_MIN))
 
-        if effective("door_lock", 0) and (effective("alarm", 1) or effective("evac_light", 1)):
+        warnings = (effective("alarm", 1), effective("evac_light", 1))
+        if effective("door_lock", 0) and (all(warnings) if require_both else any(warnings)):
             return received + self.max_age
         return 0.0
 
@@ -338,7 +341,7 @@ class OccupancyRiskEstimator:
         for name in PROXIMITY:
             if name in changed and name in fresh and fresh[name].value > 0:
                 history.last_indications[name] = fresh[name]
-        egress_until = self._egress_until(rack_id, actuators, actuator_received, now)
+        egress_until = self._egress_until(rack_id, actuators, actuator_received, now, require_both=fire_observed)
         if self._receipt_fresh(actuator_received, now):
             if history.actuator_received_at is None or actuator_received > history.actuator_received_at:
                 history.actuator_received_at = actuator_received
@@ -367,11 +370,9 @@ class OccupancyRiskEstimator:
             evidence.append("CO2_EVIDENCE_INCOMPLETE")
         if history.co2_rise_until > now:
             evidence.append("UNATTRIBUTED_CO2_RISE")
-        if fire_observed:
-            evidence.append("FIRE_OBSERVED")
         if history.egress_until <= now:
             evidence.append("EGRESS_EFFECTIVE_STATE_UNCONFIRMED")
-        history.evidence = tuple(evidence)
+        history.evidence = tuple(evidence + (["FIRE_OBSERVED"] if fire_observed else []))
         if evidence:
             self._reset_streak(history)
             return

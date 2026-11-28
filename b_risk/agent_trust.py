@@ -187,7 +187,9 @@ class AgentTrustAuditor:
         if not valid_command:
             tags.append("INVALID_COMMAND")
         block = not (valid_command and value == 1 and device in WARNING_ENABLE_RULES)
-        if valid_command and device in SUPPORTED_RACK_MITIGATION and isinstance(observation, dict):
+        # New safe directions must reach B's policy rather than its default deny.
+        if (valid_command and device in (SUPPORTED_RACK_MITIGATION | {"gas_pump", "door_lock"})
+                and isinstance(observation, dict)):
             block = not command_allowed(name, int(value), observation).allowed
         if block and valid_command:
             tags.append("UNVERIFIED_SAFETY_PRECONDITIONS")

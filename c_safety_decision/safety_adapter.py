@@ -1,4 +1,4 @@
-"""Unified A->B->C handoff. C only decides; the future unified executor is the sole writer."""
+"""Unified A->B->C handoff. C only decides; proxy_app is the sole writer."""
 
 from .reviewer import UnifiedReviewer
 import json
@@ -28,17 +28,3 @@ def reset_assessments(epoch):
 def review_command(command, *, controller_url, token):
     """Keep A's exact call signature; no sampling, no HTTP and no device writes."""
     return _reviewer.review_command(command, controller_url=controller_url, token=token)
-
-
-def configure_b_assessment(*, epoch, controller_url, simulation_tick_hz):
-    """Integration startup: returns bridge for A's background frame publisher.
-
-    Pass its review_command to the unified executor, or use this module's hook.
-    Configure once before serving requests; this does not start a sampler.
-    """
-    from .b_bridge import AssessmentBridge
-    global _reviewer
-    bridge = AssessmentBridge(epoch=epoch, controller_url=controller_url,
-                              simulation_tick_hz=simulation_tick_hz, audit=_audit)
-    _reviewer = bridge
-    return bridge

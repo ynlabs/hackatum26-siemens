@@ -1,6 +1,6 @@
 # B 风险判断模块
 
-来源：[Assessment 分支提交 f3c2468](https://github.com/ynlabs/hackatum26-siemens/commit/f3c2468b3529e714244c1977ea2b6336aa4f4ed7)。
+来源：[Assessment 分支提交 0c9ce02](https://github.com/ynlabs/hackatum26-siemens/commit/0c9ce0295500fe0ba2e688ced6f64f267eec49e3)。
 本次从该提交的源码快照导入 B，调整为包内导入，保留队友的判断算法。
 未导入其旧 Proxy、A 采样启动器、C 副本及模板执行路径，避免覆盖当前团队结构。
 
@@ -47,13 +47,22 @@ python -B -m b_risk.replay_b tests/data/rack5-recorded.jsonl --tick-hz 1 --propo
 回放只输出判断，`--proposal` 是离线诊断请求，不会控制机房。
 数据来自队友分支，来源说明见 [tests/data/README.md](../tests/data/README.md)。
 
-## B→C 当前接法
+## B→C 边界与统一入口
 
-`c_safety_decision/b_bridge.py` 已适配本包：A 发布同一进程的原始完整帧，
-桥接器调用 B 的命令级审查，再交给 C。外层 block/trust_level 不会被丢弃。
-B 读取原始 tick 年龄，C 读取桥接器转换后的秒值，两者都不替换原接收时间。
-具体调用见 [B/C 对齐说明](../docs/B_C_ALIGNMENT.md)。
+- `observe/current` 返回机柜风险概况，保留 C 需要的 `rack_id`、`occupancy`、
+  `proposal_review`、`hazard_active`、`hazard_projected`、`reason_codes`。
+  发布给 C 时仍须配上 B 实际使用的那份原始观测及原接收时间。
+- `review_command` 返回具体提案的 `block`、`trust_level`、`tags`、`observation` 等，
+  **不能直接当作 C 的风险发布参数**。C 不消费这些命令级否决字段；
+  `proxy_app.py` 在执行侧落实 B 否决，并独立审核 C 的每项替代动作。
+- B 按 `simulation_tick_hz` 将上游 `quality.age_seconds` 的 tick 差换算为秒；
+  C 把该字段当秒。`proxy_app.py` 给 B 原始观测、给 C 独立换算后的副本，
+  并以 `PROXY_MAX_AGE_SECONDS` 为两者设置同一个有效期。独立调用模块仍需处理这些差异。
+- `proposal_policy.py` 保留队友 B 内部依赖的规则，不替换 `c_safety_decision/kernel.py`。
+  本次已对齐停源/解锁的命令审查路由，入口仍不会绕过其他 B 否决。
+  早期火情、隔离/停水与 C 的对应关系见 [适配说明](../docs/C_B_PROXY_ALIGNMENT.md)。
 
-`proposal_policy.py` 仍是 B 内部提案预检查；最终许可还须通过 C 的设备规则。
-B 对原命令的否决不能被 C 放行；C 可在火情及反馈有效时审核独立的警报/疏散灯替代。
-A 的采样与统一执行入口尚未实现，当前测试不代表完整运行链路。
+统一入口已接入队友 A 的采集/清洗帧及执行流程；真实环境动态联调仍待完成，参见根目录 README。
+
+B 独立启动器的自动救援线程不属于团队 Proxy，不在本包启动。需要主动救援时，
+应将意图接入标准 Proxy 的审核/统一执行路径，不能旁路直接写设备。

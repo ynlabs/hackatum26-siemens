@@ -12,6 +12,11 @@ from threading import Lock
 
 DEVICES = frozenset({"alarm", "evac_light", "door_lock", "gas_pump", "sprinkler",
                      "hvac", "exhaust_fan", "power_breaker"})
+# Simulator-specific response thresholds, aligned with B Assessment 0c9ce02.
+WARNING_EFFECTIVE_MIN = .7
+WATER_BREAKER_MIN = .95
+WATER_START_MAX_LOAD = .25
+WATER_HOLD_MAX_LOAD = .45
 NAME = re.compile(r"rack([1-9]|10)-([a-z_]+)")
 
 
@@ -203,7 +208,15 @@ class Policy:
             return result("allow", "UNLOCK_EGRESS", "Request unlocked egress; this does not establish that escape is possible.")
         temp = evidence.pair("temperature", now, self.max_age)
         smoke = evidence.pair("smoke", now, self.max_age)
-        hazard = bool((temp and max(temp) >= 60) or (smoke and max(smoke) >= 20))
+        early_fire = bool(temp and smoke and max(temp) >= 45 and max(smoke) >= 2)
+        hazard = bool((temp and max(temp) >= 60) or (smoke and max(smoke) >= 20) or early_fire)
+
+        def water_isolated(limit):
+            breaker = evidence.feedback("power_breaker", now, self.max_age)
+            power = evidence.pair("power", now, self.max_age)
+            return (breaker is not None and breaker["commanded"] == 1
+                    and breaker["effective"] >= WATER_BREAKER_MIN
+                    and power is not None and max(power) <= limit)
         if d == "door_lock":
             return result("block", "LOCKING_NOT_SUPPORTED", "V1 has no verified clearance or global escape-route model.", signal=hazard)
         if d == "gas_pump" and v == 1:
@@ -214,25 +227,33 @@ class Policy:
             return result("block", "SIGNAL_RELEASE_UNVERIFIED", "No validated incident-release protocol exists in v1.")
         if d == "power_breaker" and v == 0:
             return result("block", "RECOVERY_NOT_VERIFIED", "Dryness, residual heat and recovery clearance are not established.")
+        if d == "sprinkler" and v == 0:
+            if evidence.feedback("sprinkler", now, self.max_age) is None:
+                return result("block", "WATER_FEEDBACK_UNAVAILABLE", "Fresh healthy sprinkler feedback is required.")
+            if not water_isolated(WATER_HOLD_MAX_LOAD):
+                return result("allow", "STOP_WATER_ISOLATION_LOST", "Withdraw water when safe electrical isolation cannot be confirmed.")
+            if temp and smoke and max(temp) < 45 and max(smoke) < 2:
+                return result("allow", "STOP_WATER_LOCAL_COOLING", "Stop local water on fresh cooling evidence; this is not incident clearance.")
+            return result("block", "HOLD_ISOLATED_WATER", "Keep isolated suppression while local heat or smoke persists.")
         if not temp or not smoke:
             return result("block", "HAZARD_EVIDENCE_INCOMPLETE", "Fresh good top/bottom temperature and smoke are required.")
         if d == "power_breaker":
             if not hazard:
                 return result("block", "NO_HAZARD_FOR_POWER_CUT", "Avoid unsupported service shutdown.")
-            if not evidence.effective("evac_light", 1, now, self.max_age):
-                return result("defer", "EGRESS_LIGHT_NOT_CONFIRMED", "Wait for effective evacuation lighting before power isolation.", ("evac_light_effective",), True)
+            warnings = [evidence.feedback(device, now, self.max_age) for device in ("alarm", "evac_light")]
+            if (not evidence.effective("door_lock", 0, now, self.max_age)
+                    or any(row is None or row["commanded"] != 1 or row["effective"] < WARNING_EFFECTIVE_MIN
+                           for row in warnings)):
+                return result("defer", "EGRESS_NOT_CONFIRMED", "Require unlocked exit, effective alarm and escape lighting before power isolation.", ("egress_feedback",), True)
             return result("allow", "ISOLATE_HAZARDOUS_RACK", "Local power isolation with effective evacuation lighting.")
         if d == "sprinkler":
-            if v == 0:
-                return result("block", "SUPPRESSION_RELEASE_UNVERIFIED", "Low measurements alone do not prove fire extinction.", signal=hazard)
             if not hazard:
                 return result("block", "NO_HAZARD_FOR_WATER", "No measured hazard justifies water damage.")
-            power = evidence.pair("power", now, self.max_age)
-            if not evidence.effective("power_breaker", 1, now, self.max_age) or power is None or max(power) > .5:
+            if not water_isolated(WATER_START_MAX_LOAD):
                 return result("defer", "POWER_NOT_CONFIRMED_OFF", "Require healthy effective breaker and fresh low top/bottom power readings.", ("breaker_effective", "power_low"), True)
             return result("allow", "WATER_AFTER_POWER_ISOLATION", "Local water interlock satisfied; water still damages assets.")
         if d == "hvac":
-            if v == 1 and max(smoke) >= 20:
+            if v == 1 and hazard:
                 return result("block", "SMOKE_RECIRCULATION_RISK", "Do not recirculate observed smoke.", signal=True)
             if v == 0 and not hazard:
                 return result("block", "COOLING_STOP_UNJUSTIFIED", "No measured hazard justifies stopping cooling.")

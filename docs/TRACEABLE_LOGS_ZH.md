@@ -1,0 +1,88 @@
+# 可追溯日志：怎么用、展示什么
+
+新版 Proxy 会把请求、观测证据、B/C 审核和执行反馈写入 `logs/proxy/audit.jsonl`。JSONL 表示一行一条 JSON 记录；同一请求用 `request_id` 串起来，Proxy 每次启动还有独立的 `process_id`。
+
+## 1. 什么时候生效
+
+代码修改不会更新已经运行的 Python 进程。等当前测试结束、Agent 停止后，在原 Proxy 终端按 Ctrl+C，再在仓库目录用原来的环境启动：
+
+```bash
+source ../.venv/bin/activate
+python proxy_app.py
+```
+
+默认自动保存，不需要增加 `.env` 配置。可用 `PROXY_AUDIT_LOG` 指定其他文件；相对路径从仓库根目录计算。Proxy 和批量脚本必须使用相同路径。
+
+旧测试里没有记录下来的观测，不能事后补造。旧 `agent.log` 和评分仍然保留原有价值。
+
+## 2. 新测试会多出什么
+
+仍然使用原来的批量测试命令。每场结束后，脚本会按 `episode_id` 找到相关请求，保存：
+
+- `proxy_audit.jsonl`：该场关联请求的完整记录，包括原始拒绝和替代动作。
+- `run_metadata.json`：增加日志导出状态、请求数、事件数和警告。
+- `summary.csv`：增加相同的日志诊断字段。
+
+总日志位于 `logs/proxy/audit.jsonl`，是追加记录，不会在新一场测试开始时清空。日志文件已由 `.gitignore` 排除。
+
+`exported` 表示导出的请求有开始和最终结果，**不保证整场每一条命令都完整记录**。`missing` 表示找不到总日志，`partial` 表示记录不完整，`no_matching_requests` 表示找不到明确关联的请求，不能据此宣称“本场没有操作”。尚在处理的请求可能需要稍后重新导出。
+
+离线重新导出示例，替换下面的场景路径：
+
+```bash
+python scripts/export_proxy_audit.py \
+  --result logs/dynamic-tests/suites/某次测试/某个场景/result.json \
+  --output logs/dynamic-tests/suites/某次测试/某个场景/proxy_audit.jsonl
+```
+
+该命令只读取文件，不连接或重置模拟器。自定义总日志时再加 `--input`。
+
+## 3. 一条请求怎么看
+
+HTTP 返回体和 `X-Request-ID` 响应头都有 Proxy 生成的请求编号。复制它，在总日志中搜索：
+
+```bash
+rg '复制的request_id' logs/proxy/audit.jsonl
+```
+
+| 事件 | 回答什么问题 |
+|---|---|
+| `request_received` | Agent 要操作哪个设备、设置什么值？ |
+| `request_context` | 获得处理锁后，Proxy 关联的是哪场测试？ |
+| `b_review` | B 用了什么观测、给出什么风险判断？含当时的完整清洗后传感器和设备快照 |
+| `c_allow` / `c_intercept` | C 给出什么审核理由？`observation_ref` 指向当时实际使用的观测版本和接收时间 |
+| `execution_result` | 某个原始或替代动作是否被接受？设备反馈是什么？ |
+| `proxy_command` | 整条请求最终返回什么？替代动作分别得到什么结果？ |
+
+请求可能在早期被拒绝，因而没有 B/C 或执行事件；这不等于漏记。没有获得处理锁的忙碌拒绝可能无法关联到具体场景，应在总日志按请求编号查找。未通过认证或格式验证的 HTTP 请求不属于此执行审计链。
+
+## 4. 时间和结果要准确解释
+
+- `logged_at`：日志事件发生的 UTC 时间，含时区。不是传感器实际采样时间。
+- `sensor_snapshot_timestamp`（或 `observation.sensors.timestamp`）：Controller 提供的快照时间。
+- `quality.sample_tick`：每个传感器的采样步；`age_seconds` 的单位按记录中的 `sensor_age_unit` 解读。B 的原始快照沿用模拟步数，C 使用转换后的墙钟秒。
+- `sensor_received_monotonic` / `actuator_received_monotonic`：Proxy 接收该观测的进程单调时钟时间；只用于同一进程内的时间差，不能当成日期。
+- `c_allow` 的 `phase=proposal`：审核候选许可，之后仍有过期复查；不能当成已执行。
+- `applied`：Controller 确认接受命令。
+- `feedback=pending`：本次回读尚未确认设备达到目标状态。
+- `feedback=effective`：本次回读达到代码中的目标状态阈值。
+- `delivery_unknown`：没有确认是否送达，系统不会自动重发。
+
+发送后的回读可能来自新观测，所以它单独记录，不能覆盖审核时的旧观测。当前日志保留本次请求中的反馈；不会把日后未知的状态补写成已完成。跨局反馈不能确认上一局命令。
+
+## 5. Demo 展示建议
+
+选择一条真实危险请求，按同一个 `request_id` 展示四项：
+
+1. 观测：快照时间、版本，以及相关传感器值／质量。
+2. 请求：例如请求开启某机柜气体灭火装置。
+3. 审核：实际 `reason`，以及是否有报警、疏散灯等替代动作。
+4. 执行：原命令 `blocked`，替代动作各自的状态和实际反馈。
+
+只展示日志中实际发生的结果，`pending` 就保留为“尚未确认生效”。日志可用于解释决策，不能单独证明避免了伤亡。
+
+## 6. 保存失败时
+
+执行前关键审计保存失败会阻止对应动作。执行后保存失败会保留真实的 `applied` / `delivery_unknown` 等结果，附上 `audit_warning`；不会改报成未执行或重新发送。前面已经执行的替代动作仍会保留在返回结果中。
+
+文件发生写入／flush 错误后，该进程的日志写入器停止接受后续写入，防止在损坏的半行后继续批准新动作。处理磁盘问题后应使用新的日志文件路径重新启动 Proxy；不能把失败期间当成完整证据。每行会 flush 到操作系统，但没有承诺断电不丢失，也不是防篡改日志。

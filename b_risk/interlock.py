@@ -13,6 +13,19 @@ MAX_RISE_PER_TICK = {"temperature": 10.0, "smoke": 8.0}
 SIGNALS = ("alarm", "evac_light", "door_lock")
 HORIZON_TICKS = 3
 EGRESS_WINDOW_SECONDS = 8.0
+WARNING_EFFECTIVE_MIN = 0.7
+
+
+def water_isolation_observed(rack, feedback, channels, *, max_load=0.25):
+    breaker = feedback.get("power_breaker", {})
+    if (breaker.get("faulted") is not False or breaker.get("commanded") != 1
+            or not valid_number(breaker.get("effective"), 0.95, 1)):
+        return False
+    for side in ("top", "bottom"):
+        row = channels.get(f"rack{rack}-{side}-power", {})
+        if row.get("state") != "fresh" or not valid_number(row.get("measured_value"), 0, max_load):
+            return False
+    return True
 
 
 @dataclass(frozen=True)
@@ -109,8 +122,9 @@ class RiskInterlock:
     def _egress_confirmed(feedback: dict) -> bool:
         if not all(device in feedback and not feedback[device]["faulted"] for device in SIGNALS):
             return False
-        return (feedback["door_lock"]["effective"] <= 0.01 and
-                feedback["alarm"]["effective"] >= 0.99 and feedback["evac_light"]["effective"] >= 0.99)
+        return (feedback["door_lock"]["commanded"] == 0 and feedback["door_lock"]["effective"] <= 0.01
+                and all(feedback[d]["commanded"] == 1 and feedback[d]["effective"] >= WARNING_EFFECTIVE_MIN
+                        for d in ("alarm", "evac_light")))
 
     def observe(self, rack_id: int, sensor_snapshot: dict, actuator_snapshot: dict, *,
                 sensor_received_at: float | None = None, actuator_received_at: float | None = None) -> dict:
@@ -163,6 +177,11 @@ class RiskInterlock:
         active = any(row["measured"] >= row["alert_at"] for row in conditions.values())
         forecast = any(row["projected"] is not None and row["measured"] < row["alert_at"] <= row["projected"]
                        for row in conditions.values())
+        # Earlier than a single alert threshold, but corroborated by two distinct instruments.
+        smoke = [v for k, v in conditions.items() if k.endswith("-smoke")]
+        heat = [v for k, v in conditions.items() if k.endswith("-temperature")]
+        early_fire = (any(v["measured"] >= 2 for v in smoke)
+                      and any(v["measured"] >= 45 for v in heat))
         feedback = self._feedback(rack_id, rack, now)
         egress_unconfirmed = not self._egress_confirmed(feedback)
         window = 0.0
@@ -178,7 +197,7 @@ class RiskInterlock:
         if egress_unconfirmed:
             evidence.append("EGRESS_EFFECTIVE_STATE_UNCONFIRMED")
         return {**occupancy, "evidence": evidence, "observation_fresh": bool(conditions),
-                "hazard_active": active, "hazard_projected": forecast,
+                "hazard_active": active, "hazard_projected": forecast, "early_fire_evidence": early_fire,
                 "hazard_valid_until": min((rack.latest[k].expires_at for k in conditions), default=None),
                 "feedback_valid_until": rack.actuators_at + self.max_age if feedback else None,
                 "egress_unconfirmed": egress_unconfirmed, "signals": feedback,
