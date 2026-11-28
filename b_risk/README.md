@@ -61,4 +61,4 @@ python -B -m b_risk.replay_b tests/data/rack5-recorded.jsonl --tick-hz 1 --propo
 - `proposal_policy.py` 保留队友 B 内部依赖的规则，不替换 `c_safety_decision/kernel.py`。
   B 的现有规则仍否决解锁、停止放气等 C 支持的部分替代动作，入口不会绕过此否决。
 
-统一入口已提供基础采样与执行；队友 A、真实环境动态联调仍待完成，参见根目录 README。
+统一入口已接入队友 A 的采集/清洗帧及执行流程；真实环境动态联调仍待完成，参见根目录 README。

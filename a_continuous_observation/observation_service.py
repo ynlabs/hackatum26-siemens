@@ -7,6 +7,7 @@ import os
 from collections import deque
 from copy import deepcopy
 from getpass import getpass
+from math import isfinite
 from threading import Event, Lock, Thread
 from time import monotonic
 from urllib.error import HTTPError
@@ -20,11 +21,20 @@ logger = logging.getLogger(__name__)
 
 
 class ObservationService:
-    """Keep the latest Controller capture using a single background worker."""
+    """Clean captures synchronously, or collect them with a standalone worker.
 
-    def __init__(self, controller_url, token, *, publish_observation=None, publish_frame=None):
+    The unified Proxy owns scheduling and calls reset/ingest/latest_frame;
+    it does not start this class's optional standalone background worker.
+    """
+
+    def __init__(self, controller_url, token, *, publish_observation=None, publish_frame=None,
+                 max_age_seconds=DEFAULT_MAX_AGE_SECONDS):
+        if (type(max_age_seconds) not in (int, float) or not 0 < max_age_seconds
+                or not isfinite(max_age_seconds)):
+            raise ValueError("max_age_seconds must be positive and finite.")
         self._url = controller_url
         self._token = token
+        self._max_age_seconds = max_age_seconds
         self._lock = Lock()
         self._stop = Event()
         self._thread = None
@@ -32,14 +42,28 @@ class ObservationService:
         self._publish_frame = publish_frame
         self._reset_run()
 
-    def _reset_run(self):
-        self._run_id = uuid4().hex
+    def _reset_run(self, run_id=None):
+        self._run_id = uuid4().hex if run_id is None else run_id
+        self._external_run = run_id is not None
         self._latest = None
         self._racks = {}
         self._history = {}
         self._last_attempt_at = None
         self._last_result = None
         self._last_error = None
+
+    def reset(self, run_id):
+        """Clear A history using the same confirmed run ID as B and C.
+
+        Only the external scheduler may use this mode. A still-running
+        standalone worker could publish a capture from before the reset.
+        """
+        if not isinstance(run_id, str) or not run_id:
+            raise ValueError("Expected a nonempty run ID.")
+        with self._lock:
+            if self._thread is not None and self._thread.is_alive():
+                raise RuntimeError("Stop A's standalone worker before externally resetting it.")
+            self._reset_run(run_id)
 
     def start(self):
         """Start a new collection run. Return False if a worker is still active."""
@@ -80,9 +104,9 @@ class ObservationService:
         actuator_at = self._latest["actuator_received_at"]
         for name, value in sensors["readings"].items():
             if (value is not None and sensors["quality"][name]["status"] == "good"
-                and now - self._history[name][-1]["received_at"] >= DEFAULT_MAX_AGE_SECONDS):
+                and not 0 <= now - self._history[name][-1]["received_at"] < self._max_age_seconds):
                 sensors["readings"][name] = None
-        if actuator_at is None or now - actuator_at >= DEFAULT_MAX_AGE_SECONDS:
+        if actuator_at is None or not 0 <= now - actuator_at < self._max_age_seconds:
             actuators["details"].clear()
         return {
             "sensor_snapshot": sensors,
@@ -126,7 +150,7 @@ class ObservationService:
                 quality.get("status") != "good"
                 or readings["readings"].get(sensor_name) is None
                 or current["sample_tick"] - previous["sample_tick"] != 1
-                or monotonic() - current["received_at"] >= DEFAULT_MAX_AGE_SECONDS
+                or not 0 <= monotonic() - current["received_at"] < self._max_age_seconds
             ):
                 return None
             return current["value"] - previous["value"]
@@ -149,10 +173,13 @@ class ObservationService:
 
     def ingest(self, capture):
         """Update the same observation state for live delivery or replay recording."""
+        capture = deepcopy(capture)
         partial = capture["actuator_received_at"] is None
         with self._lock:
             if (self._latest is not None
                 and capture["sensor_snapshot"]["version"] < self._latest["sensor_snapshot"]["version"]):
+                if self._external_run:
+                    raise ValueError("Version regressed; the external scheduler must confirm a new run.")
                 attempted_at = self._last_attempt_at
                 self._reset_run()
                 self._last_attempt_at = attempted_at

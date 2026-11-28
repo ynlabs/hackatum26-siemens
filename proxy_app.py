@@ -1,8 +1,8 @@
 """Single-process A -> B -> C proxy, based on Siemens' proxy_example.py.
 
 Run: python proxy_app.py. Importing this file starts no threads or HTTP calls.
-The built-in sampler is a temporary A implementation; replace sample_once's
-collection with A's full snapshots when the teammate's implementation arrives.
+The Proxy schedules A's collector and observation service synchronously. A's
+standalone background worker must not also be started in this process.
 """
 
 from copy import deepcopy
@@ -22,6 +22,8 @@ from dotenv import load_dotenv
 from flask import Flask, Response, jsonify, request
 import requests
 
+from a_continuous_observation.collector import collect
+from a_continuous_observation.observation_service import ObservationService
 from b_risk import BAssessment
 from b_risk.risk_estimator import wall_age_seconds
 from c_safety_decision import Command, Evidence, Policy
@@ -69,7 +71,7 @@ class Settings:
 
 
 class ProxyRuntime:
-    """One persistent B, C and sampler. The lock serializes publication and writes.
+    """One persistent A, B, C and scheduler. Serialize publication and writes.
 
     Commands do not wait in a queue for an old approval. B is audited once per
     proposed action; C is rechecked immediately before each write. This cannot
@@ -81,6 +83,9 @@ class ProxyRuntime:
         self.url = settings.controller_url.rstrip("/")
         self.transport = transport if transport is not None else requests.Session()
         self.lock = RLock()
+        # Only Proxy.start() owns a polling thread. A provides collection,
+        # cleaning, deduplicated history and complete frames via ingest().
+        self.a = ObservationService(self.url, settings.token, max_age_seconds=settings.max_age)
         self.b = BAssessment(simulation_tick_hz=settings.tick_hz, max_age_seconds=settings.max_age)
         self.c = UnifiedReviewer(policy=Policy(max_age=settings.max_age))
         self.epoch = None
@@ -89,6 +94,7 @@ class ProxyRuntime:
         self.sensor_at = self.actuator_at = None
         self.sensors = self.actuators = {}
         self.sample_ticks = {}
+        self.last_sensor_version = None
         self.pending = {}
         self.ready = False
         self.error = "WAITING_FOR_OBSERVATION"
@@ -101,14 +107,25 @@ class ProxyRuntime:
                                       headers={"Authorization": f"Bearer {self.settings.token}"},
                                       timeout=self.settings.timeout, allow_redirects=False, **kwargs)
 
-    def _get(self, path):
+    def _get_with_receipt(self, path):
         response = self._request("GET", path)
+        received_at = monotonic()
         if response.status_code != 200:
             raise ValueError("Controller read did not return HTTP 200.")
         value = response.json()
         if not isinstance(value, dict):
             raise ValueError("Controller returned a non-object payload.")
-        return value
+        return value, received_at
+
+    def _get(self, path):
+        return self._get_with_receipt(path)[0]
+
+    def _fetch_observation(self, base_url, token, path):
+        """Give A the configured timeout, no-redirect transport and receipt time."""
+        if (base_url != self.url or token != self.settings.token
+                or path not in ("sensors/readings", "actuators")):
+            raise ValueError("Unexpected A collection source.")
+        return self._get_with_receipt(path)
 
     @staticmethod
     def _run_marker(status):
@@ -122,16 +139,18 @@ class ProxyRuntime:
     def _begin_run(self, marker):
         self.epoch = f"{marker}:{uuid4().hex}"
         self.run_marker = marker
+        self.a.reset(self.epoch)
         self.b.begin_run(self.epoch)
         self.c.reset(self.epoch)
         self.sample_ticks.clear()
+        self.last_sensor_version = None
         self.pending.clear()
         self.sensors = self.actuators = {}
         self.ready = False
         self.reset_required = False
 
     def sample_once(self):
-        """Temporary A: preserve full readings, quality, versions and details.
+        """A collection -> A cleaning/history -> B risk -> matching C evidence.
 
         Run metadata brackets the reads to discard mixed-episode collections.
         Clock metadata only checks units; private simulator truth is never used.
@@ -146,15 +165,22 @@ class ProxyRuntime:
                 clock = self._get("simulation/clock")
                 if not number(clock.get("hz")) or clock["hz"] != self.settings.tick_hz:
                     raise ValueError("Controller clock frequency differs from SIMULATION_TICK_HZ.")
-                sensors = self._get("sensors/readings")
-                sensor_at = monotonic()
-                actuators = self._get("actuators")
-                actuator_at = monotonic()
+                capture = collect(self.url, self.settings.token, fetch=self._fetch_observation)
                 after = self._run_marker(self._get("run/status"))
                 if marker != after:
                     self._begin_run(after)
                     raise ValueError("Controller episode changed while collecting observations.")
-                self._publish(sensors, actuators, sensor_at, actuator_at)
+                # Check raw progress before A updates its history. Unknown
+                # regressions must not silently acquire a fresh run identity.
+                self._check_progress(capture["sensor_snapshot"])
+                self.a.ingest(capture)
+                run_id, frame = self.a.latest_frame()
+                if run_id != self.epoch or frame["rack_ids"] != tuple(range(1, 11)):
+                    raise ValueError("A frame belongs to a different run or incomplete rack set.")
+                if frame["actuator_received_at"] is None:
+                    raise ValueError("A has only partial observations; device feedback is unavailable.")
+                self._publish(frame["sensor_snapshot"], frame["actuator_snapshot"],
+                              frame["sensor_received_at"], frame["actuator_received_at"])
                 return True
             except Exception as exc:
                 # Do not clear same-tick histories on transient failures: doing
@@ -164,22 +190,32 @@ class ProxyRuntime:
                 LOG.warning("%s", self.error)
                 return False
 
-    def _publish(self, sensors, actuators, sensor_at, actuator_at):
+    def _check_progress(self, sensors):
         if (type(sensors.get("version")) is not int or sensors["version"] < 0
                 or not isinstance(sensors.get("readings"), dict)
-                or not isinstance(sensors.get("quality"), dict)
-                or not isinstance(actuators.get("details"), dict)):
+                or not isinstance(sensors.get("quality"), dict)):
             raise ValueError("Incomplete observation envelope.")
         ticks = {name: row["sample_tick"] for name, row in sensors["quality"].items()
                  if isinstance(row, dict) and type(row.get("sample_tick")) is int}
         if (any(tick < self.sample_ticks.get(name, tick) for name, tick in ticks.items())
-                or sensors["version"] < self.sensors.get("version", 0)):
+                or (self.last_sensor_version is not None and sensors["version"] < self.last_sensor_version)):
             self.reset_required = True
             raise ValueError("Unidentified reset or regressed observations; restart Proxy.")
         self.sample_ticks.update(ticks)
+        # Include partial frames: A may have seen newer sensors even when the
+        # missing actuator response prevented publication to B/C.
+        self.last_sensor_version = sensors["version"]
+
+    def _publish(self, sensors, actuators, sensor_at, actuator_at):
+        """B and C receive the same cleaned A frame with original receipt times."""
+        now = monotonic()
+        if (not isinstance(actuators.get("details"), dict)
+                or any(not number(stamp) or not 0 <= now - stamp < self.settings.max_age
+                       for stamp in (sensor_at, actuator_at))):
+            raise ValueError("Missing or expired A receipt times.")
         risks = self.b.observe_many(range(1, 11), sensors, actuators,
                                     sensor_received_at=sensor_at, actuator_received_at=actuator_at)
-        # B converts raw simulator tick ages itself. C needs a separate copy in
+        # A retains raw simulator tick ages; B converts them itself. C needs a copy in
         # wall seconds; never normalize B's input a second time.
         normalized = deepcopy(sensors)
         for row in normalized["quality"].values():

@@ -1,6 +1,6 @@
 # C 接口约定
 
-C 代码位于 `c_safety_decision/`。A 仍为空目录，B 已导入 `b_risk/`；本文是 C 的对接协议。
+C 代码位于 `c_safety_decision/`。A 已接入 `proxy_app.py`，B 位于 `b_risk/`；本文是 C 的对接协议。
 C 只读取已发布的风险及观测并返回决定，设备命令由 `proxy_app.py` 的 `_send()` 统一发送。
 
 B 的命令级 `block/trust_level/tags` 由入口单独处理；入口也完成 C 证据年龄换算。
@@ -11,7 +11,8 @@ B 的命令级 `block/trust_level/tags` 由入口单独处理；入口也完成 
 ## 1. 发布 B 风险及对应观测
 
 发布与审核须在同一进程中使用下面的模块接口，共享 C 的缓存。
-先由 A 获取 Controller 的观测并分别记录响应接收时间，再由 B 基于这些观测计算风险。
+先由 A 获取 Controller 的观测并分别记录响应接收时间，清洗无效数值，再由 B 基于这份帧计算风险。
+统一入口将同一份 A 清洗帧配给 B/C，不把 B 的清洗结果和另一份未经清洗或更新后的原始响应混用。
 
 ```python
 from time import monotonic

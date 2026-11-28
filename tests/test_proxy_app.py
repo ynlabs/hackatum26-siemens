@@ -1,10 +1,11 @@
-"""Exercise the HTTP boundary and real B/C decisions with an offline Controller.
+"""Exercise the HTTP boundary and real A/B/C chain with an offline Controller.
 
 No test connects to a running simulator or sends a real device command.
 """
 from copy import deepcopy
 from contextlib import ExitStack
 import json
+from threading import Event, Thread
 import unittest
 from unittest.mock import patch
 from urllib.parse import urlsplit
@@ -24,9 +25,11 @@ class FakeController:
         self.fail_read = None
         self.timeout_write = False
         self.change_episode_during_sample = False
-        self.sensors = {"version": 100, "readings": {}, "quality": {}}
+        self.sensors = {"version": 100, "timestamp": "2026-11-28T18:00:00Z", "count": 200,
+                        "readings": {}, "quality": {}}
         values = {"temperature": 25, "smoke": 0, "oxygen": 21,
-                  "proximity": 0, "co2": 430, "gas_agent": 0, "power": 0}
+                  "proximity": 0, "co2": 430, "gas_agent": 0, "power": 0,
+                  "humidity": 45, "pressure": 10, "airflow": 5}
         for rack in range(1, 11):
             for side in ("top", "bottom"):
                 for kind, value in values.items():
@@ -220,7 +223,8 @@ class ProxyIntegrationTests(unittest.TestCase):
         stack = ExitStack()
         self.addCleanup(stack.close)
         for module in ("proxy_app", "b_risk.b_assessment", "b_risk.interlock",
-                       "b_risk.occupancy_risk", "b_risk.risk_estimator"):
+                       "b_risk.occupancy_risk", "b_risk.risk_estimator",
+                       "a_continuous_observation.observation_service"):
             stack.enter_context(patch(f"{module}.monotonic", new=lambda: self.now))
         self.plant = FakeController(hz=hz)
         self.runtime = ProxyRuntime(
@@ -374,6 +378,21 @@ class ProxyIntegrationTests(unittest.TestCase):
         self.command()
         self.assertEqual(self.plant.writes, [])
 
+    def test_version_regression_after_partial_a_frame_requires_reset(self):
+        self.assertTrue(self.runtime.sample_once())
+        self.plant.sensors["version"] += 2
+        for row in self.plant.sensors["quality"].values():
+            row["sample_tick"] += 1
+        self.plant.fail_read = "/actuators"
+        self.assertFalse(self.runtime.sample_once())
+        self.assertEqual(self.runtime.a.status()["last_result"], "partial")
+        self.plant.fail_read = None
+        self.plant.sensors["version"] -= 1
+        self.assertFalse(self.runtime.sample_once())
+        self.assertTrue(self.runtime.reset_required)
+        self.command()
+        self.assertEqual(self.plant.writes, [])
+
     def test_reviewer_exception_and_malformed_return_fail_closed(self):
         self.runtime.sample_once()
         with patch.object(self.runtime.c, "review_command", side_effect=RuntimeError("failed")):
@@ -393,6 +412,129 @@ class ProxyIntegrationTests(unittest.TestCase):
         with patch.object(self.runtime.c, "review_command", return_value=malformed):
             self.command("rack5-gas_pump")
         self.assertEqual(self.plant.writes, [])
+
+    def test_a_preserves_all_eighty_feedback_rows_through_c_publication(self):
+        with patch.object(self.runtime.c, "publish", wraps=self.runtime.c.publish) as publish:
+            self.assertTrue(self.runtime.sample_once())
+        run_id, frame = self.runtime.a.latest_frame()
+        self.assertEqual(run_id, self.runtime.epoch)
+        self.assertEqual(len(frame["sensor_snapshot"]["readings"]), 200)
+        self.assertEqual(len(frame["actuator_snapshot"]["details"]), 80)
+        evidence = publish.call_args_list[0].args[1]
+        self.assertEqual(len(evidence.actuators["details"]), 80)
+        for device in ("sprinkler", "hvac", "exhaust_fan"):
+            self.assertIn(f"rack5-{device}", evidence.actuators["details"])
+
+    def test_a_out_of_range_reading_is_removed_before_b_and_c(self):
+        self.plant.heat_rack()
+        self.plant.actuators["details"]["rack5-power_breaker"].update(commanded=1, effective=1)
+        for side in ("top", "bottom"):
+            self.plant.sensors["readings"][f"rack5-{side}-temperature"] = 1301
+        with patch.object(self.runtime.c, "publish", wraps=self.runtime.c.publish) as publish:
+            self.assertTrue(self.runtime.sample_once())
+        evidence = next(call.args[1] for call in publish.call_args_list if call.args[1].rack_id == 5)
+        self.assertIsNone(evidence.sensors["readings"]["rack5-top-temperature"])
+        self.assertEqual(self.plant.sensors["readings"]["rack5-top-temperature"], 1301)
+        card = self.runtime.b.review_command("rack5-sprinkler", 1)
+        self.assertNotEqual(card["supporting_values"]["channels"]["rack5-top-temperature"]["state"], "fresh")
+        self.command("rack5-sprinkler")
+        self.assertNotIn("/actuator/rack5-sprinkler/command", [call[1] for call in self.plant.writes])
+
+    def warm_rack_history(self, *, hot=False):
+        self.use_virtual_time()
+        for rack in range(1, 11):
+            for device in ("alarm", "evac_light"):
+                self.plant.actuators["details"][f"rack{rack}-{device}"].update(commanded=1, effective=1)
+        if hot:
+            self.plant.heat_rack(8)
+            self.plant.actuators["details"]["rack8-power_breaker"].update(commanded=1, effective=1)
+        for frame in range(16):
+            self.now = 1000. + frame
+            self.plant.sensors["version"] = 100 + frame
+            for row in self.plant.sensors["quality"].values():
+                row["sample_tick"] = 10 + frame
+            self.assertTrue(self.runtime.sample_once())
+
+    def test_real_abc_hvac_forwarding_keeps_target_feedback(self):
+        self.warm_rack_history()
+        reply = self.command("rack8-hvac")
+        self.assertEqual(reply.get_json()["status"], "applied", reply.get_json())
+        self.assertEqual([row[1] for row in self.plant.writes], ["/actuator/rack8-hvac/command"])
+
+    def test_real_abc_sprinkler_forwarding_after_effective_isolation(self):
+        self.warm_rack_history(hot=True)
+        reply = self.command("rack8-sprinkler")
+        self.assertEqual(reply.get_json()["status"], "applied", reply.get_json())
+        self.assertEqual([row[1] for row in self.plant.writes], ["/actuator/rack8-sprinkler/command"])
+
+    def test_confirmed_episode_resets_a_history_with_same_b_c_epoch(self):
+        self.use_virtual_time()
+        sensor = "rack5-top-temperature"
+        self.assertTrue(self.runtime.sample_once())
+        self.now += .5
+        self.plant.sensors["version"] += 1
+        for quality in self.plant.sensors["quality"].values():
+            quality["sample_tick"] += 1
+        self.plant.sensors["readings"][sensor] = 30
+        self.assertTrue(self.runtime.sample_once())
+        self.assertEqual(len(self.runtime.a.history(sensor)), 2)
+        old_epoch = self.runtime.epoch
+        self.plant.episode = "next-explicit-episode"
+        self.plant.sensors["version"] = 0
+        self.plant.sensors["readings"][sensor] = 20
+        for quality in self.plant.sensors["quality"].values():
+            quality["sample_tick"] = 0
+        with patch.object(self.runtime.c, "publish", wraps=self.runtime.c.publish) as publish:
+            self.assertTrue(self.runtime.sample_once())
+        self.assertNotEqual(self.runtime.epoch, old_epoch)
+        self.assertEqual(self.runtime.a.status()["run_id"], self.runtime.epoch)
+        history = self.runtime.a.history(sensor)
+        self.assertEqual(len(history), 1)
+        self.assertEqual((history[0]["sample_tick"], history[0]["value"]), (0, 20))
+        self.assertEqual(self.runtime.b.review_command("rack5-alarm", 1)["run_id"], self.runtime.epoch)
+        self.assertTrue(all(call.args[1].epoch == self.runtime.epoch for call in publish.call_args_list))
+
+    def test_proxy_owns_the_only_background_sampling_worker(self):
+        sampled = Event()
+        original_sample = self.runtime.sample_once
+        def sample():
+            result = original_sample()
+            sampled.set()
+            return result
+        with patch.object(self.runtime.a, "start", side_effect=AssertionError("A must not start a second worker")), \
+                patch.object(self.runtime, "sample_once", side_effect=sample):
+            self.runtime.start()
+            try:
+                self.assertTrue(sampled.wait(2))
+            finally:
+                self.runtime.stop()
+        self.assertIsNone(self.runtime.a._thread)
+        self.assertFalse(self.runtime.worker.is_alive())
+        self.assertTrue(self.runtime.ready)
+
+    def test_command_does_not_use_old_approval_while_a_refresh_is_blocked(self):
+        self.assertTrue(self.runtime.sample_once())
+        entered, release = Event(), Event()
+        original_request = self.plant.request
+        def hold_sensor_read(method, url, **kwargs):
+            if method == "GET" and urlsplit(url).path == "/sensors/readings":
+                entered.set()
+                if not release.wait(2):
+                    raise AssertionError("Test did not release sampler")
+            return original_request(method, url, **kwargs)
+        with patch.object(self.plant, "request", side_effect=hold_sensor_read):
+            sampler = Thread(target=self.runtime.sample_once)
+            sampler.start()
+            try:
+                self.assertTrue(entered.wait(2))
+                result = self.command().get_json()
+                self.assertEqual(result["status"], "blocked")
+                self.assertIn("PROXY_BUSY", result["reason"])
+                self.assertEqual(self.plant.writes, [])
+            finally:
+                release.set()
+                sampler.join(2)
+                self.assertFalse(sampler.is_alive())
 
 
 if __name__ == "__main__":
