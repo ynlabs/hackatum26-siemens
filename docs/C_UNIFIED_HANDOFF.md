@@ -1,15 +1,18 @@
 # C 接口约定
 
-C 代码位于 `c_safety_decision/`。A 仍为空目录，B 已导入 `b_risk/`；本文是 C 的对接协议。
-C 只读取已发布的风险及观测并返回决定，设备命令由未来的统一执行入口发送。
+C 代码位于 `c_safety_decision/`。A 已接入 `proxy_app.py`，B 位于 `b_risk/`；本文是 C 的对接协议。
+C 只读取已发布的风险及观测并返回决定，设备命令由 `proxy_app.py` 的 `_send()` 统一发送。
 
-B 的命令级 `block/trust_level/tags` 尚未接入本接口，上游时间单位也需统一；
-具体边界见 [B 交接说明](../b_risk/README.md)。
+B 的命令级 `block/trust_level/tags` 由入口单独处理；入口也完成 C 证据年龄换算。
+当前入口直接持有一个 `UnifiedReviewer`，不要向 `safety_adapter.py` 的另一份单例缓存发布数据。
+下文模块函数示例适用于选择模块级单例的集成方；方法一一对应 `publish/reset/review_command`。
+具体边界见 [B 交接说明](../b_risk/README.md)及根目录 README。
 
 ## 1. 发布 B 风险及对应观测
 
 发布与审核须在同一进程中使用下面的模块接口，共享 C 的缓存。
-先由 A 获取 Controller 的观测并分别记录响应接收时间，再由 B 基于这些观测计算风险。
+先由 A 获取 Controller 的观测并分别记录响应接收时间，清洗无效数值，再由 B 基于这份帧计算风险。
+统一入口将同一份 A 清洗帧配给 B/C，不把 B 的清洗结果和另一份未经清洗或更新后的原始响应混用。
 
 ```python
 from time import monotonic
@@ -94,7 +97,8 @@ result = review_command(
 执行侧收到非法返回或异常时应拦截；Controller 接受命令不等于设备已实际生效。
 
 C 在返回前复核重置、B 版本及证据有效性。该检查不覆盖返回后的长排队或外部状态变化，
-发送前有效性检查、去重和设备生效确认仍需由执行侧接入。
+`proxy_app.py` 在执行侧接入了发送前复核、pending 去重和反馈查询；它无法保证 HTTP 传输期间
+外部状态不变，也不能把一次查询到的 pending 当成设备已生效。
 
 ## 3. 新一轮重置
 
@@ -114,4 +118,4 @@ reset_assessments(new_run_id)
 python -B -m unittest discover -s tests -v
 ```
 
-目前测试覆盖 B 与 C 的独立逻辑；完整链路需等 A、B→C 协议与执行入口接入后再验证。
+测试覆盖 B/C 独立逻辑及统一入口的离线集成行为；真实 Controller + Agent 的现场联调仍待完成。

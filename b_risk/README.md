@@ -47,18 +47,18 @@ python -B -m b_risk.replay_b tests/data/rack5-recorded.jsonl --tick-hz 1 --propo
 回放只输出判断，`--proposal` 是离线诊断请求，不会控制机房。
 数据来自队友分支，来源说明见 [tests/data/README.md](../tests/data/README.md)。
 
-## 当前尚未对齐的 B→C 边界
+## B→C 边界与统一入口
 
 - `observe/current` 返回机柜风险概况，保留 C 需要的 `rack_id`、`occupancy`、
   `proposal_review`、`hazard_active`、`hazard_projected`、`reason_codes`。
   发布给 C 时仍须配上 B 实际使用的那份原始观测及原接收时间。
 - `review_command` 返回具体提案的 `block`、`trust_level`、`tags`、`observation` 等，
-  **不能直接当作 C 的风险发布参数**。当前 C 不消费这些命令级否决字段；
-  只发布风险概况，不等于 B 的延迟、振荡、盲区审核已经影响最终执行。
+  **不能直接当作 C 的风险发布参数**。C 不消费这些命令级否决字段；
+  `proxy_app.py` 在执行侧落实 B 否决，并独立审核 C 的每项替代动作。
 - B 按 `simulation_tick_hz` 将上游 `quality.age_seconds` 的 tick 差换算为秒；
-  当前 C 直接把该字段当秒。在 1 Hz 时数值相同，其他频率必须先统一输入时间语义。
-  B 默认有效期随频率调整，C 默认有效期固定为 2 秒，也需联调核对。
+  C 把该字段当秒。`proxy_app.py` 给 B 原始观测、给 C 独立换算后的副本，
+  并以 `PROXY_MAX_AGE_SECONDS` 为两者设置同一个有效期。独立调用模块仍需处理这些差异。
 - `proposal_policy.py` 保留队友 B 内部依赖的规则，不替换 `c_safety_decision/kernel.py`。
-  最终执行侧需要落实 B 的命令审查和 C 的裁决；本次没有新增自动发送动作。
+  B 的现有规则仍否决解锁、停止放气等 C 支持的部分替代动作，入口不会绕过此否决。
 
-当前交付是 B 模块入包及独立验证，完整运行链路仍待 A 和统一执行入口接入。
+统一入口已接入队友 A 的采集/清洗帧及执行流程；真实环境动态联调仍待完成，参见根目录 README。

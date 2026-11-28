@@ -26,7 +26,8 @@ SENSOR_RANGES = {
 }
 RACKS = {f"rack{rack_id}" for rack_id in range(1, 11)}
 B_SENSOR_TYPES = SENSOR_RANGES.keys()
-B_ACTUATOR_TYPES = ("door_lock", "alarm", "evac_light", "gas_pump", "power_breaker")
+B_ACTUATOR_TYPES = ("door_lock", "alarm", "evac_light", "gas_pump", "power_breaker",
+                    "sprinkler", "hvac", "exhaust_fan")
 logger = logging.getLogger(__name__)
 
 

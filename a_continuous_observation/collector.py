@@ -25,12 +25,20 @@ def fetch_snapshot(base_url, token, path):
     return json.loads(body), received_at
 
 
-def collect(base_url, token):
-    sensors, sensor_received_at = fetch_snapshot(base_url, token, "sensors/readings")
+def collect(base_url, token, *, fetch=None):
+    """Collect one frame; an integration owner may supply its bounded transport.
+
+    ``fetch(base_url, token, path)`` returns the complete JSON response and the
+    local monotonic receipt time. Neither this collector nor its caller should
+    relabel the supplied simulator's tick-based ages as wall-clock seconds.
+    """
+    fetch = fetch_snapshot if fetch is None else fetch
+    sensors, sensor_received_at = fetch(base_url, token, "sensors/readings")
     if (
         not isinstance(sensors, dict)
         or not isinstance(sensors.get("timestamp"), str)
         or type(sensors.get("version")) is not int
+        or sensors["version"] < 0
         or type(sensors.get("count")) is not int
         or not isinstance(sensors.get("readings"), dict)
         or not isinstance(sensors.get("quality"), dict)
@@ -39,7 +47,7 @@ def collect(base_url, token):
         raise ValueError("Invalid sensor snapshot envelope")
 
     try:
-        actuators, actuator_received_at = fetch_snapshot(base_url, token, "actuators")
+        actuators, actuator_received_at = fetch(base_url, token, "actuators")
         if not isinstance(actuators, dict) or not isinstance(actuators.get("details"), dict):
             raise ValueError("Invalid actuator snapshot envelope")
     except (OSError, ValueError) as error:
