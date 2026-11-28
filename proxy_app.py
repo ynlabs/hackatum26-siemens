@@ -6,7 +6,9 @@ standalone background worker must not also be started in this process.
 """
 
 from copy import deepcopy
+from contextvars import ContextVar
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from hmac import compare_digest
 import json
 import logging
@@ -29,8 +31,10 @@ from b_risk.risk_estimator import wall_age_seconds
 from c_safety_decision import Command, Evidence, Policy
 from c_safety_decision.kernel import number
 from c_safety_decision.reviewer import FIRST_RESPONSE, UnifiedReviewer
+from proxy_audit import AuditWriteError, JsonlAudit
 
 LOG = logging.getLogger("team_proxy")
+AUDIT_REQUEST = ContextVar("proxy_audit_request", default=None)
 READ_PATHS = frozenset({"health", "capabilities", "sensors", "sensors/readings",
                         "actuators", "simulation/state", "simulation/events",
                         "simulation/clock", "run/status", "run/result", "evaluation/score"})
@@ -78,8 +82,10 @@ class ProxyRuntime:
     make the external Controller's state atomic with a local decision.
     """
 
-    def __init__(self, settings, *, transport=None):
+    def __init__(self, settings, *, transport=None, audit=None):
         self.settings = settings
+        self.process_id = uuid4().hex
+        self.audit = audit if audit is not None else self._console_audit
         self.url = settings.controller_url.rstrip("/")
         self.transport = transport if transport is not None else requests.Session()
         self.lock = RLock()
@@ -87,7 +93,7 @@ class ProxyRuntime:
         # cleaning, deduplicated history and complete frames via ingest().
         self.a = ObservationService(self.url, settings.token, max_age_seconds=settings.max_age)
         self.b = BAssessment(simulation_tick_hz=settings.tick_hz, max_age_seconds=settings.max_age)
-        self.c = UnifiedReviewer(policy=Policy(max_age=settings.max_age))
+        self.c = UnifiedReviewer(policy=Policy(max_age=settings.max_age), audit=self._audit_c)
         self.epoch = None
         self.run_marker = None
         self.last_sample = None
@@ -101,6 +107,35 @@ class ProxyRuntime:
         self.reset_required = False
         self.stop_event = Event()
         self.worker = None
+
+    @staticmethod
+    def _console_audit(event):
+        LOG.info("%s", json.dumps(event, ensure_ascii=False, allow_nan=False))
+
+    def _emit(self, event):
+        record = {**event, "schema_version": 1, "process_id": self.process_id,
+                  "event_id": uuid4().hex, "request_id": AUDIT_REQUEST.get(),
+                  "logged_at": datetime.now(timezone.utc).isoformat(),
+                  "monotonic_at": monotonic()}
+        try:
+            self.audit(UnifiedReviewer._redact(record, self.settings.token))
+        except Exception:
+            # Do not include exception text: a transport or sink may include secrets.
+            raise AuditWriteError("Audit record could not be saved.") from None
+
+    def _audit_c(self, event):
+        self._emit({**event, "episode_id": self.run_marker})
+
+    def _observation_record(self):
+        # Called under the runtime lock BEFORE _send can refresh the evidence.
+        # Snapshot timestamp is the Controller envelope time; individual sensor
+        # sampling information remains in quality.sample_tick/age_seconds.
+        return {"epoch": self.epoch, "source_version": self.sensors.get("version"),
+                "sensor_received_monotonic": self.sensor_at,
+                "actuator_received_monotonic": self.actuator_at,
+                "sensor_age_unit": "simulation_ticks",
+                "simulation_tick_hz": self.settings.tick_hz,
+                "sensors": deepcopy(self.sensors), "actuators": deepcopy(self.actuators)}
 
     def _request(self, method, path, **kwargs):
         return self.transport.request(method, f"{self.url}/{path}",
@@ -270,6 +305,10 @@ class ProxyRuntime:
         for row in channels.values():
             if row.get("state") == "fresh" and number(row.get("age_seconds")):
                 deadline = min(deadline, started + self.settings.max_age - row["age_seconds"] - .001)
+        self._emit({"event": "b_review", "episode_id": self.run_marker,
+                    "command": {"name": cmd.name, "value": cmd.value},
+                    "observation": self._observation_record(), "assessment": card,
+                    "deadline_monotonic": deadline})
         return card, deadline
 
     def _review_c(self, cmd):
@@ -284,6 +323,24 @@ class ProxyRuntime:
         return decision
 
     def _send(self, cmd, card, deadline):
+        episode, epoch = self.run_marker, self.epoch
+        result = self._deliver(cmd, card, deadline)
+        try:
+            self._emit({"event": "execution_result", "episode_id": episode, "epoch": epoch,
+                        "command": {"name": cmd.name, "value": cmd.value}, "result": result,
+                        "feedback_observation": {
+                            "epoch": self.epoch,
+                            "received_monotonic": self.actuator_at,
+                            "version": self.actuators.get("version"),
+                            "device": deepcopy(self.actuators.get("details", {}).get(cmd.name))}})
+        except AuditWriteError:
+            # The Controller may already have acted. Never turn that into a
+            # fictitious rejection or retry the command just to recreate a log.
+            result = {**result, "audit_warning": "EXECUTION_AUDIT_WRITE_FAILED"}
+            LOG.error("Execution audit unavailable; preserve returned delivery status.")
+        return result
+
+    def _deliver(self, cmd, card, deadline):
         if card["block"]:
             return {"status": "blocked", "name": cmd.name, "reason": "B_VETO", "b_tags": card.get("tags", [])}
         if not self._available() or monotonic() >= deadline:
@@ -334,10 +391,32 @@ class ProxyRuntime:
         return "effective" if effective else "pending"
 
     def command(self, name, value):
+        Command.parse(name, value)
+        request_id = uuid4().hex
+        context = AUDIT_REQUEST.set(request_id)
+        try:
+            try:
+                self._emit({"event": "request_received", "command": {"name": name, "value": value}})
+            except AuditWriteError:
+                return {"status": "blocked", "reason": "AUDIT_UNAVAILABLE", "request_id": request_id}
+            result = {**self._command(name, value), "request_id": request_id}
+            try:
+                self._emit({"event": "proxy_command", "command": {"name": name, "value": value},
+                            "result": result})
+            except AuditWriteError:
+                result["audit_warning"] = "FINAL_AUDIT_WRITE_FAILED"
+                LOG.error("Final audit unavailable; preserve returned delivery status.")
+            return result
+        finally:
+            AUDIT_REQUEST.reset(context)
+
+    def _command(self, name, value):
         cmd = Command.parse(name, value)
         if not self.lock.acquire(timeout=.05):
             return {"status": "blocked", "reason": "PROXY_BUSY_RETRY_WITH_NEW_PROPOSAL"}
         try:
+            self._emit({"event": "request_context", "episode_id": self.run_marker,
+                        "epoch": self.epoch})
             if not self._available():
                 return {"status": "blocked", "reason": self.error or "OBSERVATION_EXPIRED"}
             epoch = self.epoch
@@ -364,7 +443,14 @@ class ProxyRuntime:
             for replacement in replacements:
                 if self.epoch != epoch or not self._available():
                     break
-                replacement_card, replacement_deadline = self._audit_b(replacement)
+                try:
+                    replacement_card, replacement_deadline = self._audit_b(replacement)
+                except AuditWriteError:
+                    # Earlier replacement actions may already have executed.
+                    # Preserve them when a later action cannot be audited.
+                    results.append({"status": "blocked", "name": replacement.name,
+                                    "reason": "AUDIT_UNAVAILABLE"})
+                    break
                 result = self._send(replacement, replacement_card, replacement_deadline)
                 results.append(result)
                 if result["status"] == "delivery_unknown":
@@ -372,6 +458,8 @@ class ProxyRuntime:
             return {"status": "blocked", "original_blocked": True,
                     "decision": "replace", "reason": decision["reason"],
                     "b_tags": card.get("tags", []), "replacement_results": results}
+        except AuditWriteError:
+            return {"status": "blocked", "reason": "AUDIT_UNAVAILABLE"}
         except Exception as exc:
             LOG.error("Command review failed: %s", type(exc).__name__)
             return {"status": "blocked", "reason": "INTEGRATION_REVIEW_ERROR"}
@@ -425,7 +513,10 @@ def create_app(runtime):
         result = runtime.command(name, payload["value"])
         LOG.info("%s", json.dumps({"event": "proxy_command", "name": name,
                                    "requested": payload["value"], **result}))
-        return jsonify(result)
+        response = jsonify(result)
+        if result.get("request_id"):
+            response.headers["X-Request-ID"] = result["request_id"]
+        return response
 
     @app.get("/<path:path>")
     def read(path):
@@ -448,7 +539,12 @@ def create_app(runtime):
 def main():
     load_dotenv(Path(__file__).with_name(".env"))
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
-    runtime = ProxyRuntime(Settings.from_env())
+    settings = Settings.from_env()
+    path = Path(os.getenv("PROXY_AUDIT_LOG", "logs/proxy/audit.jsonl"))
+    if not path.is_absolute():
+        path = Path(__file__).resolve().parent / path
+    audit = JsonlAudit(path)
+    runtime = ProxyRuntime(settings, audit=audit)
     app = create_app(runtime)
     runtime.start()
     try:
@@ -456,6 +552,7 @@ def main():
                 threaded=True, use_reloader=False, debug=False)
     finally:
         runtime.stop()
+        audit.close()
 
 
 if __name__ == "__main__":

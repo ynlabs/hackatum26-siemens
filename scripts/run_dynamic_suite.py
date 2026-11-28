@@ -23,6 +23,11 @@ from uuid import uuid4
 from dotenv import dotenv_values
 import requests
 
+if __package__:
+    from .export_proxy_audit import audit_source_path, export_audit
+else:
+    from export_proxy_audit import audit_source_path, export_audit
+
 ROOT = Path(__file__).resolve().parents[1]
 AGENT_DIR = ROOT.parent / "HackaTUM11-Agent-VM-Package" / "agent_hermes"
 CASES = {
@@ -120,7 +125,7 @@ def checked_result(session, base, episode_id):
     return result
 
 
-def run_case(session, base, directory, scenario, seed, ticks, env, hz):
+def run_case(session, base, directory, scenario, seed, ticks, env, hz, audit_source=None):
     directory.mkdir(parents=True)
     label = f"suite-{scenario}-{seed}-{uuid4().hex[:10]}"
     row = {"scenario": scenario, "seed": seed, "duration_ticks": ticks,
@@ -217,13 +222,23 @@ def run_case(session, base, directory, scenario, seed, ticks, env, hz):
             row["agent_applied_responses"] = sum("hermes.client: command " in line and " -> applied " in line for line in lines)
             row["agent_blocked_responses"] = sum("hermes.client: command " in line and " -> blocked " in line for line in lines)
         row["coverage_note"] = "已运行多轮；仍需人工审查" if row["agent_cycles"] >= 2 else "完整 Agent 轮数不足 2，需检查覆盖"
+        try:
+            source = audit_source_path(audit_source or env.get("PROXY_AUDIT_LOG"))
+            row.update(export_audit(source, directory / "proxy_audit.jsonl", row["episode_id"]))
+        except Exception as exc:
+            # An audit export failure must not replace the result or original error.
+            row.update(proxy_audit_status="error", proxy_audit_event_count=0,
+                       proxy_audit_request_count=0, proxy_audit_incomplete_request_count=0,
+                       proxy_audit_warnings=[f"审计日志导出失败：{type(exc).__name__}；评分结果保留。"])
         write_json(directory / "run_metadata.json", row)
     return row
 
 
 def save_summary(directory, rows):
     write_json(directory / "summary.json", rows)
-    fields = ["scenario", "seed", "status", *METRICS, "agent_cycles", "coverage_note", "episode_id", "error", "cleanup_warning"]
+    fields = ["scenario", "seed", "status", *METRICS, "agent_cycles", "coverage_note", "episode_id",
+              "proxy_audit_status", "proxy_audit_request_count", "proxy_audit_event_count",
+              "proxy_audit_incomplete_request_count", "proxy_audit_warnings", "error", "cleanup_warning"]
     with (directory / "summary.csv").open("w", encoding="utf-8-sig", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=fields, extrasaction="ignore")
         writer.writeheader()
@@ -296,7 +311,8 @@ def main():
                 for seed in seeds:
                     case_dir = directory / f"{len(rows)+1:02d}-{scenario}-seed{seed}"
                     try:
-                        row = run_case(session, base, case_dir, scenario, seed, args.ticks, env, hz)
+                        row = run_case(session, base, case_dir, scenario, seed, args.ticks, env, hz,
+                                       audit_source=audit_source_path(config.get("PROXY_AUDIT_LOG")))
                     finally:
                         metadata = case_dir / "run_metadata.json"
                         if metadata.exists():

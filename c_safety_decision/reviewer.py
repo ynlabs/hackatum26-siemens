@@ -173,7 +173,16 @@ class UnifiedReviewer:
             if entry:
                 event.update(epoch=entry.evidence.epoch, source_version=entry.evidence.sensors.get("version"),
                              reset_generation=generation, assessment_revision=entry.revision,
-                             b_reason_codes=entry.risk.get("reason_codes", []))
+                             b_reason_codes=entry.risk.get("reason_codes", []),
+                             observation_ref={
+                                 "epoch": entry.evidence.epoch,
+                                 "source_version": entry.evidence.sensors.get("version"),
+                                 "sensor_snapshot_timestamp": entry.evidence.sensors.get("timestamp"),
+                                 "sensor_received_monotonic": entry.evidence.sensor_received_at,
+                                 "actuator_received_monotonic": entry.evidence.actuator_received_at,
+                                 "actuator_version": entry.evidence.actuators.get("version"),
+                                 "assessed_monotonic": entry.assessed_at,
+                                 "sensor_age_unit": "wall_seconds"})
             try:
                 self.audit(self._redact(event, token))
             except Exception:
