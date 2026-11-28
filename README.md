@@ -1,2 +1,77 @@
 # hackatum26-siemens
 Siemens Challenge – hackaTUM 2026
+
+## 当前进度
+
+仓库提供团队 Proxy 的最小集成脚手架。队友的安全模块尚未接入，
+`safety_adapter.py` 默认拒绝所有设备写指令；读取接口保持可用。
+这不是已经完成的安全方案。原先 8080 上运行的官方示例与本项目是不同进程。
+
+## 文件与负责人
+
+| 文件 | 用途 |
+|---|---|
+| `proxy_app.py` | 集成负责人：接收请求、调用审核入口、落实允许/拒绝/替代决定 |
+| `safety_adapter.py` | 集成负责人对接队友真实入口的位置，目前仅有拒绝占位逻辑 |
+| `.env.example` | 不含密钥的本机配置示例 |
+| `requirements.txt` | Python 依赖 |
+| `scripts/start_proxy.sh` | 启动团队 Proxy，终端按 Ctrl+C 停止它 |
+| `scripts/check_health.py` | 只读检查 Controller、Proxy 和转发链路 |
+| `docs/integration.md` | 建议接口、交接清单和限制 |
+| `tests/test_proxy.py` | 使用模拟 HTTP 的集成边界测试，不修改运行中的机房 |
+
+## 第一次运行
+
+前提：自行按活动提供的说明安装并启动 Controller。Ollama 和 Agent 也由官方启动方式管理。
+官方安装包、源码、模型和真实 Token 不随本仓库提交。
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+cp .env.example .env
+```
+
+在本机 `.env` 中填写 Controller 的真实 `CONTROLLER_AUTH_TOKEN`，或将它作为环境变量导出。
+环境变量优先于 `.env`，因此切换环境后须确认配置。不要把真实 Token 提交或发进聊天。
+
+```bash
+bash scripts/start_proxy.sh
+```
+
+默认团队 Proxy：`127.0.0.1:8081`；Controller：`127.0.0.1:6060`。
+8081 用于和之前的 8080 官方示例并行测试。切换 Agent 时要显式设置
+`AGENT_BASE_URL=http://127.0.0.1:8081`，新 Proxy 启动并不会自动切换 Agent。
+队友安全模块直接访问 6060，不要把 `CONTROLLER_URL` 设成 Proxy 地址。
+`127.0.0.1` 指各自本机，跨电脑联调须统一使用可达的同一个 Controller 实例。
+
+当前工作区的启动脚本也支持复用父文件夹 `.venv`；新队友推荐按上面步骤创建仓库自己的环境。
+
+## 验证
+
+在另一个终端启用 Python 环境后：
+
+```bash
+python scripts/check_health.py
+python -m unittest discover -s tests -v
+```
+
+两个健康接口：`/proxy/health` 表示 Proxy 进程正常；`/health` 转发 Controller 的健康状态。
+其他接口需要 `Authorization: Bearer <Controller Token>`。
+读接口保留完整 JSON，包括传感器的 `quality`。
+
+未接入队友模块时，合法设备操作会返回：
+
+```json
+{"status": "blocked", "reason": "Safety modules are not connected yet."}
+```
+
+这是预期行为。后续在 adapter 中接入队友的统一判断函数，见 [接口约定](docs/integration.md)。
+控制请求通过 `POST /actuator/{name}/command`，请求体为 `{"value": 0}` 或 `{"value": 1}`。
+不支持的写接口不会透传。日志输出 request_id、审核决定和 Controller 响应状态，Token 不写入日志。
+
+## Git 协作
+
+在功能分支提交明确的文件，通过 Pull Request 合入 main。
+公开发布涉及官方材料或基于材料的成果前，按活动 LICENSE 第 4–6 节与 Siemens 确认可发布范围。
+本次脚手架不包含官方包或复制的官方实现；本地联调不等于已经获得对外发布许可。
