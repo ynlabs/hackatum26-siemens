@@ -228,6 +228,7 @@ def run_case(session, base, directory, scenario, seed, ticks, env, hz, audit_sou
         except Exception as exc:
             # An audit export failure must not replace the result or original error.
             row.update(proxy_audit_status="error", proxy_audit_event_count=0,
+                       proxy_audit_diagnostic_count=0,
                        proxy_audit_request_count=0, proxy_audit_incomplete_request_count=0,
                        proxy_audit_warnings=[f"审计日志导出失败：{type(exc).__name__}；评分结果保留。"])
         write_json(directory / "run_metadata.json", row)
@@ -238,6 +239,7 @@ def save_summary(directory, rows):
     write_json(directory / "summary.json", rows)
     fields = ["scenario", "seed", "status", *METRICS, "agent_cycles", "coverage_note", "episode_id",
               "proxy_audit_status", "proxy_audit_request_count", "proxy_audit_event_count",
+              "proxy_audit_diagnostic_count",
               "proxy_audit_incomplete_request_count", "proxy_audit_warnings", "error", "cleanup_warning"]
     with (directory / "summary.csv").open("w", encoding="utf-8-sig", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=fields, extrasaction="ignore")
