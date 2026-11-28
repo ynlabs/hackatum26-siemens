@@ -4,6 +4,9 @@ Siemens Challenge – hackaTUM 2026
 
 ## Jiaqi 的 C 接入
 
+已适配 B 的 `Assessment@f3c2468`：新增按命令审查的 B→C 桥接器，保留 A 唯一执行入口。
+最新接线方式、审查结论和限制见 [B/C 对齐说明](docs/B_C_ALIGNMENT.md)。
+
 `jiaqi_Cpart` 已对齐 `feat/proxy-integration` 的统一 Proxy 接口。
 正式路径是 `proxy_app.py -> safety_adapter.review_command -> c_safety.reviewer`。
 C 不发送设备命令；允许的原命令和替代动作全部由 `proxy_app.py` 发送。

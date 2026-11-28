@@ -36,7 +36,10 @@ class RackEvidence:
 
 
 class RiskInterlock:
-    def __init__(self, max_age_seconds: float = 2.0):
+    def __init__(self, max_age_seconds: float = 2.0, *, horizon_ticks: int = HORIZON_TICKS):
+        if type(horizon_ticks) is not int or horizon_ticks < 1:
+            raise ValueError("horizon_ticks must be a positive integer.")
+        self.horizon_ticks = horizon_ticks
         self.max_age = max_age_seconds
         self.occupancy = OccupancyEstimator(max_age_seconds)
         self.racks: dict[int, RackEvidence] = {}
@@ -91,7 +94,7 @@ class RiskInterlock:
         if not isinstance(details, dict):
             return {}
         feedback = {}
-        for device in SIGNALS:
+        for device in (*SIGNALS, "power_breaker", "gas_pump", "sprinkler", "hvac", "exhaust_fan"):
             row = details.get(f"rack{rack_id}-{device}")
             if not isinstance(row, dict):
                 continue
@@ -151,11 +154,12 @@ class RiskInterlock:
             kind = name.rsplit("-", 1)[-1]
             previous = rack.prior.get(name)
             projected = None
+            rise = None
             if previous is not None and previous.tick < reading.tick:
                 rise = (reading.value - previous.value) / (reading.tick - previous.tick)
-                projected = round(reading.value + HORIZON_TICKS * max(0, min(rise, MAX_RISE_PER_TICK[kind])), 3)
+                projected = round(reading.value + self.horizon_ticks * max(0, min(rise, MAX_RISE_PER_TICK[kind])), 3)
             conditions[name] = {"measured": reading.value, "projected": projected,
-                                "alert_at": ALERT_LEVEL[kind], "sample_tick": reading.tick}
+                                "rise_per_tick": rise, "alert_at": ALERT_LEVEL[kind], "sample_tick": reading.tick}
         active = any(row["measured"] >= row["alert_at"] for row in conditions.values())
         forecast = any(row["projected"] is not None and row["measured"] < row["alert_at"] <= row["projected"]
                        for row in conditions.values())
@@ -175,12 +179,14 @@ class RiskInterlock:
             evidence.append("EGRESS_EFFECTIVE_STATE_UNCONFIRMED")
         return {**occupancy, "evidence": evidence, "observation_fresh": bool(conditions),
                 "hazard_active": active, "hazard_projected": forecast,
+                "hazard_valid_until": min((rack.latest[k].expires_at for k in conditions), default=None),
+                "feedback_valid_until": rack.actuators_at + self.max_age if feedback else None,
                 "egress_unconfirmed": egress_unconfirmed, "signals": feedback,
                 "occupancy_latch": (window < EGRESS_WINDOW_SECONDS or active or forecast or len(conditions) < 4
                                     or occupancy["status"] == "presence_indicated"
                                     or "PROXIMITY_EVIDENCE_INCOMPLETE" in occupancy["evidence"]),
                 "egress_window_seconds": window,
-                "projection": {"horizon_ticks": HORIZON_TICKS, "signals": conditions}}
+                "projection": {"horizon_ticks": self.horizon_ticks, "signals": conditions}}
 
     def current(self, rack_id: int, *, timeout: float = 0.05) -> dict:
         if not self.lock.acquire(timeout=timeout):

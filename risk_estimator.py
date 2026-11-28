@@ -20,6 +20,15 @@ def valid_number(value, minimum, maximum=float("inf")) -> bool:
         return False
 
 
+def wall_age_seconds(controller_age, tick_hz):
+    """The supplied simulator reports age_seconds as elapsed simulation ticks."""
+    if not valid_number(controller_age, 0):
+        return None
+    if controller_age == 0:
+        return 0.0
+    return controller_age / tick_hz if tick_hz > 0 else None
+
+
 @dataclass(frozen=True)
 class Sample:
     value: float

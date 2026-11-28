@@ -1,5 +1,8 @@
 # C 已对齐统一 Proxy（最新流程图）
 
+更新：B 的 Assessment 分支接线使用 [B/C 对齐说明](B_C_ALIGNMENT.md)。
+下文手动 publish 是兼容模式；不能将新 B 的外层命令否决字段丢弃后直接发布。
+
 ## 基线与更新
 
 对齐 A 的 `feat/proxy-integration` 提交 `55d18b2`，该脚手架已合入 main `d083222`。
