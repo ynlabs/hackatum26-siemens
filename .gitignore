@@ -1,0 +1,40 @@
+# Local credentials and configuration
+.env
+.env.*
+!.env.example
+
+# Python environments and generated files
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Runtime output
+logs/
+*.log
+*.pid
+
+# macOS metadata
+.DS_Store
+
+# Official challenge packages: keep local, outside the team source code
+HackaTUM11-*-Package*
+hackatum26_challenge_presentation.*
+files_hashsums.md
+
+# Virtual machines and local model weights
+*.ova
+*.ovf
+*.vmdk
+*.qcow2
+*.iso
+*.gguf
+
+# Additional local C environments
+.venv*/
