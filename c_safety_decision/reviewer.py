@@ -119,13 +119,23 @@ class UnifiedReviewer:
             kinds.update(("temperature", "smoke"))
         for action in commands:
             cmd = Command.parse(action["name"], action["value"])
-            if not self.policy.evaluate(cmd.name, cmd.value, evidence, now).allowed:
+            checked = self.policy.evaluate(cmd.name, cmd.value, evidence, now, assessment=entry.risk)
+            if not checked.allowed:
                 return "C_EVIDENCE_EXPIRED", "Action prerequisites no longer hold after audit."
             if (cmd.device, cmd.value) not in FIRST_RESPONSE:
-                kinds.update(("temperature", "smoke"))
+                if cmd.device == "sprinkler" and cmd.value == 0:
+                    # Isolation-loss stops do not need thermal completeness;
+                    # cooling-based stops retain the thermal evidence expiry.
+                    kinds.update(checked.requirements)
+                    expires = min(expires, evidence.sensor_received_at + self.policy.max_age)
+                else:
+                    kinds.update(("temperature", "smoke"))
                 needs_feedback |= cmd.device in ("sprinkler", "power_breaker")
-                if cmd.device == "sprinkler":
+                if cmd.device == "sprinkler" and cmd.value == 1:
                     kinds.add("power")
+                if (cmd.device == "hvac" and cmd.value == 0
+                        and self.policy.projected_hazard(evidence, entry.risk, now)):
+                    expires = min(expires, entry.risk["hazard_valid_until"])
             if decision == "replace" and evidence.feedback(cmd.device, now, self.policy.max_age) is None:
                 return "C_EVIDENCE_EXPIRED", "Replacement feedback expired during review."
         for kind in kinds:
@@ -216,8 +226,8 @@ class UnifiedReviewer:
         try:
             if risk["proposal_review"] == "unverifiable" and (cmd.device, cmd.value) not in FIRST_RESPONSE:
                 return result("block", "B_EVIDENCE_UNVERIFIABLE", "B cannot verify the evidence for this operation.", entry=entry)
-            decision = self.policy.evaluate(cmd.name, cmd.value, evidence, now)
-            b_hazard = risk["hazard_active"] or risk["hazard_projected"]
+            decision = self.policy.evaluate(cmd.name, cmd.value, evidence, now, assessment=risk)
+            b_hazard = risk["hazard_active"] or risk["hazard_projected"] or risk.get("early_fire_evidence") is True
             if decision.allowed:
                 if (cmd.device in ("sprinkler", "power_breaker") and cmd.value == 1 and not b_hazard):
                     return result("block", "B_HAZARD_NOT_CONFIRMED", "B has not indicated a hazard justifying suppression or power isolation.", entry=entry)
@@ -236,7 +246,7 @@ class UnifiedReviewer:
                     if device == "gas_pump" and not (feedback["commanded"] == 1 or feedback["effective"] > .01):
                         continue
                     name = f"rack{cmd.rack}-{device}"
-                    checked = self.policy.evaluate(name, value, evidence, now)
+                    checked = self.policy.evaluate(name, value, evidence, now, assessment=risk)
                     if checked.allowed:
                         actions.append({"name": name, "value": value})
                 if actions:

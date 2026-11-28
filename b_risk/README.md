@@ -1,8 +1,16 @@
 # B 风险判断模块
 
-来源：[Assessment 分支提交 f3c2468](https://github.com/ynlabs/hackatum26-siemens/commit/f3c2468b3529e714244c1977ea2b6336aa4f4ed7)。
-本次从该提交的源码快照导入 B，调整为包内导入，保留队友的判断算法。
-未导入其旧 Proxy、A 采样启动器、C 副本及模板执行路径，避免覆盖当前团队结构。
+来源：[Assessment 分支提交 0c9ce02](https://github.com/ynlabs/hackatum26-siemens/commit/0c9ce0295500fe0ba2e688ced6f64f267eec49e3)。
+在原 `f3c2468` 导入基础上更新 `b_assessment.py`、`interlock.py`、`occupancy_risk.py`
+与 `safety_policy.py`（本项目名为 `proposal_policy.py`），调整为包内导入。
+集成时补齐 `agent_trust.py` 对解锁与停气策略的调用，上游审查器原先未委派这两类命令；
+传感器证据、时效与反复切换检查仍然保留。
+另有一项集成修正：反复切换历史及 `ACTUATOR_OSCILLATION` 标签继续保留，
+但仅在本地策略已允许 `sprinkler=0` 或 `gas_pump=0` 时，反复切换本身不否决停止释放。
+重新开启仍受反复切换否决；策略不允许、证据盲区/过期、提案过期或时序矛盾仍然拦截。
+审查记录中的 `oscillation_veto` 标明本次反复切换是否实际构成否决。
+主动火灾响应由统一 `proxy_app.py` 调度，经 B、C 审查后进入同一执行与审计链路；
+不启用队友分支的独立 `run_b_proxy.py`、旧 Proxy 或 C 副本。
 
 | 文件 | 用途 |
 |---|---|
@@ -59,6 +67,24 @@ python -B -m b_risk.replay_b tests/data/rack5-recorded.jsonl --tick-hz 1 --propo
   C 把该字段当秒。`proxy_app.py` 给 B 原始观测、给 C 独立换算后的副本，
   并以 `PROXY_MAX_AGE_SECONDS` 为两者设置同一个有效期。独立调用模块仍需处理这些差异。
 - `proposal_policy.py` 保留队友 B 内部依赖的规则，不替换 `c_safety_decision/kernel.py`。
-  B 的现有规则仍否决解锁、停止放气等 C 支持的部分替代动作，入口不会绕过此否决。
+  新版已覆盖解锁和停止放气，并支持满足证据条件的断电、喷淋与停水；
+  C 仍独立复核原始观测，B 的许可不等于已执行。
+
+## 本次火灾策略更新
+
+- 新鲜温度达到 45°C 且烟雾达到 2 时标记 `early_fire_evidence`。
+- 火灾疏散窗口要求门锁请求及回读已解锁，警报和疏散灯的请求值均为 1、
+  有效值均至少 0.7，缺测或再次有人会中断窗口。
+- 喷淋启动需本柜新鲜温烟、断电器请求为 1 且无故障有效值至少 0.95、
+  上下两路新鲜负载均不超过 0.25 kW。停水用 0.45 kW 保持带，避免启动延迟期间反复取消。
+- 放气后必须确认泵关闭、两路灭火剂为零、两路氧气均至少 19.5%，
+  才重新累计人员风险衰减窗口。即使 `p_occ=0`，仍没有独立清场证明，启动放气继续拦截。
+
+这些是比赛模拟器参数。队友进程内评分结果不能直接当作统一 HTTP Proxy 的测试成绩。
 
 统一入口已接入队友 A 的采集/清洗帧及执行流程；真实环境动态联调仍待完成，参见根目录 README。
+
+B 独立启动器的自动救援线程不属于团队 Proxy，不在本包启动。主动响应已由
+`ProxyRuntime.respond_once()` 经标准审核/统一执行路径实现，不能另起旁路写设备。
+与 `jiaqi_Cpart@3937493` 合并时保留以上停水/停气振荡修复；C 的独立规则见
+[C/B 对齐说明](../docs/C_B_PROXY_ALIGNMENT.md)。

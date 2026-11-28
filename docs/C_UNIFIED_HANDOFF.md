@@ -6,7 +6,8 @@ C 只读取已发布的风险及观测并返回决定，设备命令由 `proxy_a
 B 的命令级 `block/trust_level/tags` 由入口单独处理；入口也完成 C 证据年龄换算。
 当前入口直接持有一个 `UnifiedReviewer`，不要向 `safety_adapter.py` 的另一份单例缓存发布数据。
 下文模块函数示例适用于选择模块级单例的集成方；方法一一对应 `publish/reset/review_command`。
-具体边界见 [B 交接说明](../b_risk/README.md)及根目录 README。
+新版 B 的早期火情、喷水/停水阈值及本次标准框架适配见
+[C/B 对齐说明](C_B_PROXY_ALIGNMENT.md)。具体边界见 [B 交接说明](../b_risk/README.md)及根目录 README。
 
 ## 1. 发布 B 风险及对应观测
 

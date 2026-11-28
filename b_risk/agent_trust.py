@@ -187,7 +187,10 @@ class AgentTrustAuditor:
         if not valid_command:
             tags.append("INVALID_COMMAND")
         block = not (valid_command and value == 1 and device in WARNING_ENABLE_RULES)
-        if valid_command and device in SUPPORTED_RACK_MITIGATION and isinstance(observation, dict):
+        # The integrated policy also covers unlocked egress and stopped gas.
+        # Keep every other evidence, freshness and proposal-history check below.
+        if (valid_command and device in SUPPORTED_RACK_MITIGATION | {"door_lock", "gas_pump"}
+                and isinstance(observation, dict)):
             block = not command_allowed(name, int(value), observation).allowed
         if block and valid_command:
             tags.append("UNVERIFIED_SAFETY_PRECONDITIONS")
@@ -270,7 +273,13 @@ class AgentTrustAuditor:
             if device in ("gas_pump", "door_lock") and occupancy_latched:
                 tags.append("OCCUPANCY_LATCHED")
 
-        untrusted = (block or excessive_blindness or chattering or "INCONSISTENT_PROPOSAL_TICKS" in tags
+        # Chatter must not force continued discharge after the local policy
+        # requires its withdrawal. Keep the tag/history, and still veto starts,
+        # policy failures, blind/stale evidence and untrustworthy proposal timing.
+        approved_withdrawal = (valid_command and value == 0 and device in ("sprinkler", "gas_pump")
+                               and not block)
+        oscillation_veto = chattering and not approved_withdrawal
+        untrusted = (block or excessive_blindness or oscillation_veto or "INCONSISTENT_PROPOSAL_TICKS" in tags
                      or "STALE_PROPOSAL" in tags)
         trust = TRUST_UNTRUSTED if untrusted else (TRUST_DEGRADED if tags else TRUST_HIGH)
         return {
@@ -295,6 +304,7 @@ class AgentTrustAuditor:
                 "channels": channels,
                 "oscillation_reversals": reversals,
                 "oscillation_window_seconds": self._window,
+                "oscillation_veto": oscillation_veto,
                 "hazard_active": active,
                 "hazard_projected": projected,
                 "historical_warning": historical_warning,
