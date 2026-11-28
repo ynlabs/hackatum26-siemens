@@ -2,7 +2,7 @@ import copy
 import json
 import unittest
 
-from sensor_evidence import SensorEvidence
+from b_risk.sensor_evidence import SensorEvidence
 
 
 BASE_VALUES = {"proximity": 0.0, "oxygen": 20.9, "gas_agent": 0.0, "temperature": 30.0,

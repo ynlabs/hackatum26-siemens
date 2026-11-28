@@ -6,7 +6,7 @@ from random import Random
 import unittest
 from unittest.mock import patch
 
-from b_assessment import BAssessment
+from b_risk.b_assessment import BAssessment
 
 
 def exercise(seed, hz):
@@ -23,7 +23,7 @@ def exercise(seed, hz):
     ) + ["clean"] * 15
     with ExitStack() as mocks:
         for module in ("occupancy_risk", "risk_estimator", "interlock"):
-            mocks.enter_context(patch(f"{module}.monotonic", new=lambda: now))
+            mocks.enter_context(patch(f"b_risk.{module}.monotonic", new=lambda: now))
         last, previous_frame = 0, None
         for event in events:
             counts[event] += 1

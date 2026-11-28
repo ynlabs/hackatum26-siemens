@@ -1,9 +1,0 @@
-{
-  "source": "recorded Controller frames, offline warning proposals, no forwarding or INFO log sink",
-  "frames": 12,
-  "proposals": 120,
-  "p50_ms": 0.234,
-  "p95_ms": 0.302,
-  "max_ms": 0.478,
-  "deadline_blocks": 0
-}

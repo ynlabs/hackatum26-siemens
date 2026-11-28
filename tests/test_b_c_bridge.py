@@ -1,13 +1,11 @@
-"""B Assessment snapshot + C + A sole-writer regression tests, no live controller."""
+"""Packaged B Assessment + C regression tests; no executor or live controller."""
 from contextlib import ExitStack
 from copy import deepcopy
 import unittest
 from unittest.mock import patch
 
-from c_safety.b_bridge import AssessmentBridge
-from proxy_app import create_app
+from c_safety_decision.b_bridge import AssessmentBridge
 from test_c_safety import fixture
-from test_proxy import FakeTransport
 
 URL = 'http://controller.invalid:6060'
 
@@ -18,7 +16,7 @@ class BridgeTests(unittest.TestCase):
         self.events = []
         self.stack = ExitStack()
         self.addCleanup(self.stack.close)
-        for module in ('interlock', 'occupancy_risk', 'risk_estimator'):
+        for module in ('b_risk.interlock', 'b_risk.occupancy_risk', 'b_risk.risk_estimator'):
             self.stack.enter_context(patch(f'{module}.monotonic', new=lambda: self.now))
         self.bridge = AssessmentBridge(epoch='run1', controller_url=URL, simulation_tick_hz=1,
                                        clock=lambda: self.now, audit=self.events.append)
@@ -37,16 +35,13 @@ class BridgeTests(unittest.TestCase):
         return self.bridge.review_command({'name': f'rack5-{device}', 'value': value},
                                          controller_url=URL, token='test', **kw)
 
-    def test_actual_b_then_c_then_only_a_sends(self):
+    def test_actual_b_then_c_returns_allow_without_device_io(self):
         self.publish()
-        transport = FakeTransport()
-        client = create_app(controller_url=URL, token='test', reviewer=self.bridge.review_command,
-                            request_func=transport).test_client()
-        result = client.post('/actuator/rack5-alarm/command', json={'value': 1},
-                             headers={'Authorization': 'Bearer test'})
-        self.assertEqual(result.get_json()['status'], 'applied')
-        self.assertEqual(len(transport.calls), 1)
-        self.assertEqual(transport.calls[0]['json'], {'value': 1})
+        with patch('requests.get', side_effect=AssertionError('No network sampling')), \
+             patch('requests.post', side_effect=AssertionError('No device writes')):
+            result = self.review()
+        self.assertEqual(result['decision'], 'allow')
+        self.assertEqual(result['actions'], [])
         card = self.events[-1]['b_command_review']
         self.assertIn('UNKNOWN_PROPOSAL_SOURCE_TICK', card['tags'])
         self.assertIn('UNKNOWN_WORLD_TICK', card['tags'])
@@ -150,3 +145,15 @@ class BridgeTests(unittest.TestCase):
         result = self.review()
         self.assertEqual(result['decision'], 'block')
         self.assertIn('C_RESET_DURING_REVIEW', result['reason'])
+
+    def test_public_adapter_configures_new_package_bridge(self):
+        from c_safety_decision import safety_adapter
+        with patch.object(safety_adapter, '_reviewer', None):
+            bridge = safety_adapter.configure_b_assessment(epoch='adapter-run', controller_url=URL,
+                                                          simulation_tick_hz=1)
+            self.assertIs(safety_adapter._reviewer, bridge)
+            result = safety_adapter.review_command({'name': 'rack5-alarm', 'value': 1},
+                                                   controller_url=URL, token='test')
+            self.assertEqual(result['decision'], 'block')
+            safety_adapter.reset_assessments('next-run')
+            self.assertEqual(bridge.epoch, 'next-run')

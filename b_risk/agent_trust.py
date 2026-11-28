@@ -5,8 +5,8 @@ from dataclasses import dataclass, field
 from threading import Lock
 from time import monotonic
 
-from risk_estimator import valid_number, wall_age_seconds
-from safety_policy import ACTUATORS, DEVICE_NAME, SUPPORTED_RACK_MITIGATION, WARNING_ENABLE_RULES, command_allowed, has_fresh_observation
+from .risk_estimator import valid_number, wall_age_seconds
+from .proposal_policy import ACTUATORS, DEVICE_NAME, SUPPORTED_RACK_MITIGATION, WARNING_ENABLE_RULES, command_allowed, has_fresh_observation
 
 
 TRUST_HIGH = "TRUST_HIGH"

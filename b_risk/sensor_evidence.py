@@ -5,8 +5,8 @@ from dataclasses import dataclass, field, replace
 from threading import Lock
 from time import monotonic
 
-from interlock import ALERT_LEVEL, MAX_RISE_PER_TICK
-from risk_estimator import valid_number, wall_age_seconds
+from .interlock import ALERT_LEVEL, MAX_RISE_PER_TICK
+from .risk_estimator import valid_number, wall_age_seconds
 
 
 # Simulator DeviceCatalog bounds; CO2 corroboration lives in OccupancyRiskEstimator.

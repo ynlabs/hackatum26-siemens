@@ -1,6 +1,6 @@
-"""Unified A->B->C handoff. C only decides; proxy_app is the sole writer."""
+"""Unified A->B->C handoff. C only decides; the future unified executor is the sole writer."""
 
-from c_safety.reviewer import UnifiedReviewer
+from .reviewer import UnifiedReviewer
 import json
 import logging
 
@@ -33,10 +33,10 @@ def review_command(command, *, controller_url, token):
 def configure_b_assessment(*, epoch, controller_url, simulation_tick_hz):
     """Integration startup: returns bridge for A's background frame publisher.
 
-    Pass its review_command to create_app, or use this module's default hook.
+    Pass its review_command to the unified executor, or use this module's hook.
     Configure once before serving requests; this does not start a sampler.
     """
-    from c_safety.b_bridge import AssessmentBridge
+    from .b_bridge import AssessmentBridge
     global _reviewer
     bridge = AssessmentBridge(epoch=epoch, controller_url=controller_url,
                               simulation_tick_hz=simulation_tick_hz, audit=_audit)

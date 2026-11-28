@@ -1,100 +1,74 @@
-# Jiaqi C 对齐 B Assessment
+# C 跟随 main 的 B/C 对齐
 
-上游：`Assessment` 分支，提交 `f3c2468b3529e714244c1977ea2b6336aa4f4ed7`。
-该分支是独立根提交的代码快照，与 main 无共同祖先。本次选择导入 B 改动及原测试，
-不合并快照的历史，不覆盖 A 的 `proxy_app.py` 或 C 已修复的重置/过期检查。
-上游 README 完整保留为 `B_ASSESSMENT_UPSTREAM.md`。
+基线：main `0e09bc6`，B 源于 Assessment `f3c2468`。
+沿用 main 的 `a_continuous_observation/`、`b_risk/`、`c_safety_decision/` 结构。
+没有恢复旧根目录 B 文件、旧 Proxy、自动警报写入线程、启动器或独立执行器。
+B 算法与 main 一致；C 的桥接与命令级否决支持从 Jiaqi 既有实现迁移。
 
-## 审查结论
-
-B 可用作风险输入，但不能把整套启动器原样接到团队代理。
-
-- 优点：区分实测与估计、按命令审查、保留人员不确定性、检查采样年龄与反馈，
-  有重复帧、故障恢复、临界值和随机场景回归测试。邻居风险也纳入观测。
-- `review_command()` 外层 `block/trust_level` 是命令判断；只取 `observation`
-  会丢掉其否决结果。新桥接器检查设备、数值、rack、run，再交给 C。
-- B 的 AgentTrustAuditor 实际还调用 root `safety_policy.command_allowed`。
-  因此它包含部分动作策略，并非纯风险分类。现在采用 B 与 C 双重约束：
-  B 不允许的原命令绝不放行，B 允许仍须通过 C。保守性可能降低得分，不能声称策略最优。
-- `p_occ == 0`、`occupancy_latched == False` 是启发式结果，B 明确仍返回
-  `clearance_verified=False`。C 不将其转换为无人证明，继续禁止放气与锁门。
-- B 有独立 `run_b_proxy.py`，其中自动警报线程会直接写 Controller。
-  **团队统一路径不能同时运行它**；本次只调用其无网络的 BAssessment 类。
-- B 的旧 tuple 模板路径有耗时检查，但不能替代 C 在日志完成后的最终证据复核。
-  当前整条链路尚未证明满足 2ms 或任何硬实时约束。
-- B 的 clock 参数没有贯穿所有子估计器；生产接入必须在同一进程使用 monotonic。
-  回归测试显式统一了子模块时钟，不支持跨电脑直接传 monotonic 时间戳。
-
-## 新正式接法
+## A 应如何接入
 
 ```python
-from safety_adapter import configure_b_assessment
-from proxy_app import create_app
+from c_safety_decision.safety_adapter import configure_b_assessment
 
-# 启动时配置一次。频率来自实际 Controller 配置，不能凭空猜。
-bridge = configure_b_assessment(
-    epoch=confirmed_episode_id,
-    controller_url=controller_url,
-    simulation_tick_hz=actual_tick_hz,
-)
-app = create_app(controller_url=controller_url, token=runtime_token,
-                 reviewer=bridge.review_command)
+# 同一进程，启动时一次性配置。episode 与频率来自实际 Controller。
+bridge = configure_b_assessment(epoch=confirmed_episode_id,
+                               controller_url=controller_url,
+                               simulation_tick_hz=actual_tick_hz)
 
-# A 后台取得完整原始帧，并在收到响应时分别记录 monotonic 接收时间：
+# A 后台采样后调用，输入完整原始 readings/quality/version 和 details。
 bridge.publish_frame(raw_sensors, raw_actuators,
                      sensor_received_at=sensor_received_at,
                      actuator_received_at=actuator_received_at)
 
-# 确认 Controller 重置后、下一帧前：
+# A 的未来统一入口调用，返回 allow/block/replace，不会自行写设备。
+result = bridge.review_command({"name": "rack5-gas_pump", "value": 1},
+                               controller_url=controller_url, token=runtime_token)
+
+# Controller 重置确认后、下一帧发布前；同名 epoch 也会清空 B/C。
 bridge.reset(confirmed_new_episode_id)
 ```
 
-流程：A 收帧 -> B observe_many -> 共享缓存 -> 请求到来 -> B 针对这条命令审查
--> C 裁决及日志 -> A 唯一执行模块发送。
-C 不自行联网采样，不重算 B 的温度/烟雾趋势，也不发送设备命令。
-此路径与旧 `publish_risk_assessment` 手动发布模式二选一，不混用。
-默认启动脚本不会自动添加 A 后台采样；没有接入帧时仍然拒绝。
+模块级 `safety_adapter.review_command` 与 `reset_assessments` 也会调用上述配置的同一实例。
+不要同时使用旧的 `publish_risk_assessment` 手动发布模式。
+桥接器负责调用 B，A 无需重复创建和更新另一套 B 缓存。
+B 的风险与趋势算法不由 C 重算。
 
-输入必须是官方原始质量数据。官方 `SimulationEngine.measurement_quality` 中
-`age_seconds = model.tick - model.last_good_tick`，实际是 tick 差。
-桥接器给 B 原始帧，只给 C 转换后的秒值；不修改原数据，不重复转换。
-C 自身仍有 2 秒保守上限，B 的 `2 / tick_hz` 窗口不是放宽 C 的许可。
-没有独立的 proposal source_tick/world_tick 就保留 None，绝不拿 version 冒充。
+## 裁决逻辑与保障
 
-## C 的动作逻辑
+- 检查 B 的 run/rack/设备/操作值与当前请求一致，不接受错配的判断。
+- B 命令级 `block` 或 TRUST_UNTRUSTED 必须拦截原命令。
+  火情及温度/烟雾证据有效时，可独立审核警报、疏散灯替代；不重发被否决的同一命令。
+- B 允许仍需通过 C：喷水必须有实际断电与低功率反馈，人员概率零不是无人证明，
+  放气和锁门仍不放行。根本不把概率清零转换为物理安全证书。
+- 官方 age_seconds 是模拟器 tick 差。给 B 原始数据，仅给 C 换算后的秒值；
+  原始数据不被修改，重复 version 不更新任何证据寿命，版本倒退先清空并报错。
+- 所有接收时间使用同一进程 monotonic；不能跨电脑直接比较单调时间戳。
+- source_tick/world_tick 可选，仅在独立可靠时提供，不拿 version 冒充。
+- 写完审计后复核 reset generation、快照修订和 B/C 证据截止时间。
+  允许 HVAC 时还限制在 B 的邻柜空气证据有效期内。
+- 对外仍返回 decision/reason/actions；执行侧负责只发送许可的原命令或替代动作。
 
-1. 校验命令、B 命令绑定、来源、run、证据期限；失败关闭并记录。
-2. B 否决时，原命令一定被拦截。若当前温度/烟雾完整新鲜、B 指示火情，
-   可以替换为尚未请求的警报/疏散灯。不会重新发送被 B 否决的同一条命令。
-3. B 允许时仍执行 C 的设备约束；喷水需实际断电与上下层低功率反馈，
-   放气与锁门仍拒绝。C 原有经过检查的第一响应替代动作仍保留。
-4. 每个替代动作独立检查；命令回执不是有效反馈，不把“断电+喷水”一次打包。
-5. 审计完成后再次检查 reset generation、快照修订、B 缓存截止时间、
-   传感器和执行器期限。HVAC 许可还受邻居空气证据期限约束。
-6. 返回 allow/block/replace 给 A；最终执行后到下一条命令之间的跨组件原子性，
-   仍须统一执行器联调确认，当前代码没有声称解决网络发送瞬间的重置竞态。
+## 当前限制
 
-## 需要团队接线的部分
+main 的 A 目录只有占位，当前没有 HTTP 代理或真实执行入口，不能直接启动完整系统。
+本次没有补写另一套 A，也没有操作运行中的 Controller。
 
-A：把真实后台完整帧、分别记录的接收时间、确认的 episode 与 tick 频率接入桥接器；
-保持只从统一执行器写设备。不要把已换算过的年龄再次输入。
-B：风险/趋势计算实现保持本次上游版本；后续调整 trust 策略应连同回归测试同步。
-source_tick/world_tick 没有可靠来源时不补造。
-共同：实际 Agent -> Proxy -> Controller 联调，确认发送前 reset/期限复核与设备 effective 反馈。
-本次测试使用假 HTTP，没有操作运行中的机房，不等同于真实比赛成绩评估。
+B 的内部 proposal_policy 也包含动作规则，现在采用 B/C 双重约束，可能偏保守；
+需要共同做场景评测，不能仅凭“拦得多”认定比赛效果好。
+C 2 秒新鲜度上限保持原样，B 的窗口随 tick 频率变化；最终取更保守条件。
+桥接器串行化发布与审核，当前不承诺 2ms 或其他硬实时性能。
+B 子模块生产环境使用同进程 monotonic；测试显式统一其时钟。
+
+C 返回后到设备真正发送之间的过期/重置竞态、命令去重与 effective 反馈闭环，
+仍需 A 的统一执行侧落实。审核 allow 不是设备已生效。
 
 ## 验证
 
-新增 `tests/test_b_c_bridge.py` 覆盖真实 B -> C -> A 唯一写入、B 否决与振荡、
-重复帧、版本回退、同名 reset、错误命令绑定、概率零不放气、年龄转换、
-日志期间 reset/B 截止时间过期，以及安全替代。
-
 ```bash
 python -B -m unittest discover -s tests -q
-python -B -m c_safety.unified_demo
 ```
 
-官方模板路径检查需设置 `SIEMENS_PROXY_TEMPLATE`，否则该项会显式跳过。
-
-本机验证结果：配置官方模板路径后，199 项测试全部通过、无跳过；统一离线演示也通过。
-其中新增 13 项 B/C 对接回归测试。没有进行真实机房全场景评分或硬实时性能认证。
+main 保留的 94 项测试加本次 14 项 B/C 对接测试，108 项全部通过，无跳过。
+新增测试覆盖 B 否决、振荡、重复帧、版本回退、同名重置、命令绑定、年龄换算、
+人员概率零、日志期间证据过期/重置、安全替代和新包的公共配置接口。
+测试没有恢复已删除的 A Proxy；不宣称完成 A/B/C 端到端验证。

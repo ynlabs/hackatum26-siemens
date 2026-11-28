@@ -6,12 +6,12 @@ from dataclasses import dataclass
 from threading import Lock
 from time import monotonic
 
-from agent_trust import AgentTrustAuditor, TRUST_UNTRUSTED
-from interlock import RiskInterlock, SIGNALS
-from occupancy_risk import OccupancyRiskEstimator, RACK_IDS
-from risk_estimator import valid_number, wall_age_seconds
-from safety_policy import DEVICE_NAME
-from sensor_evidence import SensorEvidence
+from .agent_trust import AgentTrustAuditor, TRUST_UNTRUSTED
+from .interlock import RiskInterlock, SIGNALS
+from .occupancy_risk import OccupancyRiskEstimator, RACK_IDS
+from .risk_estimator import valid_number, wall_age_seconds
+from .proposal_policy import DEVICE_NAME
+from .sensor_evidence import SensorEvidence
 
 
 _RACK_NUMBERS = {str(rack) for rack in RACK_IDS}

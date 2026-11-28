@@ -3,8 +3,8 @@ from contextlib import ExitStack
 import unittest
 from unittest.mock import patch
 
-from b_assessment import BAssessment
-from safety_policy import automatic_warning_block, command_allowed
+from b_risk.b_assessment import BAssessment
+from b_risk.proposal_policy import automatic_warning_block, command_allowed
 
 
 class RackResponseTest(unittest.TestCase):
@@ -12,7 +12,7 @@ class RackResponseTest(unittest.TestCase):
         now = 100.0
         with ExitStack() as stack:
             for module in ("interlock", "occupancy_risk", "risk_estimator"):
-                stack.enter_context(patch(f"{module}.monotonic", new=lambda: now))
+                stack.enter_context(patch(f"b_risk.{module}.monotonic", new=lambda: now))
             b = BAssessment(clock=lambda: now)
             outcomes = {}
             for tick in range(21):

@@ -1,6 +1,6 @@
 import unittest
 
-from agent_trust import AgentTrustAuditor, TRUST_DEGRADED, TRUST_HIGH, TRUST_UNTRUSTED
+from b_risk.agent_trust import AgentTrustAuditor, TRUST_DEGRADED, TRUST_HIGH, TRUST_UNTRUSTED
 
 
 def snapshot(tick=7, rack=1):

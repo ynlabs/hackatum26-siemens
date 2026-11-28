@@ -5,10 +5,10 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-import interlock
-import occupancy_risk
-from replay_b import ReplayInputError, main, parse_proposal, replay
-import risk_estimator
+from b_risk import interlock
+from b_risk import occupancy_risk
+from b_risk.replay_b import ReplayInputError, main, parse_proposal, replay
+from b_risk import risk_estimator
 
 
 def frame(*, run="demo-a", offset=0.1, received=0.0, tick=1):

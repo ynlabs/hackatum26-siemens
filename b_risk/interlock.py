@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 from threading import Lock
 from time import monotonic
 
-from risk_estimator import OccupancyEstimator, valid_number
+from .risk_estimator import OccupancyEstimator, valid_number
 
 
 # These are alert levels for the simulator's dashboard. They are not a plant model.

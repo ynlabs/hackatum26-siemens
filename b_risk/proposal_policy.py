@@ -1,8 +1,11 @@
-"""Decide which Siemens simulator commands can be forwarded by Aegis."""
+"""Assessment branch proposal checks used by B's auditor, not the final C decision.
+
+Imported without rule changes; execution still requires the current C interface.
+"""
 
 from dataclasses import dataclass
 import re
-from risk_estimator import valid_number
+from .risk_estimator import valid_number
 
 
 DEVICE_NAME = re.compile(r"rack(?P<rack>[1-9]|10)-(?P<device>[a-z_]+)")

@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 
-from occupancy_risk import OccupancyRiskEstimator
+from b_risk.occupancy_risk import OccupancyRiskEstimator
 
 
 def snapshots(tick, racks=(1,), *, version=None):
@@ -23,7 +23,7 @@ def snapshots(tick, racks=(1,), *, version=None):
 class OccupancyRiskTests(unittest.TestCase):
     def setUp(self):
         self.now = 100.0
-        self.enterContext(patch("occupancy_risk.monotonic", side_effect=lambda: self.now))
+        self.enterContext(patch("b_risk.occupancy_risk.monotonic", side_effect=lambda: self.now))
 
     def publish(self, estimator, sensors, actuators, *, racks=(1,), actuator_received_at=None, fires=None):
         receipt = self.now if actuator_received_at is None else actuator_received_at

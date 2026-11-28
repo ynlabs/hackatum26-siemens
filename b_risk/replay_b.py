@@ -8,12 +8,12 @@ from pathlib import Path
 import sys
 from unittest.mock import patch
 
-from b_assessment import BAssessment
-import interlock
-import occupancy_risk
-import risk_estimator
-from risk_estimator import valid_number
-from safety_policy import ACTUATORS, DEVICE_NAME
+from .b_assessment import BAssessment
+from . import interlock
+from . import occupancy_risk
+from . import risk_estimator
+from .risk_estimator import valid_number
+from .proposal_policy import ACTUATORS, DEVICE_NAME
 
 
 CHANGE_FIELDS = ("p_occ", "occupancy_latched", "egress_status", "proposal_review")

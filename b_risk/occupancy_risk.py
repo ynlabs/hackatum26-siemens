@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from threading import Lock
 from time import monotonic
 
-from risk_estimator import CO2, PROXIMITY, valid_number
+from .risk_estimator import CO2, PROXIMITY, valid_number
 
 
 RACK_IDS = range(1, 11)

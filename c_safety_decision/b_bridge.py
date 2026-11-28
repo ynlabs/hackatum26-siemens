@@ -1,7 +1,7 @@
 """In-process A frame -> B command assessment -> C decision bridge.
 
 No HTTP or device writes. The caller supplies real receipt times and run IDs.
-Only proxy_app executes returned actions. Raw controller ages are ticks here;
+Only the future unified executor may execute returned actions. Raw controller ages are ticks here;
 C Evidence stores wall seconds. Never submit an already-normalized frame.
 """
 from copy import deepcopy
@@ -9,8 +9,8 @@ from dataclasses import replace
 from threading import RLock
 from time import monotonic
 
-from b_assessment import BAssessment
-from risk_estimator import wall_age_seconds
+from b_risk import BAssessment
+from b_risk.risk_estimator import wall_age_seconds
 from .kernel import Command, Evidence, number
 from .reviewer import UnifiedReviewer
 
