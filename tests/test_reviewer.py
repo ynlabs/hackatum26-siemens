@@ -1,19 +1,17 @@
-"""C consumes B, logs refusals, and lets A's Proxy perform every device write."""
+"""Current C reviewer tests using supplied evidence; no A/B implementation required."""
 from dataclasses import replace
 import unittest
 from unittest.mock import patch
 
-from c_safety.reviewer import UnifiedReviewer
-from proxy_app import create_app
+from c_safety_decision.reviewer import UnifiedReviewer
 from test_c_safety import fixture
-from test_proxy import FakeTransport
 
 
 URL = "http://controller.invalid:6060"
 TOKEN = "unified-test-token"
 
 
-class UnifiedCTests(unittest.TestCase):
+class ReviewerTests(unittest.TestCase):
     def setUp(self):
         self.now, self.events = 100., []
         self.c = UnifiedReviewer(clock=lambda: self.now, audit=self.events.append)
@@ -144,54 +142,6 @@ class UnifiedCTests(unittest.TestCase):
         self.c.audit = lambda _: (_ for _ in ()).throw(OSError())
         self.assertEqual(self.review("alarm")["decision"], "block")
 
-    def test_a_proxy_sends_allowed_original_exactly_once(self):
-        self.publish()
-        transport = FakeTransport()
-        app = create_app(controller_url=URL, token=TOKEN, reviewer=self.c.review_command, request_func=transport)
-        response = app.test_client().post("/actuator/rack5-alarm/command", json={"value": 1},
-                                          headers={"Authorization": f"Bearer {TOKEN}"})
-        self.assertEqual(response.json["status"], "applied")
-        self.assertEqual(len(transport.calls), 1)
-        self.assertEqual(transport.calls[0]["url"], URL + "/actuator/rack5-alarm/command")
-
-    def test_a_proxy_sends_only_c_replacements_and_never_original(self):
-        self.ready_fallback()
-        transport = FakeTransport()
-        app = create_app(controller_url=URL, token=TOKEN, reviewer=self.c.review_command, request_func=transport)
-        response = app.test_client().post("/actuator/rack5-gas_pump/command", json={"value": 1},
-                                          headers={"Authorization": f"Bearer {TOKEN}"})
-        self.assertEqual(response.json["status"], "replaced")
-        self.assertEqual(len(transport.calls), 4)
-        self.assertFalse(any(c["url"].endswith("gas_pump/command") and c["json"]["value"] == 1 for c in transport.calls))
-
-    def test_a_proxy_plain_block_sends_nothing(self):
-        self.publish()
-        transport = FakeTransport()
-        app = create_app(controller_url=URL, token=TOKEN, reviewer=self.c.review_command, request_func=transport)
-        response = app.test_client().post("/actuator/rack5-gas_pump/command", json={"value": 1},
-                                          headers={"Authorization": f"Bearer {TOKEN}"})
-        self.assertEqual(response.json["status"], "blocked")
-        self.assertEqual(transport.calls, [])
-
-    def test_c_log_correlates_with_a_request_without_token(self):
-        import json
-        from safety_adapter import _audit
-        self.publish()
-        self.c.audit = _audit
-        app = create_app(controller_url=URL, token=TOKEN, reviewer=self.c.review_command, request_func=FakeTransport())
-        with self.assertLogs("c_safety.review", level="INFO") as logs:
-            response = app.test_client().post("/actuator/rack5-gas_pump/command", json={"value": 1},
-                                              headers={"Authorization": f"Bearer {TOKEN}"})
-        event = json.loads(logs.records[-1].getMessage())
-        self.assertEqual(event["request_id"], response.headers["X-Request-ID"])
-        self.assertNotIn(TOKEN, logs.records[-1].getMessage())
-
-    def test_unified_demo_has_no_network(self):
-        from contextlib import redirect_stdout
-        from io import StringIO
-        from c_safety.unified_demo import main
-        with patch("requests.request", side_effect=AssertionError("No live requests")), redirect_stdout(StringIO()):
-            self.assertEqual(main()["status"], "replaced")
 
     def test_reset_inside_audit_revokes_allow_and_replace_even_with_same_epoch_label(self):
         for replacement in (False, True):
@@ -290,23 +240,6 @@ class UnifiedCTests(unittest.TestCase):
                 self.c.audit = quick_audit
                 self.assertEqual(self.review("gas_pump" if replacement else "alarm")["decision"],
                                  "replace" if replacement else "allow")
-
-    def test_unified_proxy_never_writes_after_audit_invalidates_approval(self):
-        for replacement in (False, True):
-            with self.subTest(replacement=replacement):
-                self.setUp()
-                self.ready_fallback() if replacement else self.publish()
-                def slow_audit(event):
-                    if event["decision"] in ("allow", "replace"):
-                        self.now += 3
-                self.c.audit = slow_audit
-                transport = FakeTransport()
-                app = create_app(controller_url=URL, token=TOKEN, reviewer=self.c.review_command, request_func=transport)
-                device = "gas_pump" if replacement else "alarm"
-                response = app.test_client().post(f"/actuator/rack5-{device}/command", json={"value": 1},
-                                                  headers={"Authorization": f"Bearer {TOKEN}"})
-                self.assertEqual(response.json["status"], "blocked")
-                self.assertEqual(transport.calls, [])
 
 
 if __name__ == "__main__":

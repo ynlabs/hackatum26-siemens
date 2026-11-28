@@ -1,6 +1,6 @@
 """Unified A->B->C handoff. C only decides; proxy_app is the sole writer."""
 
-from c_safety.reviewer import UnifiedReviewer
+from .reviewer import UnifiedReviewer
 import json
 import logging
 
