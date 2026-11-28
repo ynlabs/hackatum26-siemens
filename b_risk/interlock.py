@@ -53,8 +53,11 @@ def water_isolation_evidence(rack, feedback, channels, *, max_load=0.25):
             reasons.append(f"POWER_{side.upper()}_UNAVAILABLE")
         elif value > max_load:
             reasons.append(f"POWER_{side.upper()}_TOO_HIGH")
+    breaker_evidence = {key: breaker.get(key) for key in ("commanded", "effective", "faulted")}
+    if valid_number(breaker.get("health"), 0, 1):
+        breaker_evidence["health"] = breaker["health"]
     return {"confirmed": not reasons, "reason_codes": reasons,
-            "breaker": {key: breaker.get(key) for key in ("commanded", "effective", "faulted")},
+            "breaker": breaker_evidence,
             "minimum_breaker_effective": .95, "power": power}
 
 
@@ -146,6 +149,8 @@ class RiskInterlock:
                 continue
             feedback[device] = {"commanded": commanded if valid_number(commanded, 0, 1) else None,
                                 "effective": effective, "faulted": faulted}
+            if valid_number(row.get("health"), 0, 1):
+                feedback[device]["health"] = row["health"]
         return feedback
 
     @staticmethod

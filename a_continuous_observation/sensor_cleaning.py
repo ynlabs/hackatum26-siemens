@@ -137,6 +137,12 @@ def clean_actuator_details(details, rack_id):
             and type(faulted) is bool
         ):
             cleaned[name] = {"commanded": commanded, "effective": effective, "faulted": faulted}
+            # Controller health is optional diagnostic evidence. Keep a valid
+            # reported value without inventing a healthy default or making
+            # existing commanded/effective feedback depend on this extension.
+            health = row.get("health")
+            if finite_number(health) and 0 <= health <= 1:
+                cleaned[name]["health"] = health
     return cleaned
 
 
