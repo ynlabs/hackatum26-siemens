@@ -1,7 +1,10 @@
 # C 接口约定
 
-C 代码位于 `c_safety_decision/`。A/B 当前为空目录；本文是队友后续对接协议。
+C 代码位于 `c_safety_decision/`。A 仍为空目录，B 已导入 `b_risk/`；本文是 C 的对接协议。
 C 只读取已发布的风险及观测并返回决定，设备命令由未来的统一执行入口发送。
+
+B 的命令级 `block/trust_level/tags` 尚未接入本接口，上游时间单位也需统一；
+具体边界见 [B 交接说明](../b_risk/README.md)。
 
 ## 1. 发布 B 风险及对应观测
 
@@ -111,4 +114,4 @@ reset_assessments(new_run_id)
 python -B -m unittest discover -s tests -v
 ```
 
-目前验证范围是 C 的独立规则和审核逻辑；完整链路需等 A/B 与执行入口接入后再验证。
+目前测试覆盖 B 与 C 的独立逻辑；完整链路需等 A、B→C 协议与执行入口接入后再验证。

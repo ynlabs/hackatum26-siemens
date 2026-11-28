@@ -7,15 +7,23 @@ Siemens Challenge – hackaTUM 2026
 | 路径 | 内容 |
 |---|---|
 | `a_continuous_observation/` | A 的空目录，等待队友提交持续观测代码 |
-| `b_risk/` | B 的空目录，等待队友提交风险判断代码 |
+| `b_risk/` | Assessment 分支的 B 风险判断、提案审查与离线回放工具 |
 | `c_safety_decision/` | C 的命令审核与安全规则 |
-| `tests/` | C 规则、缓存、审核器的独立测试 |
+| `tests/` | B 独立测试、C 独立测试，以及队友提供的回放记录 |
 | `docs/C_UNIFIED_HANDOFF.md` | A/B 接入 C 所需的接口约定 |
 | `scripts/check_health.py` | 只读检查 Controller、Proxy 及转发链路；完整检查需服务启动后进行 |
 | `requirements.txt`、`.env.example` | 依赖和配置模板 |
 
-A/B 目录仅有 `.gitkeep`，用于让 Git 保存目录。**A/B 尚未提交，因此当前不能启动完整系统。**
-C 可以独立测试；它只审核命令，不采集现场数据，也不向 Controller 发命令。
+A 目录仅有 `.gitkeep`，等待队友提交。B 已归入 `b_risk/`，来源为
+[Assessment 的 f3c2468](https://github.com/ynlabs/hackatum26-siemens/commit/f3c2468b3529e714244c1977ea2b6336aa4f4ed7)。
+**B/C 可以独立测试；A 的采样与统一执行入口、B→C 命令审核对接仍待完成。**
+本次只导入 B 模块及相关测试，未导入该分支携带的旧 Proxy、C 副本或演示。
+
+## B 从哪里开始看
+
+`b_risk/b_assessment.py` 是入口：`observe_many()` 接收观测，`review_command()` 审查具体命令。
+导入方式为 `from b_risk import BAssessment`。文件地图、回放命令和待对齐接口见
+[B 交接说明](b_risk/README.md)。
 
 ## C 的三个主要文件
 
@@ -36,7 +44,7 @@ python -m pip install -r requirements.txt
 python -B -m unittest discover -s tests -v
 ```
 
-本次清理后，48 项 C 独立测试全部通过，没有跳过项。
-这些测试验证 C，不代表 A/B/C 端到端联调已完成。
-下一步等 A/B 提交代码，按 [C 接口约定](docs/C_UNIFIED_HANDOFF.md) 接入观测、风险发布和统一执行入口。
+本次导入后，94 项 B/C 测试全部通过，没有跳过项。
+这不代表 A/B/C 端到端联调已完成。下一步接入 A，并按 [C 接口约定](docs/C_UNIFIED_HANDOFF.md)
+对齐 B 的命令否决、时间单位与统一执行入口。
 真实 Token 放本机 `.env` 或环境变量，不提交到 Git。
