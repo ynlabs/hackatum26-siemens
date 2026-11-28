@@ -447,8 +447,9 @@ class AdapterTests(unittest.TestCase):
 
     def test_transport_rejects_nonlocal_configuration(self):
         from c_safety.proxy import ControllerTransport
-        with self.assertRaises(ValueError):
-            ControllerTransport("https://example.org", "fixture-only-token")
+        for url in ("https://example.org", "http://127.0.0.1:6060@evil.example", "http://127.0.0.1:6060/path"):
+            with self.subTest(url=url), self.assertRaises(ValueError):
+                ControllerTransport(url, "fixture-only-token")
 
     def test_offline_demo_never_uses_network(self):
         from contextlib import redirect_stdout

@@ -11,6 +11,7 @@ import re
 from threading import Event, Thread
 from time import monotonic
 from uuid import uuid4
+from urllib.parse import urlsplit
 
 import requests
 from flask import Flask, jsonify, request
@@ -27,21 +28,30 @@ AUTO_EGRESS = frozenset({("alarm", 1), ("evac_light", 1), ("door_lock", 0), ("ga
 class ControllerTransport:
     def __init__(self, base_url, token):
         # Host is operator configuration, never taken from Agent requests.
-        if not token or not base_url.startswith("http://127.0.0.1:"):
+        parsed = urlsplit(base_url)
+        if (not token or parsed.scheme != "http" or parsed.hostname != "127.0.0.1"
+                or parsed.port is None or not 1 <= parsed.port <= 65535
+                or parsed.username is not None or parsed.password is not None
+                or parsed.path not in ("", "/") or parsed.query or parsed.fragment):
             raise ValueError("This prototype transport requires a token and a loopback controller URL.")
         self.base = base_url.rstrip("/")
         self.headers = {"Authorization": f"Bearer {token}"}
 
     def read(self, path, params=None):
-        r = requests.get(f"{self.base}/{path}", headers=self.headers, params=params, timeout=(1, 2))
+        r = requests.get(f"{self.base}/{path}", headers=self.headers, params=params,
+                         timeout=(1, 2), allow_redirects=False)
         r.raise_for_status()
+        if r.status_code != 200:
+            raise ValueError("Unexpected controller response.")
         return r.json()
 
     def send(self, command):
         r = requests.post(f"{self.base}/actuator/{command.name}/command", headers=self.headers,
-                          json={"value": command.value}, timeout=(1, 2))
+                          json={"value": command.value}, timeout=(1, 2), allow_redirects=False)
         # No automatic retries; even an HTTP error may follow an applied write.
         r.raise_for_status()
+        if r.status_code != 200:
+            raise ValueError("Unexpected controller response.")
         return r.json()
 
 
