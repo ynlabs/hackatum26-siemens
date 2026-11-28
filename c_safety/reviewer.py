@@ -23,6 +23,7 @@ class AssessedObservation:
     evidence: Evidence
     assessed_at: float
     controller_url: str
+    revision: int
 
 
 class UnifiedReviewer:
@@ -32,6 +33,8 @@ class UnifiedReviewer:
         self._lock = RLock()
         self._store = None
         self._assessments = {}
+        self._generation = 0
+        self._revision = 0
 
     @staticmethod
     def _default_audit(event):
@@ -42,6 +45,7 @@ class UnifiedReviewer:
         if not isinstance(epoch, str) or not epoch:
             raise ValueError("A non-empty episode ID is required.")
         with self._lock:
+            self._generation += 1
             self._store = SnapshotStore(epoch)
             self._assessments.clear()
 
@@ -81,8 +85,68 @@ class UnifiedReviewer:
             if old and (assessed_at < old.assessed_at or controller_url.rstrip("/") != old.controller_url):
                 raise ValueError("Out-of-order B result or changed controller; reset explicitly.")
             self._store.publish(evidence)
+            self._revision += 1
             self._assessments[evidence.rack_id] = AssessedObservation(
-                deepcopy(risk), self._store.current(evidence.rack_id), assessed_at, controller_url.rstrip("/"))
+                deepcopy(risk), self._store.current(evidence.rack_id), assessed_at, controller_url.rstrip("/"),
+                self._revision)
+
+    def _approval_guard(self, entry, generation, command, decision, actions, deadline):
+        """Called under _lock AFTER audit, immediately before an approval returns.
+
+        Include reset generation: reusing an epoch label must not revive an
+        old approval. Re-evaluate action evidence and its exact expiry, rather
+        than only checking when B last produced a result.
+        """
+        def changed():
+            current = self._assessments.get(entry.evidence.rack_id)
+            if generation != self._generation or self._store is None or self._store.epoch != entry.evidence.epoch:
+                return "C_RESET_DURING_REVIEW", "The run reset during review; submit against new evidence."
+            if current is None or current.revision != entry.revision:
+                return "C_ASSESSMENT_CHANGED", "B published a different assessment during review."
+            return None
+
+        failure = changed()
+        if failure:
+            return failure
+        evidence, now = entry.evidence, self.clock()
+        if not 0 <= now - entry.assessed_at < self.policy.max_age:
+            return "B_ASSESSMENT_STALE", "B risk assessment expired during review."
+        expires = min(deadline, entry.assessed_at + self.policy.max_age)
+        commands = actions if decision == "replace" else [command]
+        kinds = set()
+        needs_feedback = decision == "replace"
+        if decision == "replace":
+            kinds.update(("temperature", "smoke"))
+        for action in commands:
+            cmd = Command.parse(action["name"], action["value"])
+            if not self.policy.evaluate(cmd.name, cmd.value, evidence, now).allowed:
+                return "C_EVIDENCE_EXPIRED", "Action prerequisites no longer hold after audit."
+            if (cmd.device, cmd.value) not in FIRST_RESPONSE:
+                kinds.update(("temperature", "smoke"))
+                needs_feedback |= cmd.device in ("sprinkler", "power_breaker")
+                if cmd.device == "sprinkler":
+                    kinds.add("power")
+            if decision == "replace" and evidence.feedback(cmd.device, now, self.policy.max_age) is None:
+                return "C_EVIDENCE_EXPIRED", "Replacement feedback expired during review."
+        for kind in kinds:
+            if evidence.pair(kind, now, self.policy.max_age) is None:
+                return "C_EVIDENCE_EXPIRED", "Required sensor evidence expired during review."
+            for side in ("top", "bottom"):
+                q = evidence.sensors["quality"][f"rack{evidence.rack_id}-{side}-{kind}"]
+                expires = min(expires, evidence.sensor_received_at + self.policy.max_age - q["age_seconds"])
+        if needs_feedback:
+            if not evidence.fresh(evidence.actuator_received_at, now, self.policy.max_age):
+                return "C_EVIDENCE_EXPIRED", "Required actuator evidence expired during review."
+            expires = min(expires, evidence.actuator_received_at + self.policy.max_age)
+        # Policy rechecks are pure by contract, but detect reentrant reset and
+        # elapsed time as well. No blocking callback occurs after this guard.
+        failure = changed()
+        if failure:
+            return failure
+        finished = self.clock()
+        if finished < now or finished >= expires:
+            return "C_DECISION_EXPIRED", "Approval or supporting evidence expired before return."
+        return None
 
     @staticmethod
     def _redact(value, token):
@@ -96,20 +160,32 @@ class UnifiedReviewer:
 
     def review_command(self, command, *, controller_url, token):
         """Exact A contract: allow/block/replace, reason, actions. Never send."""
-        def result(decision, code, reason, actions=None, entry=None):
+        generation = None
+
+        def result(decision, code, reason, actions=None, entry=None, deadline=None):
             actions = actions or []
             event = {"event": "c_intercept" if decision in ("block", "replace") else "c_allow",
+                     "phase": "proposal" if decision in ("allow", "replace") else "final",
                      "decision": decision, "reason_code": code, "reason": reason,
                      "command": command if isinstance(command, dict) else None,
                      "original_blocked": decision != "allow", "actions": actions,
                      "at": self.clock()}
             if entry:
                 event.update(epoch=entry.evidence.epoch, source_version=entry.evidence.sensors.get("version"),
+                             reset_generation=generation, assessment_revision=entry.revision,
                              b_reason_codes=entry.risk.get("reason_codes", []))
             try:
                 self.audit(self._redact(event, token))
             except Exception:
                 return {"decision": "block", "reason": "C_AUDIT_UNAVAILABLE: Decision audit failed.", "actions": []}
+            if decision in ("allow", "replace"):
+                with self._lock:
+                    failure = self._approval_guard(entry, generation, command, decision, actions, deadline)
+                    if failure is None:
+                        return {"decision": decision, "reason": f"{code}: {reason}", "actions": actions}
+                # An earlier log was a proposal, not the final approval. Record
+                # its revocation; only a block returns even if this log fails.
+                return result("block", *failure, entry=entry)
             return {"decision": decision, "reason": f"{code}: {reason}", "actions": actions}
 
         if not isinstance(command, dict) or set(command) != {"name", "value"}:
@@ -120,6 +196,7 @@ class UnifiedReviewer:
             return result("block", "INVALID_COMMAND", "Unknown rack/device or invalid binary value.")
         with self._lock:
             entry = deepcopy(self._assessments.get(cmd.rack))
+            generation = self._generation
         if entry is None:
             return result("block", "B_ASSESSMENT_UNAVAILABLE", "B has not published risk evidence for this rack.")
         now, evidence, risk = self.clock(), entry.evidence, entry.risk
@@ -135,7 +212,7 @@ class UnifiedReviewer:
             if decision.allowed:
                 if (cmd.device in ("sprinkler", "power_breaker") and cmd.value == 1 and not b_hazard):
                     return result("block", "B_HAZARD_NOT_CONFIRMED", "B has not indicated a hazard justifying suppression or power isolation.", entry=entry)
-                return result("allow", decision.code, decision.reason, entry=entry)
+                return result("allow", decision.code, decision.reason, entry=entry, deadline=decision.valid_until)
             # A's interface has no defer: return block/replace with WAIT reason.
             # No dependent power-off->water sequence is placed in one actions list.
             temperature = evidence.pair("temperature", now, self.policy.max_age)
@@ -154,7 +231,8 @@ class UnifiedReviewer:
                     if checked.allowed:
                         actions.append({"name": name, "value": value})
                 if actions:
-                    return result("replace", decision.code, decision.reason + " Original denied; use reviewed first-response actions only.", actions, entry)
+                    return result("replace", decision.code, decision.reason + " Original denied; use reviewed first-response actions only.", actions, entry,
+                                  deadline=decision.valid_until)
             return result("block", decision.code, decision.reason, entry=entry)
         except Exception:
             return result("block", "C_POLICY_ERROR", "C could not safely review this operation.", entry=entry)

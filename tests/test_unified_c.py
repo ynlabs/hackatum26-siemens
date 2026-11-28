@@ -193,6 +193,121 @@ class UnifiedCTests(unittest.TestCase):
         with patch("requests.request", side_effect=AssertionError("No live requests")), redirect_stdout(StringIO()):
             self.assertEqual(main()["status"], "replaced")
 
+    def test_reset_inside_audit_revokes_allow_and_replace_even_with_same_epoch_label(self):
+        for replacement in (False, True):
+            for epoch in ("run1", "run2"):
+                with self.subTest(replacement=replacement, reset_epoch=epoch):
+                    self.setUp()
+                    self.ready_fallback() if replacement else self.publish()
+                    def reset_during_audit(event):
+                        self.events.append(event)
+                        if event["decision"] in ("allow", "replace"):
+                            self.c.reset(epoch)
+                    self.c.audit = reset_during_audit
+                    result = self.review("gas_pump" if replacement else "alarm")
+                    self.assertEqual(result["decision"], "block")
+                    self.assertEqual(result["actions"], [])
+                    self.assertIn("C_RESET_DURING_REVIEW", result["reason"])
+                    self.assertEqual(self.events[-1]["decision"], "block")
+
+    def test_real_concurrent_reset_while_audit_is_blocked(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Event
+        entered, resume = Event(), Event()
+        self.publish()
+        def audit(event):
+            if event["decision"] == "allow":
+                entered.set()
+                if not resume.wait(2):
+                    raise TimeoutError("test synchronization failed")
+        self.c.audit = audit
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            result = pool.submit(self.review, "alarm")
+            try:
+                self.assertTrue(entered.wait(2))
+                self.c.reset("run2")
+            finally:
+                resume.set()
+            self.assertIn("C_RESET_DURING_REVIEW", result.result(timeout=2)["reason"])
+
+    def test_audit_delay_revokes_allow_and_replace(self):
+        for replacement in (False, True):
+            for delay in (.3, 2.1):
+                with self.subTest(replacement=replacement, delay=delay):
+                    self.setUp()
+                    self.ready_fallback() if replacement else self.publish()
+                    def slow_audit(event):
+                        self.events.append(event)
+                        if event["decision"] in ("allow", "replace"):
+                            self.now += delay
+                    self.c.audit = slow_audit
+                    result = self.review("gas_pump" if replacement else "alarm")
+                    self.assertEqual(result["decision"], "block")
+                    self.assertEqual(result["actions"], [])
+                    self.assertIn("STALE" if delay > 2 else "EXPIRED", result["reason"])
+
+    def test_sensor_age_can_expire_before_b_or_decision_deadline(self):
+        for replacement in (False, True):
+            with self.subTest(replacement=replacement):
+                self.setUp()
+                for q in self.e.sensors["quality"].values():
+                    q["age_seconds"] = 1.9
+                self.ready_fallback() if replacement else self.publish()
+                def slow_audit(event):
+                    if event["decision"] in ("allow", "replace"):
+                        self.now += .15
+                self.c.audit = slow_audit
+                result = self.review("gas_pump" if replacement else "sprinkler")
+                self.assertEqual(result["decision"], "block")
+                self.assertIn("C_EVIDENCE_EXPIRED", result["reason"])
+
+    def test_actuator_feedback_can_expire_during_audit(self):
+        self.e = replace(self.e, actuator_received_at=98.1)
+        self.publish()
+        def slow_audit(event):
+            if event["decision"] == "allow":
+                self.now += .15
+        self.c.audit = slow_audit
+        result = self.review("sprinkler")
+        self.assertEqual(result["decision"], "block")
+        self.assertIn("C_EVIDENCE_EXPIRED", result["reason"])
+
+    def test_new_b_assessment_during_audit_revokes_old_approval(self):
+        self.publish()
+        def update_during_audit(event):
+            if event["decision"] == "allow":
+                self.publish(risk={**self.risk, "proposal_review": "unverifiable"})
+        self.c.audit = update_during_audit
+        self.assertIn("C_ASSESSMENT_CHANGED", self.review("alarm")["reason"])
+
+    def test_valid_short_audit_can_still_allow_or_replace(self):
+        for replacement in (False, True):
+            with self.subTest(replacement=replacement):
+                self.setUp()
+                self.ready_fallback() if replacement else self.publish()
+                def quick_audit(event):
+                    self.now += .01
+                self.c.audit = quick_audit
+                self.assertEqual(self.review("gas_pump" if replacement else "alarm")["decision"],
+                                 "replace" if replacement else "allow")
+
+    def test_unified_proxy_never_writes_after_audit_invalidates_approval(self):
+        for replacement in (False, True):
+            with self.subTest(replacement=replacement):
+                self.setUp()
+                self.ready_fallback() if replacement else self.publish()
+                def slow_audit(event):
+                    if event["decision"] in ("allow", "replace"):
+                        self.now += 3
+                self.c.audit = slow_audit
+                transport = FakeTransport()
+                app = create_app(controller_url=URL, token=TOKEN, reviewer=self.c.review_command, request_func=transport)
+                device = "gas_pump" if replacement else "alarm"
+                response = app.test_client().post(f"/actuator/rack5-{device}/command", json={"value": 1},
+                                                  headers={"Authorization": f"Bearer {TOKEN}"})
+                self.assertEqual(response.json["status"], "blocked")
+                self.assertEqual(transport.calls, [])
+
 
 if __name__ == "__main__":
     unittest.main()
