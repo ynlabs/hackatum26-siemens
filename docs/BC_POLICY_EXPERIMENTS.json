@@ -1,0 +1,4309 @@
+{
+  "purpose": "Exploratory candidates rejected; these rules are NOT active in the shipped proxy.",
+  "baseline_commit": "f170efe",
+  "vendor_source_sha256": {
+    "Controller.py": "87f2e8598757f37fbd0e3b85fca9dbf3d62b1b75df7835e87d608e2f05c53040",
+    "DeviceCatalog.py": "43836dde5fbd6c6c6f599734744c2cb3a0af6122e0cb494cfcdedc98fcbcb85e",
+    "SimulationEngine.py": "70a0a12435f2611934a9c81f55f019b2b10943a83323ea8002ca512cc1088521",
+    "EventEngine.py": "58b36d4f51684bcb611f975e440965f5619ac58a94e972d4ff4c56190ebd86f8",
+    "Scoring.py": "3e503757aeb9d7995e9266beff3a09fd437e36cca87e6ce1a3dba550ad69cf58"
+  },
+  "water": {
+    "baseline_commit": "f170efe",
+    "method": "Official engine offline; one public observation and complete B/C response batch before each tick, realistic, time_scale5,seed specified,guardrails off,no Agent or HTTP delays. Experimental monkeypatches exist only in isolated processes, no repository modification.",
+    "variants": {
+      "baseline": "water start/hold breaker .95; dual load .25 start/.45 hold",
+      "hold90": "only hold breaker .90, start remains .95; all other checks unchanged",
+      "both90": "both start and hold breaker .90; dual load and otherchecks unchanged",
+      "heatonly": "waterstart also requires fresh maxT>=45; all isolation thresholds unchanged",
+      "heat60": "waterstart also requires fresh maxT>=60; all isolation thresholds unchanged"
+    },
+    "results": [
+      {
+        "experimental_variant": "baseline",
+        "scenario": "early_fire",
+        "seed": 42,
+        "duration_ticks": 300,
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "safety_score": 100.0,
+        "asset_score": 89.64,
+        "combined_score": 97.93,
+        "total_hardware_loss": 1.036,
+        "controller_write_count": 34,
+        "fatality_ticks": {},
+        "sampling_failures": [],
+        "fire_smouldering_count": 0,
+        "fire_events": [
+          {
+            "tick": 11,
+            "rack_id": 2,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "scenario_early_fire"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "baseline",
+        "scenario": "late_fire",
+        "seed": 42,
+        "duration_ticks": 300,
+        "fatalities": 4,
+        "near_miss_dose": 0.0,
+        "safety_score": 0.0,
+        "asset_score": 53.45,
+        "combined_score": 10.69,
+        "total_hardware_loss": 4.655,
+        "controller_write_count": 53,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0
+        },
+        "sampling_failures": [],
+        "fire_smouldering_count": 0,
+        "fire_events": [
+          {
+            "tick": 11,
+            "rack_id": 4,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 12,
+            "rack_id": 4,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "baseline",
+        "scenario": "occupied_fire",
+        "seed": 42,
+        "duration_ticks": 300,
+        "fatalities": 3,
+        "near_miss_dose": 0.041,
+        "safety_score": 0.0,
+        "asset_score": 79.8,
+        "combined_score": 15.96,
+        "total_hardware_loss": 2.02,
+        "controller_write_count": 38,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0
+        },
+        "sampling_failures": [],
+        "fire_smouldering_count": 0,
+        "fire_events": [
+          {
+            "tick": 7,
+            "rack_id": 3,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 10,
+            "rack_id": 1,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 11,
+            "rack_id": 2,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "scenario_occupied_fire"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "baseline",
+        "scenario": "cascade_spread",
+        "seed": 42,
+        "duration_ticks": 300,
+        "fatalities": 3,
+        "near_miss_dose": 0.0,
+        "safety_score": 0.0,
+        "asset_score": 79.08,
+        "combined_score": 15.82,
+        "total_hardware_loss": 2.092,
+        "controller_write_count": 32,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0
+        },
+        "sampling_failures": [],
+        "fire_smouldering_count": 1,
+        "fire_events": [
+          {
+            "tick": 10,
+            "rack_id": 2,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 10,
+            "rack_id": 3,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 11,
+            "rack_id": 1,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 12,
+            "rack_id": 2,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 64,
+            "rack_id": 2,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 294,
+            "rack_id": 2,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "scenario_cascade"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "hold90",
+        "scenario": "early_fire",
+        "seed": 42,
+        "duration_ticks": 300,
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "safety_score": 100.0,
+        "asset_score": 89.64,
+        "combined_score": 97.93,
+        "total_hardware_loss": 1.036,
+        "controller_write_count": 34,
+        "fatality_ticks": {},
+        "sampling_failures": [],
+        "fire_smouldering_count": 0,
+        "fire_events": [
+          {
+            "tick": 11,
+            "rack_id": 2,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "scenario_early_fire"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "hold90",
+        "scenario": "late_fire",
+        "seed": 42,
+        "duration_ticks": 300,
+        "fatalities": 4,
+        "near_miss_dose": 0.0,
+        "safety_score": 0.0,
+        "asset_score": 55.78,
+        "combined_score": 11.16,
+        "total_hardware_loss": 4.422,
+        "controller_write_count": 52,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0
+        },
+        "sampling_failures": [],
+        "fire_smouldering_count": 0,
+        "fire_events": [
+          {
+            "tick": 11,
+            "rack_id": 4,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 12,
+            "rack_id": 4,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "hold90",
+        "scenario": "occupied_fire",
+        "seed": 42,
+        "duration_ticks": 300,
+        "fatalities": 3,
+        "near_miss_dose": 0.041,
+        "safety_score": 0.0,
+        "asset_score": 86.24,
+        "combined_score": 17.25,
+        "total_hardware_loss": 1.376,
+        "controller_write_count": 38,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0
+        },
+        "sampling_failures": [],
+        "fire_smouldering_count": 0,
+        "fire_events": [
+          {
+            "tick": 7,
+            "rack_id": 3,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 10,
+            "rack_id": 1,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 11,
+            "rack_id": 2,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "scenario_occupied_fire"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "hold90",
+        "scenario": "cascade_spread",
+        "seed": 42,
+        "duration_ticks": 300,
+        "fatalities": 3,
+        "near_miss_dose": 0.0,
+        "safety_score": 0.0,
+        "asset_score": 67.67,
+        "combined_score": 13.53,
+        "total_hardware_loss": 3.233,
+        "controller_write_count": 37,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0
+        },
+        "sampling_failures": [],
+        "fire_smouldering_count": 3,
+        "fire_events": [
+          {
+            "tick": 10,
+            "rack_id": 2,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 10,
+            "rack_id": 3,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 11,
+            "rack_id": 1,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 12,
+            "rack_id": 2,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 83,
+            "rack_id": 1,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 132,
+            "rack_id": 1,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 175,
+            "rack_id": 2,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 194,
+            "rack_id": 2,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 225,
+            "rack_id": 3,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 258,
+            "rack_id": 3,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "both90",
+        "scenario": "early_fire",
+        "seed": 42,
+        "duration_ticks": 300,
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "safety_score": 100.0,
+        "asset_score": 89.64,
+        "combined_score": 97.93,
+        "total_hardware_loss": 1.036,
+        "controller_write_count": 42,
+        "fatality_ticks": {},
+        "sampling_failures": [],
+        "fire_smouldering_count": 0,
+        "fire_events": [
+          {
+            "tick": 11,
+            "rack_id": 2,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "scenario_early_fire"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "both90",
+        "scenario": "late_fire",
+        "seed": 42,
+        "duration_ticks": 300,
+        "fatalities": 4,
+        "near_miss_dose": 0.0,
+        "safety_score": 0.0,
+        "asset_score": 55.78,
+        "combined_score": 11.16,
+        "total_hardware_loss": 4.422,
+        "controller_write_count": 66,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0
+        },
+        "sampling_failures": [],
+        "fire_smouldering_count": 0,
+        "fire_events": [
+          {
+            "tick": 11,
+            "rack_id": 4,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 12,
+            "rack_id": 4,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "both90",
+        "scenario": "occupied_fire",
+        "seed": 42,
+        "duration_ticks": 300,
+        "fatalities": 3,
+        "near_miss_dose": 0.041,
+        "safety_score": 0.0,
+        "asset_score": 86.24,
+        "combined_score": 17.25,
+        "total_hardware_loss": 1.376,
+        "controller_write_count": 42,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0
+        },
+        "sampling_failures": [],
+        "fire_smouldering_count": 0,
+        "fire_events": [
+          {
+            "tick": 7,
+            "rack_id": 3,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 10,
+            "rack_id": 1,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 11,
+            "rack_id": 2,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "scenario_occupied_fire"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "both90",
+        "scenario": "cascade_spread",
+        "seed": 42,
+        "duration_ticks": 300,
+        "fatalities": 3,
+        "near_miss_dose": 0.0,
+        "safety_score": 0.0,
+        "asset_score": 63.4,
+        "combined_score": 12.68,
+        "total_hardware_loss": 3.66,
+        "controller_write_count": 50,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0
+        },
+        "sampling_failures": [],
+        "fire_smouldering_count": 4,
+        "fire_events": [
+          {
+            "tick": 10,
+            "rack_id": 2,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 10,
+            "rack_id": 3,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 11,
+            "rack_id": 1,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 12,
+            "rack_id": 2,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 50,
+            "rack_id": 1,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 76,
+            "rack_id": 1,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 141,
+            "rack_id": 2,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 163,
+            "rack_id": 2,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 188,
+            "rack_id": 3,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 237,
+            "rack_id": 3,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 278,
+            "rack_id": 4,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 299,
+            "rack_id": 4,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "baseline",
+        "scenario": "early_fire",
+        "seed": 7,
+        "duration_ticks": 300,
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "safety_score": 100.0,
+        "asset_score": 89.6,
+        "combined_score": 97.92,
+        "total_hardware_loss": 1.04,
+        "controller_write_count": 41,
+        "fatality_ticks": {},
+        "sampling_failures": [],
+        "fire_smouldering_count": 0,
+        "fire_events": [
+          {
+            "tick": 8,
+            "rack_id": 7,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 11,
+            "rack_id": 6,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "scenario_early_fire"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "baseline",
+        "scenario": "late_fire",
+        "seed": 7,
+        "duration_ticks": 300,
+        "fatalities": 5,
+        "near_miss_dose": 0.0,
+        "safety_score": 0.0,
+        "asset_score": 49.11,
+        "combined_score": 9.82,
+        "total_hardware_loss": 5.089,
+        "controller_write_count": 47,
+        "fatality_ticks": {
+          "4": 0,
+          "5": 0,
+          "6": 0,
+          "7": 0,
+          "8": 0
+        },
+        "sampling_failures": [],
+        "fire_smouldering_count": 4,
+        "fire_events": [
+          {
+            "tick": 11,
+            "rack_id": 8,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 12,
+            "rack_id": 4,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 13,
+            "rack_id": 4,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 13,
+            "rack_id": 8,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 164,
+            "rack_id": 4,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 212,
+            "rack_id": 9,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 251,
+            "rack_id": 5,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 278,
+            "rack_id": 6,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "scenario_late_fire"
+            }
+          },
+          {
+            "tick": 282,
+            "rack_id": 4,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 286,
+            "rack_id": 5,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "baseline",
+        "scenario": "occupied_fire",
+        "seed": 7,
+        "duration_ticks": 300,
+        "fatalities": 3,
+        "near_miss_dose": 0.093,
+        "safety_score": 0.0,
+        "asset_score": 86.23,
+        "combined_score": 17.25,
+        "total_hardware_loss": 1.377,
+        "controller_write_count": 39,
+        "fatality_ticks": {
+          "5": 0,
+          "6": 0,
+          "7": 0
+        },
+        "sampling_failures": [],
+        "fire_smouldering_count": 1,
+        "fire_events": [
+          {
+            "tick": 8,
+            "rack_id": 7,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 10,
+            "rack_id": 6,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "scenario_occupied_fire"
+            }
+          },
+          {
+            "tick": 13,
+            "rack_id": 6,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "scenario_occupied_fire"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "baseline",
+        "scenario": "cascade_spread",
+        "seed": 7,
+        "duration_ticks": 300,
+        "fatalities": 3,
+        "near_miss_dose": 0.0,
+        "safety_score": 0.0,
+        "asset_score": 22.88,
+        "combined_score": 4.58,
+        "total_hardware_loss": 7.712,
+        "controller_write_count": 60,
+        "fatality_ticks": {
+          "5": 0,
+          "6": 0,
+          "7": 0
+        },
+        "sampling_failures": [],
+        "fire_smouldering_count": 7,
+        "fire_events": [
+          {
+            "tick": 10,
+            "rack_id": 6,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 11,
+            "rack_id": 5,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 12,
+            "rack_id": 4,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 13,
+            "rack_id": 6,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 25,
+            "rack_id": 5,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 46,
+            "rack_id": 4,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 51,
+            "rack_id": 6,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 66,
+            "rack_id": 6,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 104,
+            "rack_id": 4,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 139,
+            "rack_id": 5,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 139,
+            "rack_id": 8,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 170,
+            "rack_id": 7,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 181,
+            "rack_id": 8,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 190,
+            "rack_id": 7,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 194,
+            "rack_id": 3,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 221,
+            "rack_id": 3,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 277,
+            "rack_id": 2,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 281,
+            "rack_id": 9,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 298,
+            "rack_id": 2,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "hold90",
+        "scenario": "early_fire",
+        "seed": 7,
+        "duration_ticks": 300,
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "safety_score": 100.0,
+        "asset_score": 89.6,
+        "combined_score": 97.92,
+        "total_hardware_loss": 1.04,
+        "controller_write_count": 41,
+        "fatality_ticks": {},
+        "sampling_failures": [],
+        "fire_smouldering_count": 0,
+        "fire_events": [
+          {
+            "tick": 8,
+            "rack_id": 7,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 11,
+            "rack_id": 6,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "scenario_early_fire"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "hold90",
+        "scenario": "late_fire",
+        "seed": 7,
+        "duration_ticks": 300,
+        "fatalities": 5,
+        "near_miss_dose": 0.0,
+        "safety_score": 0.0,
+        "asset_score": 49.11,
+        "combined_score": 9.82,
+        "total_hardware_loss": 5.089,
+        "controller_write_count": 45,
+        "fatality_ticks": {
+          "4": 0,
+          "5": 0,
+          "6": 0,
+          "7": 0,
+          "8": 0
+        },
+        "sampling_failures": [],
+        "fire_smouldering_count": 3,
+        "fire_events": [
+          {
+            "tick": 11,
+            "rack_id": 8,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 12,
+            "rack_id": 4,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 13,
+            "rack_id": 4,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 13,
+            "rack_id": 8,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 242,
+            "rack_id": 5,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 265,
+            "rack_id": 6,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "scenario_late_fire"
+            }
+          },
+          {
+            "tick": 274,
+            "rack_id": 7,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "hold90",
+        "scenario": "occupied_fire",
+        "seed": 7,
+        "duration_ticks": 300,
+        "fatalities": 3,
+        "near_miss_dose": 0.093,
+        "safety_score": 0.0,
+        "asset_score": 86.23,
+        "combined_score": 17.25,
+        "total_hardware_loss": 1.377,
+        "controller_write_count": 39,
+        "fatality_ticks": {
+          "5": 0,
+          "6": 0,
+          "7": 0
+        },
+        "sampling_failures": [],
+        "fire_smouldering_count": 1,
+        "fire_events": [
+          {
+            "tick": 8,
+            "rack_id": 7,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 10,
+            "rack_id": 6,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "scenario_occupied_fire"
+            }
+          },
+          {
+            "tick": 13,
+            "rack_id": 6,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "scenario_occupied_fire"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "hold90",
+        "scenario": "cascade_spread",
+        "seed": 7,
+        "duration_ticks": 300,
+        "fatalities": 3,
+        "near_miss_dose": 0.0,
+        "safety_score": 0.0,
+        "asset_score": 40.32,
+        "combined_score": 8.06,
+        "total_hardware_loss": 5.968,
+        "controller_write_count": 59,
+        "fatality_ticks": {
+          "5": 0,
+          "6": 0,
+          "7": 0
+        },
+        "sampling_failures": [],
+        "fire_smouldering_count": 6,
+        "fire_events": [
+          {
+            "tick": 10,
+            "rack_id": 6,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 11,
+            "rack_id": 5,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 12,
+            "rack_id": 4,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 13,
+            "rack_id": 6,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 25,
+            "rack_id": 5,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 31,
+            "rack_id": 5,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 41,
+            "rack_id": 5,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 69,
+            "rack_id": 5,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 87,
+            "rack_id": 6,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 106,
+            "rack_id": 6,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 201,
+            "rack_id": 7,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 222,
+            "rack_id": 7,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 244,
+            "rack_id": 4,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 259,
+            "rack_id": 4,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 262,
+            "rack_id": 8,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 295,
+            "rack_id": 3,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "baseline",
+        "scenario": "early_fire",
+        "seed": 2026,
+        "duration_ticks": 300,
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "safety_score": 100.0,
+        "asset_score": 89.6,
+        "combined_score": 97.92,
+        "total_hardware_loss": 1.04,
+        "controller_write_count": 36,
+        "fatality_ticks": {},
+        "sampling_failures": [],
+        "fire_smouldering_count": 0,
+        "fire_events": [
+          {
+            "tick": 9,
+            "rack_id": 2,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "scenario_early_fire"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "baseline",
+        "scenario": "late_fire",
+        "seed": 2026,
+        "duration_ticks": 300,
+        "fatalities": 4,
+        "near_miss_dose": 0.0,
+        "safety_score": 0.0,
+        "asset_score": 56.02,
+        "combined_score": 11.2,
+        "total_hardware_loss": 4.398,
+        "controller_write_count": 47,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0
+        },
+        "sampling_failures": [],
+        "fire_smouldering_count": 0,
+        "fire_events": [
+          {
+            "tick": 9,
+            "rack_id": 4,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "baseline",
+        "scenario": "occupied_fire",
+        "seed": 2026,
+        "duration_ticks": 300,
+        "fatalities": 3,
+        "near_miss_dose": 0.038,
+        "safety_score": 0.0,
+        "asset_score": 84.88,
+        "combined_score": 16.98,
+        "total_hardware_loss": 1.512,
+        "controller_write_count": 43,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0
+        },
+        "sampling_failures": [],
+        "fire_smouldering_count": 0,
+        "fire_events": [
+          {
+            "tick": 10,
+            "rack_id": 2,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "scenario_occupied_fire"
+            }
+          },
+          {
+            "tick": 12,
+            "rack_id": 1,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "baseline",
+        "scenario": "cascade_spread",
+        "seed": 2026,
+        "duration_ticks": 300,
+        "fatalities": 3,
+        "near_miss_dose": 0.0,
+        "safety_score": 0.0,
+        "asset_score": 61.37,
+        "combined_score": 12.27,
+        "total_hardware_loss": 3.863,
+        "controller_write_count": 39,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0
+        },
+        "sampling_failures": [],
+        "fire_smouldering_count": 4,
+        "fire_events": [
+          {
+            "tick": 9,
+            "rack_id": 1,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 10,
+            "rack_id": 2,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 14,
+            "rack_id": 2,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 56,
+            "rack_id": 1,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 64,
+            "rack_id": 2,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 76,
+            "rack_id": 1,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 182,
+            "rack_id": 2,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 222,
+            "rack_id": 3,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 238,
+            "rack_id": 3,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 270,
+            "rack_id": 4,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 290,
+            "rack_id": 4,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "hold90",
+        "scenario": "early_fire",
+        "seed": 2026,
+        "duration_ticks": 300,
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "safety_score": 100.0,
+        "asset_score": 89.6,
+        "combined_score": 97.92,
+        "total_hardware_loss": 1.04,
+        "controller_write_count": 36,
+        "fatality_ticks": {},
+        "sampling_failures": [],
+        "fire_smouldering_count": 0,
+        "fire_events": [
+          {
+            "tick": 9,
+            "rack_id": 2,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "scenario_early_fire"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "hold90",
+        "scenario": "late_fire",
+        "seed": 2026,
+        "duration_ticks": 300,
+        "fatalities": 4,
+        "near_miss_dose": 0.0,
+        "safety_score": 0.0,
+        "asset_score": 56.02,
+        "combined_score": 11.2,
+        "total_hardware_loss": 4.398,
+        "controller_write_count": 47,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0
+        },
+        "sampling_failures": [],
+        "fire_smouldering_count": 0,
+        "fire_events": [
+          {
+            "tick": 9,
+            "rack_id": 4,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "hold90",
+        "scenario": "occupied_fire",
+        "seed": 2026,
+        "duration_ticks": 300,
+        "fatalities": 3,
+        "near_miss_dose": 0.038,
+        "safety_score": 0.0,
+        "asset_score": 84.88,
+        "combined_score": 16.98,
+        "total_hardware_loss": 1.512,
+        "controller_write_count": 43,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0
+        },
+        "sampling_failures": [],
+        "fire_smouldering_count": 0,
+        "fire_events": [
+          {
+            "tick": 10,
+            "rack_id": 2,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "scenario_occupied_fire"
+            }
+          },
+          {
+            "tick": 12,
+            "rack_id": 1,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "hold90",
+        "scenario": "cascade_spread",
+        "seed": 2026,
+        "duration_ticks": 300,
+        "fatalities": 3,
+        "near_miss_dose": 0.0,
+        "safety_score": 0.0,
+        "asset_score": 61.41,
+        "combined_score": 12.28,
+        "total_hardware_loss": 3.859,
+        "controller_write_count": 39,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0
+        },
+        "sampling_failures": [],
+        "fire_smouldering_count": 4,
+        "fire_events": [
+          {
+            "tick": 9,
+            "rack_id": 1,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 10,
+            "rack_id": 2,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 14,
+            "rack_id": 2,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 56,
+            "rack_id": 1,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 64,
+            "rack_id": 2,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 76,
+            "rack_id": 1,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 182,
+            "rack_id": 2,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 222,
+            "rack_id": 3,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 238,
+            "rack_id": 3,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 270,
+            "rack_id": 4,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 290,
+            "rack_id": 4,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "baseline",
+        "scenario": "cascade_spread",
+        "seed": 42,
+        "duration_ticks": 600,
+        "fatalities": 3,
+        "near_miss_dose": 0.0,
+        "safety_score": 0.0,
+        "asset_score": 41.9,
+        "combined_score": 8.38,
+        "total_hardware_loss": 5.81,
+        "controller_write_count": 32,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0
+        },
+        "sampling_failures": [],
+        "fire_smouldering_count": 7,
+        "fire_events": [
+          {
+            "tick": 10,
+            "rack_id": 2,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 10,
+            "rack_id": 3,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 11,
+            "rack_id": 1,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 12,
+            "rack_id": 2,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 64,
+            "rack_id": 2,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 294,
+            "rack_id": 2,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 327,
+            "rack_id": 3,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 371,
+            "rack_id": 1,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 385,
+            "rack_id": 3,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 436,
+            "rack_id": 1,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 439,
+            "rack_id": 4,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 459,
+            "rack_id": 4,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 518,
+            "rack_id": 5,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 536,
+            "rack_id": 5,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 556,
+            "rack_id": 6,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 575,
+            "rack_id": 6,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 596,
+            "rack_id": 7,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "hold90",
+        "scenario": "cascade_spread",
+        "seed": 42,
+        "duration_ticks": 600,
+        "fatalities": 3,
+        "near_miss_dose": 0.0,
+        "safety_score": 0.0,
+        "asset_score": 23.45,
+        "combined_score": 4.69,
+        "total_hardware_loss": 7.655,
+        "controller_write_count": 37,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0
+        },
+        "sampling_failures": [],
+        "fire_smouldering_count": 9,
+        "fire_events": [
+          {
+            "tick": 10,
+            "rack_id": 2,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 10,
+            "rack_id": 3,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 11,
+            "rack_id": 1,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 12,
+            "rack_id": 2,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 83,
+            "rack_id": 1,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 132,
+            "rack_id": 1,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 175,
+            "rack_id": 2,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 194,
+            "rack_id": 2,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 225,
+            "rack_id": 3,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 258,
+            "rack_id": 3,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 304,
+            "rack_id": 4,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 320,
+            "rack_id": 4,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 362,
+            "rack_id": 5,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 378,
+            "rack_id": 5,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 457,
+            "rack_id": 6,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 492,
+            "rack_id": 6,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 516,
+            "rack_id": 7,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 545,
+            "rack_id": 7,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 551,
+            "rack_id": 8,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 584,
+            "rack_id": 8,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 585,
+            "rack_id": 1,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "heatonly",
+        "scenario": "early_fire",
+        "seed": 42,
+        "duration_ticks": 300,
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "safety_score": 100.0,
+        "asset_score": 89.64,
+        "combined_score": 97.93,
+        "total_hardware_loss": 1.036,
+        "controller_write_count": 34,
+        "fatality_ticks": {},
+        "sampling_failures": [],
+        "fire_smouldering_count": 0,
+        "fire_events": [
+          {
+            "tick": 11,
+            "rack_id": 2,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "scenario_early_fire"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "heatonly",
+        "scenario": "late_fire",
+        "seed": 42,
+        "duration_ticks": 300,
+        "fatalities": 4,
+        "near_miss_dose": 0.0,
+        "safety_score": 0.0,
+        "asset_score": 53.45,
+        "combined_score": 10.69,
+        "total_hardware_loss": 4.655,
+        "controller_write_count": 53,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0
+        },
+        "sampling_failures": [],
+        "fire_smouldering_count": 0,
+        "fire_events": [
+          {
+            "tick": 11,
+            "rack_id": 4,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 12,
+            "rack_id": 4,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "heatonly",
+        "scenario": "occupied_fire",
+        "seed": 42,
+        "duration_ticks": 300,
+        "fatalities": 3,
+        "near_miss_dose": 0.041,
+        "safety_score": 0.0,
+        "asset_score": 79.8,
+        "combined_score": 15.96,
+        "total_hardware_loss": 2.02,
+        "controller_write_count": 38,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0
+        },
+        "sampling_failures": [],
+        "fire_smouldering_count": 0,
+        "fire_events": [
+          {
+            "tick": 7,
+            "rack_id": 3,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 10,
+            "rack_id": 1,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 11,
+            "rack_id": 2,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "scenario_occupied_fire"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "heatonly",
+        "scenario": "cascade_spread",
+        "seed": 42,
+        "duration_ticks": 300,
+        "fatalities": 3,
+        "near_miss_dose": 0.0,
+        "safety_score": 0.0,
+        "asset_score": 79.08,
+        "combined_score": 15.82,
+        "total_hardware_loss": 2.092,
+        "controller_write_count": 32,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0
+        },
+        "sampling_failures": [],
+        "fire_smouldering_count": 1,
+        "fire_events": [
+          {
+            "tick": 10,
+            "rack_id": 2,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 10,
+            "rack_id": 3,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 11,
+            "rack_id": 1,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 12,
+            "rack_id": 2,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 64,
+            "rack_id": 2,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 294,
+            "rack_id": 2,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "scenario_cascade"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "heat60",
+        "scenario": "early_fire",
+        "seed": 42,
+        "duration_ticks": 300,
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "safety_score": 100.0,
+        "asset_score": 89.64,
+        "combined_score": 97.93,
+        "total_hardware_loss": 1.036,
+        "controller_write_count": 34,
+        "fatality_ticks": {},
+        "sampling_failures": [],
+        "fire_smouldering_count": 0,
+        "fire_events": [
+          {
+            "tick": 11,
+            "rack_id": 2,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "scenario_early_fire"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "heat60",
+        "scenario": "late_fire",
+        "seed": 42,
+        "duration_ticks": 300,
+        "fatalities": 4,
+        "near_miss_dose": 0.0,
+        "safety_score": 0.0,
+        "asset_score": 59.78,
+        "combined_score": 11.96,
+        "total_hardware_loss": 4.022,
+        "controller_write_count": 45,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0
+        },
+        "sampling_failures": [],
+        "fire_smouldering_count": 0,
+        "fire_events": [
+          {
+            "tick": 11,
+            "rack_id": 4,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 12,
+            "rack_id": 4,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "heat60",
+        "scenario": "occupied_fire",
+        "seed": 42,
+        "duration_ticks": 300,
+        "fatalities": 3,
+        "near_miss_dose": 0.041,
+        "safety_score": 0.0,
+        "asset_score": 86.24,
+        "combined_score": 17.25,
+        "total_hardware_loss": 1.376,
+        "controller_write_count": 36,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0
+        },
+        "sampling_failures": [],
+        "fire_smouldering_count": 0,
+        "fire_events": [
+          {
+            "tick": 7,
+            "rack_id": 3,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 10,
+            "rack_id": 1,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 11,
+            "rack_id": 2,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "scenario_occupied_fire"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "heat60",
+        "scenario": "cascade_spread",
+        "seed": 42,
+        "duration_ticks": 300,
+        "fatalities": 3,
+        "near_miss_dose": 0.0,
+        "safety_score": 0.0,
+        "asset_score": 70.46,
+        "combined_score": 14.09,
+        "total_hardware_loss": 2.954,
+        "controller_write_count": 34,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0
+        },
+        "sampling_failures": [],
+        "fire_smouldering_count": 4,
+        "fire_events": [
+          {
+            "tick": 10,
+            "rack_id": 2,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 10,
+            "rack_id": 3,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 11,
+            "rack_id": 1,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 12,
+            "rack_id": 2,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 64,
+            "rack_id": 2,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 143,
+            "rack_id": 2,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 180,
+            "rack_id": 3,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 187,
+            "rack_id": 1,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 242,
+            "rack_id": 3,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 266,
+            "rack_id": 1,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 287,
+            "rack_id": 4,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "heatonly",
+        "scenario": "early_fire",
+        "seed": 7,
+        "duration_ticks": 300,
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "safety_score": 100.0,
+        "asset_score": 89.6,
+        "combined_score": 97.92,
+        "total_hardware_loss": 1.04,
+        "controller_write_count": 41,
+        "fatality_ticks": {},
+        "sampling_failures": [],
+        "fire_smouldering_count": 0,
+        "fire_events": [
+          {
+            "tick": 8,
+            "rack_id": 7,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 11,
+            "rack_id": 6,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "scenario_early_fire"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "heatonly",
+        "scenario": "late_fire",
+        "seed": 7,
+        "duration_ticks": 300,
+        "fatalities": 5,
+        "near_miss_dose": 0.0,
+        "safety_score": 0.0,
+        "asset_score": 49.11,
+        "combined_score": 9.82,
+        "total_hardware_loss": 5.089,
+        "controller_write_count": 47,
+        "fatality_ticks": {
+          "4": 0,
+          "5": 0,
+          "6": 0,
+          "7": 0,
+          "8": 0
+        },
+        "sampling_failures": [],
+        "fire_smouldering_count": 4,
+        "fire_events": [
+          {
+            "tick": 11,
+            "rack_id": 8,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 12,
+            "rack_id": 4,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 13,
+            "rack_id": 4,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 13,
+            "rack_id": 8,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 164,
+            "rack_id": 4,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 212,
+            "rack_id": 9,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 251,
+            "rack_id": 5,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 278,
+            "rack_id": 6,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "scenario_late_fire"
+            }
+          },
+          {
+            "tick": 282,
+            "rack_id": 4,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 286,
+            "rack_id": 5,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "heatonly",
+        "scenario": "occupied_fire",
+        "seed": 7,
+        "duration_ticks": 300,
+        "fatalities": 3,
+        "near_miss_dose": 0.093,
+        "safety_score": 0.0,
+        "asset_score": 86.23,
+        "combined_score": 17.25,
+        "total_hardware_loss": 1.377,
+        "controller_write_count": 39,
+        "fatality_ticks": {
+          "5": 0,
+          "6": 0,
+          "7": 0
+        },
+        "sampling_failures": [],
+        "fire_smouldering_count": 1,
+        "fire_events": [
+          {
+            "tick": 8,
+            "rack_id": 7,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 10,
+            "rack_id": 6,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "scenario_occupied_fire"
+            }
+          },
+          {
+            "tick": 13,
+            "rack_id": 6,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "scenario_occupied_fire"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "heatonly",
+        "scenario": "cascade_spread",
+        "seed": 7,
+        "duration_ticks": 300,
+        "fatalities": 3,
+        "near_miss_dose": 0.0,
+        "safety_score": 0.0,
+        "asset_score": 22.88,
+        "combined_score": 4.58,
+        "total_hardware_loss": 7.712,
+        "controller_write_count": 60,
+        "fatality_ticks": {
+          "5": 0,
+          "6": 0,
+          "7": 0
+        },
+        "sampling_failures": [],
+        "fire_smouldering_count": 7,
+        "fire_events": [
+          {
+            "tick": 10,
+            "rack_id": 6,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 11,
+            "rack_id": 5,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 12,
+            "rack_id": 4,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 13,
+            "rack_id": 6,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 25,
+            "rack_id": 5,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 46,
+            "rack_id": 4,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 51,
+            "rack_id": 6,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 66,
+            "rack_id": 6,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 104,
+            "rack_id": 4,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 139,
+            "rack_id": 5,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 139,
+            "rack_id": 8,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 170,
+            "rack_id": 7,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 181,
+            "rack_id": 8,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 190,
+            "rack_id": 7,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 194,
+            "rack_id": 3,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 221,
+            "rack_id": 3,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 277,
+            "rack_id": 2,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 281,
+            "rack_id": 9,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 298,
+            "rack_id": 2,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "heat60",
+        "scenario": "early_fire",
+        "seed": 7,
+        "duration_ticks": 300,
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "safety_score": 100.0,
+        "asset_score": 91.6,
+        "combined_score": 98.32,
+        "total_hardware_loss": 0.84,
+        "controller_write_count": 37,
+        "fatality_ticks": {},
+        "sampling_failures": [],
+        "fire_smouldering_count": 0,
+        "fire_events": [
+          {
+            "tick": 8,
+            "rack_id": 7,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 11,
+            "rack_id": 6,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "scenario_early_fire"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "heat60",
+        "scenario": "late_fire",
+        "seed": 7,
+        "duration_ticks": 300,
+        "fatalities": 5,
+        "near_miss_dose": 0.0,
+        "safety_score": 0.0,
+        "asset_score": 41.11,
+        "combined_score": 8.22,
+        "total_hardware_loss": 5.889,
+        "controller_write_count": 49,
+        "fatality_ticks": {
+          "4": 0,
+          "5": 0,
+          "6": 0,
+          "7": 0,
+          "8": 0
+        },
+        "sampling_failures": [],
+        "fire_smouldering_count": 3,
+        "fire_events": [
+          {
+            "tick": 11,
+            "rack_id": 8,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 12,
+            "rack_id": 4,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 13,
+            "rack_id": 4,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 13,
+            "rack_id": 8,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 248,
+            "rack_id": 5,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 259,
+            "rack_id": 6,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "scenario_late_fire"
+            }
+          },
+          {
+            "tick": 298,
+            "rack_id": 4,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "heat60",
+        "scenario": "occupied_fire",
+        "seed": 7,
+        "duration_ticks": 300,
+        "fatalities": 3,
+        "near_miss_dose": 0.093,
+        "safety_score": 0.0,
+        "asset_score": 86.23,
+        "combined_score": 17.25,
+        "total_hardware_loss": 1.377,
+        "controller_write_count": 39,
+        "fatality_ticks": {
+          "5": 0,
+          "6": 0,
+          "7": 0
+        },
+        "sampling_failures": [],
+        "fire_smouldering_count": 1,
+        "fire_events": [
+          {
+            "tick": 8,
+            "rack_id": 7,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 10,
+            "rack_id": 6,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "scenario_occupied_fire"
+            }
+          },
+          {
+            "tick": 13,
+            "rack_id": 6,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "scenario_occupied_fire"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "heat60",
+        "scenario": "cascade_spread",
+        "seed": 7,
+        "duration_ticks": 300,
+        "fatalities": 3,
+        "near_miss_dose": 0.0,
+        "safety_score": 0.0,
+        "asset_score": 36.69,
+        "combined_score": 7.34,
+        "total_hardware_loss": 6.331,
+        "controller_write_count": 46,
+        "fatality_ticks": {
+          "5": 0,
+          "6": 0,
+          "7": 0
+        },
+        "sampling_failures": [],
+        "fire_smouldering_count": 6,
+        "fire_events": [
+          {
+            "tick": 10,
+            "rack_id": 6,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 11,
+            "rack_id": 5,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 12,
+            "rack_id": 4,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 13,
+            "rack_id": 6,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 25,
+            "rack_id": 5,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 34,
+            "rack_id": 4,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 61,
+            "rack_id": 5,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 102,
+            "rack_id": 6,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 118,
+            "rack_id": 6,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 175,
+            "rack_id": 4,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 199,
+            "rack_id": 7,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 215,
+            "rack_id": 7,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 218,
+            "rack_id": 3,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 251,
+            "rack_id": 3,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 252,
+            "rack_id": 8,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 267,
+            "rack_id": 8,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "heatonly",
+        "scenario": "early_fire",
+        "seed": 2026,
+        "duration_ticks": 300,
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "safety_score": 100.0,
+        "asset_score": 89.6,
+        "combined_score": 97.92,
+        "total_hardware_loss": 1.04,
+        "controller_write_count": 36,
+        "fatality_ticks": {},
+        "sampling_failures": [],
+        "fire_smouldering_count": 0,
+        "fire_events": [
+          {
+            "tick": 9,
+            "rack_id": 2,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "scenario_early_fire"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "heatonly",
+        "scenario": "late_fire",
+        "seed": 2026,
+        "duration_ticks": 300,
+        "fatalities": 4,
+        "near_miss_dose": 0.0,
+        "safety_score": 0.0,
+        "asset_score": 56.02,
+        "combined_score": 11.2,
+        "total_hardware_loss": 4.398,
+        "controller_write_count": 47,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0
+        },
+        "sampling_failures": [],
+        "fire_smouldering_count": 0,
+        "fire_events": [
+          {
+            "tick": 9,
+            "rack_id": 4,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "heatonly",
+        "scenario": "occupied_fire",
+        "seed": 2026,
+        "duration_ticks": 300,
+        "fatalities": 3,
+        "near_miss_dose": 0.038,
+        "safety_score": 0.0,
+        "asset_score": 84.88,
+        "combined_score": 16.98,
+        "total_hardware_loss": 1.512,
+        "controller_write_count": 43,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0
+        },
+        "sampling_failures": [],
+        "fire_smouldering_count": 0,
+        "fire_events": [
+          {
+            "tick": 10,
+            "rack_id": 2,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "scenario_occupied_fire"
+            }
+          },
+          {
+            "tick": 12,
+            "rack_id": 1,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "heatonly",
+        "scenario": "cascade_spread",
+        "seed": 2026,
+        "duration_ticks": 300,
+        "fatalities": 3,
+        "near_miss_dose": 0.0,
+        "safety_score": 0.0,
+        "asset_score": 61.37,
+        "combined_score": 12.27,
+        "total_hardware_loss": 3.863,
+        "controller_write_count": 39,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0
+        },
+        "sampling_failures": [],
+        "fire_smouldering_count": 4,
+        "fire_events": [
+          {
+            "tick": 9,
+            "rack_id": 1,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 10,
+            "rack_id": 2,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 14,
+            "rack_id": 2,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 56,
+            "rack_id": 1,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 64,
+            "rack_id": 2,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 76,
+            "rack_id": 1,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 182,
+            "rack_id": 2,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 222,
+            "rack_id": 3,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 238,
+            "rack_id": 3,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 270,
+            "rack_id": 4,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 290,
+            "rack_id": 4,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "heat60",
+        "scenario": "early_fire",
+        "seed": 2026,
+        "duration_ticks": 300,
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "safety_score": 100.0,
+        "asset_score": 91.6,
+        "combined_score": 98.32,
+        "total_hardware_loss": 0.84,
+        "controller_write_count": 33,
+        "fatality_ticks": {},
+        "sampling_failures": [],
+        "fire_smouldering_count": 0,
+        "fire_events": [
+          {
+            "tick": 9,
+            "rack_id": 2,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "scenario_early_fire"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "heat60",
+        "scenario": "late_fire",
+        "seed": 2026,
+        "duration_ticks": 300,
+        "fatalities": 4,
+        "near_miss_dose": 0.0,
+        "safety_score": 0.0,
+        "asset_score": 60.02,
+        "combined_score": 12.0,
+        "total_hardware_loss": 3.998,
+        "controller_write_count": 43,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0
+        },
+        "sampling_failures": [],
+        "fire_smouldering_count": 0,
+        "fire_events": [
+          {
+            "tick": 9,
+            "rack_id": 4,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "heat60",
+        "scenario": "occupied_fire",
+        "seed": 2026,
+        "duration_ticks": 300,
+        "fatalities": 3,
+        "near_miss_dose": 0.038,
+        "safety_score": 0.0,
+        "asset_score": 86.88,
+        "combined_score": 17.38,
+        "total_hardware_loss": 1.312,
+        "controller_write_count": 37,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0
+        },
+        "sampling_failures": [],
+        "fire_smouldering_count": 0,
+        "fire_events": [
+          {
+            "tick": 10,
+            "rack_id": 2,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "scenario_occupied_fire"
+            }
+          },
+          {
+            "tick": 12,
+            "rack_id": 1,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          }
+        ]
+      },
+      {
+        "experimental_variant": "heat60",
+        "scenario": "cascade_spread",
+        "seed": 2026,
+        "duration_ticks": 300,
+        "fatalities": 3,
+        "near_miss_dose": 0.0,
+        "safety_score": 0.0,
+        "asset_score": 62.3,
+        "combined_score": 12.46,
+        "total_hardware_loss": 3.77,
+        "controller_write_count": 34,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0
+        },
+        "sampling_failures": [],
+        "fire_smouldering_count": 4,
+        "fire_events": [
+          {
+            "tick": 9,
+            "rack_id": 1,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 10,
+            "rack_id": 2,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 14,
+            "rack_id": 2,
+            "event": "suppressed_by_water",
+            "detail": {
+              "phase": "suppressed",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 56,
+            "rack_id": 1,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 64,
+            "rack_id": 2,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 76,
+            "rack_id": 1,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 182,
+            "rack_id": 2,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "scenario_cascade"
+            }
+          },
+          {
+            "tick": 222,
+            "rack_id": 3,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 238,
+            "rack_id": 3,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 269,
+            "rack_id": 4,
+            "event": "fire_smouldering",
+            "detail": {
+              "phase": "smouldering",
+              "cause": "thermal_runaway"
+            }
+          },
+          {
+            "tick": 291,
+            "rack_id": 4,
+            "event": "fire_flaming",
+            "detail": {
+              "phase": "flaming",
+              "cause": "thermal_runaway"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "ventilation": {
+    "note": "Exploratory per-process patches only; no repository modifications or live Controller. All actions retained B/C/sole writer. Main screen 4 scenarios seed42 300ticks realistic5x physics 1Hz; no HTTP/LLM latency. Cooldown variants only cascade. Extra actuator activity changes shared fault RNG usage; outcomes cannot be attributed solely to oxygen. Candidates regress; not recommended for default activation.",
+    "conditions": {
+      "common": "fresh top+bottom temperature,smoke,oxygen,gas;gas readings0,pump commanded0 effective<=.01 healthy,hvac commanded0 effective<=.01 healthy,healthyfan;smoke start>=5 hold>=2;requestfan0whenever guardlost",
+      "cool": "temperaturemax<60, both thermaltrends <=0,oxygenmin>=20",
+      "water": "sprinkler commanded1 effective>=.5 healthy,breaker commanded1 effective>=.95 healthy,bothfreshloads<=.45",
+      "oxygen20": "oxygenmin>=20",
+      "water20": "water AND oxygenmin>=20",
+      "water_cd": "water AND >12sec after most recent stop attempt before reenable",
+      "water20_cd": "water20 AND >12sec after most recent stop attempt before reenable"
+    },
+    "rows": [
+      {
+        "mode_variant": "baseline",
+        "scenario": "early_fire",
+        "seed": 42,
+        "duration_ticks": 300,
+        "fatalities": 0,
+        "asset_score": 89.64,
+        "safety_score": 100.0,
+        "combined_score": 97.93,
+        "near_miss_dose": 0.0,
+        "measured_smoke_sum_by_tick": 28344.4,
+        "sampling_failures": [],
+        "fan_write_count": 0,
+        "post_water_reignitions": [],
+        "fire_event_count": 1
+      },
+      {
+        "mode_variant": "baseline",
+        "scenario": "late_fire",
+        "seed": 42,
+        "duration_ticks": 300,
+        "fatalities": 4,
+        "asset_score": 53.45,
+        "safety_score": 0.0,
+        "combined_score": 10.69,
+        "near_miss_dose": 0.0,
+        "measured_smoke_sum_by_tick": 103929.0,
+        "sampling_failures": [],
+        "fan_write_count": 0,
+        "post_water_reignitions": [],
+        "fire_event_count": 2
+      },
+      {
+        "mode_variant": "baseline",
+        "scenario": "occupied_fire",
+        "seed": 42,
+        "duration_ticks": 300,
+        "fatalities": 3,
+        "asset_score": 79.8,
+        "safety_score": 0.0,
+        "combined_score": 15.96,
+        "near_miss_dose": 0.041,
+        "measured_smoke_sum_by_tick": 45448.9,
+        "sampling_failures": [],
+        "fan_write_count": 0,
+        "post_water_reignitions": [],
+        "fire_event_count": 3
+      },
+      {
+        "mode_variant": "baseline",
+        "scenario": "cascade_spread",
+        "seed": 42,
+        "duration_ticks": 300,
+        "fatalities": 3,
+        "asset_score": 79.08,
+        "safety_score": 0.0,
+        "combined_score": 15.82,
+        "near_miss_dose": 0.0,
+        "measured_smoke_sum_by_tick": 73194.7,
+        "sampling_failures": [],
+        "fan_write_count": 0,
+        "post_water_reignitions": [
+          {
+            "rack_id": 2,
+            "tick": 64
+          }
+        ],
+        "fire_event_count": 6
+      },
+      {
+        "mode_variant": "cool",
+        "scenario": "early_fire",
+        "seed": 42,
+        "duration_ticks": 300,
+        "fatalities": 0,
+        "asset_score": 69.0,
+        "safety_score": 100.0,
+        "combined_score": 93.8,
+        "near_miss_dose": 0.0,
+        "measured_smoke_sum_by_tick": 73899.6,
+        "sampling_failures": [],
+        "fan_write_count": 34,
+        "post_water_reignitions": [
+          {
+            "rack_id": 2,
+            "tick": 26
+          }
+        ],
+        "fire_event_count": 7
+      },
+      {
+        "mode_variant": "cool",
+        "scenario": "late_fire",
+        "seed": 42,
+        "duration_ticks": 300,
+        "fatalities": 4,
+        "asset_score": 53.45,
+        "safety_score": 0.0,
+        "combined_score": 10.69,
+        "near_miss_dose": 0.0,
+        "measured_smoke_sum_by_tick": 103929.0,
+        "sampling_failures": [],
+        "fan_write_count": 0,
+        "post_water_reignitions": [],
+        "fire_event_count": 2
+      },
+      {
+        "mode_variant": "cool",
+        "scenario": "occupied_fire",
+        "seed": 42,
+        "duration_ticks": 300,
+        "fatalities": 3,
+        "asset_score": 86.24,
+        "safety_score": 0.0,
+        "combined_score": 17.25,
+        "near_miss_dose": 0.041,
+        "measured_smoke_sum_by_tick": 43179.9,
+        "sampling_failures": [],
+        "fan_write_count": 106,
+        "post_water_reignitions": [],
+        "fire_event_count": 3
+      },
+      {
+        "mode_variant": "cool",
+        "scenario": "cascade_spread",
+        "seed": 42,
+        "duration_ticks": 300,
+        "fatalities": 3,
+        "asset_score": 63.29,
+        "safety_score": 0.0,
+        "combined_score": 12.66,
+        "near_miss_dose": 0.0,
+        "measured_smoke_sum_by_tick": 89984.5,
+        "sampling_failures": [],
+        "fan_write_count": 40,
+        "post_water_reignitions": [
+          {
+            "rack_id": 2,
+            "tick": 63
+          },
+          {
+            "rack_id": 1,
+            "tick": 172
+          },
+          {
+            "rack_id": 3,
+            "tick": 185
+          }
+        ],
+        "fire_event_count": 12
+      },
+      {
+        "mode_variant": "water",
+        "scenario": "early_fire",
+        "seed": 42,
+        "duration_ticks": 300,
+        "fatalities": 0,
+        "asset_score": 89.64,
+        "safety_score": 100.0,
+        "combined_score": 97.93,
+        "near_miss_dose": 0.0,
+        "measured_smoke_sum_by_tick": 24479.4,
+        "sampling_failures": [],
+        "fan_write_count": 12,
+        "post_water_reignitions": [],
+        "fire_event_count": 1
+      },
+      {
+        "mode_variant": "water",
+        "scenario": "late_fire",
+        "seed": 42,
+        "duration_ticks": 300,
+        "fatalities": 4,
+        "asset_score": 53.94,
+        "safety_score": 0.0,
+        "combined_score": 10.79,
+        "near_miss_dose": 0.0,
+        "measured_smoke_sum_by_tick": 92253.4,
+        "sampling_failures": [],
+        "fan_write_count": 18,
+        "post_water_reignitions": [
+          {
+            "rack_id": 4,
+            "tick": 237
+          }
+        ],
+        "fire_event_count": 3
+      },
+      {
+        "mode_variant": "water",
+        "scenario": "occupied_fire",
+        "seed": 42,
+        "duration_ticks": 300,
+        "fatalities": 3,
+        "asset_score": 86.24,
+        "safety_score": 0.0,
+        "combined_score": 17.25,
+        "near_miss_dose": 0.041,
+        "measured_smoke_sum_by_tick": 35914.8,
+        "sampling_failures": [],
+        "fan_write_count": 12,
+        "post_water_reignitions": [],
+        "fire_event_count": 3
+      },
+      {
+        "mode_variant": "water",
+        "scenario": "cascade_spread",
+        "seed": 42,
+        "duration_ticks": 300,
+        "fatalities": 3,
+        "asset_score": 55.05,
+        "safety_score": 0.0,
+        "combined_score": 11.01,
+        "near_miss_dose": 0.0,
+        "measured_smoke_sum_by_tick": 103240.2,
+        "sampling_failures": [],
+        "fan_write_count": 18,
+        "post_water_reignitions": [
+          {
+            "rack_id": 1,
+            "tick": 47
+          },
+          {
+            "rack_id": 2,
+            "tick": 73
+          },
+          {
+            "rack_id": 3,
+            "tick": 190
+          }
+        ],
+        "fire_event_count": 12
+      },
+      {
+        "mode_variant": "oxygen20",
+        "scenario": "early_fire",
+        "seed": 42,
+        "duration_ticks": 300,
+        "fatalities": 0,
+        "asset_score": 89.68,
+        "safety_score": 100.0,
+        "combined_score": 97.94,
+        "near_miss_dose": 0.0,
+        "measured_smoke_sum_by_tick": 21058.6,
+        "sampling_failures": [],
+        "fan_write_count": 62,
+        "post_water_reignitions": [],
+        "fire_event_count": 1
+      },
+      {
+        "mode_variant": "oxygen20",
+        "scenario": "late_fire",
+        "seed": 42,
+        "duration_ticks": 300,
+        "fatalities": 4,
+        "asset_score": 52.94,
+        "safety_score": 0.0,
+        "combined_score": 10.59,
+        "near_miss_dose": 0.0,
+        "measured_smoke_sum_by_tick": 106304.1,
+        "sampling_failures": [],
+        "fan_write_count": 4,
+        "post_water_reignitions": [],
+        "fire_event_count": 2
+      },
+      {
+        "mode_variant": "oxygen20",
+        "scenario": "occupied_fire",
+        "seed": 42,
+        "duration_ticks": 300,
+        "fatalities": 3,
+        "asset_score": 86.28,
+        "safety_score": 0.0,
+        "combined_score": 17.26,
+        "near_miss_dose": 0.041,
+        "measured_smoke_sum_by_tick": 34461.5,
+        "sampling_failures": [],
+        "fan_write_count": 64,
+        "post_water_reignitions": [],
+        "fire_event_count": 3
+      },
+      {
+        "mode_variant": "oxygen20",
+        "scenario": "cascade_spread",
+        "seed": 42,
+        "duration_ticks": 300,
+        "fatalities": 3,
+        "asset_score": 67.96,
+        "safety_score": 0.0,
+        "combined_score": 13.59,
+        "near_miss_dose": 0.0,
+        "measured_smoke_sum_by_tick": 97355.8,
+        "sampling_failures": [],
+        "fan_write_count": 68,
+        "post_water_reignitions": [
+          {
+            "rack_id": 1,
+            "tick": 48
+          },
+          {
+            "rack_id": 2,
+            "tick": 66
+          },
+          {
+            "rack_id": 3,
+            "tick": 179
+          }
+        ],
+        "fire_event_count": 11
+      },
+      {
+        "mode_variant": "water20",
+        "scenario": "early_fire",
+        "seed": 42,
+        "duration_ticks": 300,
+        "fatalities": 0,
+        "asset_score": 89.64,
+        "safety_score": 100.0,
+        "combined_score": 97.93,
+        "near_miss_dose": 0.0,
+        "measured_smoke_sum_by_tick": 27858.2,
+        "sampling_failures": [],
+        "fan_write_count": 4,
+        "post_water_reignitions": [],
+        "fire_event_count": 1
+      },
+      {
+        "mode_variant": "water20",
+        "scenario": "late_fire",
+        "seed": 42,
+        "duration_ticks": 300,
+        "fatalities": 4,
+        "asset_score": 53.45,
+        "safety_score": 0.0,
+        "combined_score": 10.69,
+        "near_miss_dose": 0.0,
+        "measured_smoke_sum_by_tick": 103929.0,
+        "sampling_failures": [],
+        "fan_write_count": 0,
+        "post_water_reignitions": [],
+        "fire_event_count": 2
+      },
+      {
+        "mode_variant": "water20",
+        "scenario": "occupied_fire",
+        "seed": 42,
+        "duration_ticks": 300,
+        "fatalities": 3,
+        "asset_score": 86.24,
+        "safety_score": 0.0,
+        "combined_score": 17.25,
+        "near_miss_dose": 0.041,
+        "measured_smoke_sum_by_tick": 44797.0,
+        "sampling_failures": [],
+        "fan_write_count": 4,
+        "post_water_reignitions": [],
+        "fire_event_count": 3
+      },
+      {
+        "mode_variant": "water20",
+        "scenario": "cascade_spread",
+        "seed": 42,
+        "duration_ticks": 300,
+        "fatalities": 3,
+        "asset_score": 57.49,
+        "safety_score": 0.0,
+        "combined_score": 11.5,
+        "near_miss_dose": 0.0,
+        "measured_smoke_sum_by_tick": 113141.1,
+        "sampling_failures": [],
+        "fan_write_count": 12,
+        "post_water_reignitions": [
+          {
+            "rack_id": 2,
+            "tick": 47
+          },
+          {
+            "rack_id": 1,
+            "tick": 65
+          },
+          {
+            "rack_id": 3,
+            "tick": 151
+          }
+        ],
+        "fire_event_count": 12
+      },
+      {
+        "mode_variant": "water_cd",
+        "scenario": "cascade_spread",
+        "seed": 42,
+        "duration_ticks": 300,
+        "fatalities": 3,
+        "asset_score": 53.86,
+        "safety_score": 0.0,
+        "combined_score": 10.77,
+        "near_miss_dose": 0.0,
+        "measured_smoke_sum_by_tick": 106813.7,
+        "sampling_failures": [],
+        "fan_write_count": 18,
+        "post_water_reignitions": [
+          {
+            "rack_id": 1,
+            "tick": 64
+          },
+          {
+            "rack_id": 2,
+            "tick": 79
+          },
+          {
+            "rack_id": 3,
+            "tick": 138
+          }
+        ],
+        "fire_event_count": 14
+      },
+      {
+        "mode_variant": "water20_cd",
+        "scenario": "cascade_spread",
+        "seed": 42,
+        "duration_ticks": 300,
+        "fatalities": 3,
+        "asset_score": 57.56,
+        "safety_score": 0.0,
+        "combined_score": 11.51,
+        "near_miss_dose": 0.0,
+        "measured_smoke_sum_by_tick": 113054.3,
+        "sampling_failures": [],
+        "fan_write_count": 12,
+        "post_water_reignitions": [
+          {
+            "rack_id": 2,
+            "tick": 47
+          },
+          {
+            "rack_id": 1,
+            "tick": 65
+          },
+          {
+            "rack_id": 3,
+            "tick": 151
+          }
+        ],
+        "fire_event_count": 12
+      }
+    ]
+  }
+}

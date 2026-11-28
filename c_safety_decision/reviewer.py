@@ -229,7 +229,10 @@ class UnifiedReviewer:
             decision = self.policy.evaluate(cmd.name, cmd.value, evidence, now, assessment=risk)
             b_hazard = risk["hazard_active"] or risk["hazard_projected"] or risk.get("early_fire_evidence") is True
             if decision.allowed:
-                if (cmd.device in ("sprinkler", "power_breaker") and cmd.value == 1 and not b_hazard):
+                retaining = (cmd.device == "sprinkler" and cmd.value == 1
+                             and decision.code == "RETAIN_REQUESTED_WATER")
+                if (cmd.device in ("sprinkler", "power_breaker") and cmd.value == 1
+                        and not b_hazard and not retaining):
                     return result("block", "B_HAZARD_NOT_CONFIRMED", "B has not indicated a hazard justifying suppression or power isolation.", entry=entry)
                 return result("allow", decision.code, decision.reason, entry=entry, deadline=decision.valid_until)
             # A's interface has no defer: return block/replace with WAIT reason.

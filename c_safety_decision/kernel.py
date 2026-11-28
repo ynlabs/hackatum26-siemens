@@ -294,10 +294,17 @@ class Policy:
                 return result("defer", "EGRESS_LIGHT_NOT_CONFIRMED", "Wait for an unlocked exit, effective alarm and evacuation lighting before isolation.", ("egress_effective",), True)
             return result("allow", "ISOLATE_HAZARDOUS_RACK", "Local fire with unlocked exit and effective evacuation signals.")
         if d == "sprinkler":
-            if evidence.feedback(d, now, self.max_age) is None:
+            sprinkler = evidence.feedback(d, now, self.max_age)
+            if sprinkler is None:
                 return result("block", "TARGET_FEEDBACK_UNAVAILABLE", "Require fresh healthy sprinkler feedback.")
             power = evidence.pair("power", now, self.max_age)
             isolated = evidence.effective("power_breaker", 1, now, self.max_age, minimum_on=WATER_BREAKER_MIN)
+            if sprinkler["commanded"] == 1:
+                cooled = (not hazard and not (isinstance(assessment, dict) and assessment.get("hazard_projected") is True)
+                          and max(temp) < 45 and max(smoke) < 2)
+                if isolated and power is not None and max(power) <= WATER_HOLD_MAX_LOAD and not cooled:
+                    return result("allow", "RETAIN_REQUESTED_WATER", "Retain an existing request within the hold band; do not issue another start.")
+                return result("defer", "WATER_HOLD_NOT_CONFIRMED", "Existing water request needs withdrawal review, not another start.")
             if not hazard:
                 return result("block", "NO_HAZARD_FOR_WATER", "No measured hazard justifies water damage.")
             if not isolated or power is None or max(power) > WATER_START_MAX_LOAD:

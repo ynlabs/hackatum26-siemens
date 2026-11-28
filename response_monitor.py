@@ -171,7 +171,7 @@ class SuppressionMonitor:
                 "breaker": breaker, "sprinkler": sprinkler, "power": power,
                 "isolation_start_confirmed": start_isolated,
                 "isolation_hold_confirmed": hold_isolated,
-                "start_policy_allowed": bool(policy and policy.allowed),
+                "start_policy_allowed": bool(policy and policy.allowed and start_isolated and measured),
                 "start_policy_rule": policy.rule if policy else "OBSERVATION_UNAVAILABLE",
                 "candidate_only": True,
             }

@@ -141,6 +141,116 @@ class IsolationResponseTests(unittest.TestCase):
                         <= {e["event"] for e in trace})
         self.assertTrue(all(e["source"] == "automatic" for e in trace))
 
+    def test_rejected_agent_chatter_cannot_block_a_valid_automatic_restart(self):
+        self.fire(effective=.948, water=1)
+        self.runtime.respond_once()
+        self.assertEqual(len(self.writes("sprinkler", 0)), 1)
+        # These attempts never execute a new physical direction.
+        for value in (1, 0, 1):
+            self.runtime.command("rack5-sprinkler", value)
+        self.assertEqual(self.writes("sprinkler", 1), [])
+        self.device("power_breaker")["effective"] = .97
+        self.fresh_frame(seconds=2)
+        self.runtime.respond_once()
+        self.assertEqual(len(self.writes("sprinkler", 1)), 1)
+        reviews = [e["assessment"] for e in self.events if e["event"] == "b_review"
+                   and e["source"] == "automatic"
+                   and e["command"] == {"name": "rack5-sprinkler", "value": 1}]
+        self.assertFalse(reviews[-1]["block"])
+        self.assertEqual(reviews[-1]["supporting_values"]["oscillation_basis"], "delivery_attempts")
+
+    def test_actual_water_reversals_still_defer_restart_until_window_expires(self):
+        self.fire(effective=.97)
+        self.runtime.respond_once()
+        self.assertEqual(len(self.writes("sprinkler", 1)), 1)
+        self.device("power_breaker")["effective"] = .948
+        self.fresh_frame(seconds=2)
+        self.runtime.respond_once()
+        self.assertEqual(len(self.writes("sprinkler", 0)), 1)
+        self.device("power_breaker")["effective"] = .97
+        self.fresh_frame(seconds=2)
+        self.runtime.respond_once()
+        self.assertEqual(len(self.writes("sprinkler", 1)), 1)
+        self.assertIn("ACTUATOR_OSCILLATION", self.rack()["last_attempt"]["result"]["b_tags"])
+        self.fresh_frame(seconds=11)
+        self.runtime.respond_once()
+        self.assertEqual(len(self.writes("sprinkler", 1)), 2)
+
+    def test_repeat_water_request_in_hold_band_is_acknowledged_without_a_post(self):
+        self.fire(effective=.97, water=1)
+        self.device("sprinkler")["effective"] = 0
+        self.power(.4)
+        self.fresh_frame()
+        reply = self.runtime.command("rack5-sprinkler", 1)
+        self.assertEqual(reply["status"], "already_commanded")
+        self.assertEqual(reply["feedback"], "pending")
+        self.assertEqual(self.writes("sprinkler"), [])
+        self.assertFalse(self.rack()["start_policy_allowed"])
+        self.assertTrue(self.rack()["isolation_hold_confirmed"])
+        # The exact same load must never authorize starting an off sprinkler.
+        self.device("sprinkler").update(commanded=0, effective=0)
+        self.fresh_frame()
+        self.assertEqual(self.runtime.command("rack5-sprinkler", 1)["status"], "blocked")
+        self.assertEqual(self.writes("sprinkler"), [])
+
+    def test_repeat_water_request_cannot_override_loss_of_isolation(self):
+        self.fire(effective=.948, water=1)
+        reply = self.runtime.command("rack5-sprinkler", 1)
+        self.assertEqual(reply["status"], "blocked")
+        self.assertEqual(self.writes("sprinkler"), [])
+        self.runtime.respond_once()
+        self.assertEqual(len(self.writes("sprinkler", 0)), 1)
+
+    def test_http_client_cannot_claim_automatic_proposal_origin(self):
+        self.fire(effective=.97)
+        response = self.client.post("/actuator/rack5-sprinkler/command",
+                                    json={"value": 1, "source": "automatic"}, headers=self.auth)
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(self.writes("sprinkler"), [])
+
+    def test_cooling_water_acknowledgement_is_not_permission_for_a_new_start(self):
+        self.fire(effective=.97, water=1)
+        for side in ("top", "bottom"):
+            self.plant.sensors["readings"][f"rack5-{side}-temperature"] = 50
+            self.plant.sensors["readings"][f"rack5-{side}-smoke"] = 0
+        self.fresh_frame()
+        self.assertFalse(self.runtime.risks[5]["hazard_active"])
+        self.assertFalse(self.rack()["start_policy_allowed"])
+        self.assertEqual(self.runtime.command("rack5-sprinkler", 1)["status"], "already_commanded")
+        self.assertEqual(self.writes("sprinkler"), [])
+        self.device("sprinkler").update(commanded=0, effective=0)
+        self.fresh_frame()
+        self.assertEqual(self.runtime.command("rack5-sprinkler", 1)["status"], "blocked")
+
+    def test_history_lock_work_happens_after_post_and_records_start_time(self):
+        self.fire(effective=.97)
+        original = self.runtime.b.note_delivery_attempt
+        at = self.now
+        def delayed_record(*args, **kwargs):
+            self.assertEqual(len(self.writes("sprinkler", 1)), 1)
+            self.assertEqual(kwargs["attempted_at"], at)
+            self.now += 3
+            return original(*args, **kwargs)
+        with patch.object(self.runtime.b, "note_delivery_attempt", side_effect=delayed_record):
+            reply = self.runtime.command("rack5-sprinkler", 1, source="automatic")
+        self.assertEqual(reply["status"], "applied")
+        # The response delay cannot make an expired observation fresh again.
+        before = len(self.plant.writes)
+        self.runtime.respond_once()
+        self.assertEqual(len(self.plant.writes), before)
+
+    def test_history_failure_preserves_delivery_result_and_stops_further_writes(self):
+        self.fire(effective=.97)
+        with patch.object(self.runtime.b, "note_delivery_attempt", side_effect=TimeoutError):
+            reply = self.runtime.command("rack5-sprinkler", 1, source="automatic")
+        self.assertEqual(reply["status"], "applied")
+        self.assertEqual(reply["audit_warning"], "DELIVERY_HISTORY_UNAVAILABLE")
+        self.assertEqual(len(self.writes("sprinkler", 1)), 1)
+        self.assertTrue(self.runtime.reset_required)
+        self.assertFalse(self.runtime.ready)
+        self.runtime.respond_once()
+        self.assertEqual(len(self.writes("sprinkler", 1)), 1)
+
     def test_diagnostics_are_not_fabricated_command_requests_and_are_deduplicated(self):
         self.fire(water=1)
         self.runtime.respond_once()

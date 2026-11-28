@@ -89,6 +89,7 @@ class AgentTrustAuditor:
         self._lock = Lock()
         self._proposal_lock = Lock()
         self._proposals = {}
+        self._deliveries = {}
         self._samples = {}
         self._channels = {}
         self._last_received = {}
@@ -97,6 +98,7 @@ class AgentTrustAuditor:
         """Forget proposal and sample history when a new simulator run starts."""
         with self._lock, self._proposal_lock:
             self._proposals.clear()
+            self._deliveries.clear()
             self._samples.clear()
             self._channels.clear()
             self._last_received.clear()
@@ -164,9 +166,12 @@ class AgentTrustAuditor:
             return self._channels.get(rack_id, {}).copy()
 
     def _reversals(self, name, value, now):
-        history = self._proposals.get(name)
+        return self._record_reversal(self._proposals, name, value, now)
+
+    def _record_reversal(self, histories, name, value, now):
+        history = histories.get(name)
         if history is None or history.last_at > now:
-            self._proposals[name] = ProposalHistory(now, value)
+            histories[name] = ProposalHistory(now, value)
             return 0
         while history.reversals and now - history.reversals[0] > self._window:
             history.reversals.popleft()
@@ -175,10 +180,52 @@ class AgentTrustAuditor:
         history.last_at, history.last_value = now, value
         return len(history.reversals)
 
+    def _delivery_preview(self, name, value, now):
+        """Count actual attempted reversals plus this candidate, without recording it."""
+        history = self._deliveries.get(name)
+        if history is None:
+            return 0, 0
+        if history.last_at > now:
+            raise ValueError("Delivery history requires a nondecreasing monotonic clock.")
+        recent = sum(now - stamp <= self._window for stamp in history.reversals)
+        transition = int(value != history.last_value and now - history.last_at <= self._window)
+        return recent, recent + transition
+
+    def note_delivery_attempt(self, name, value, *, timeout=0.001, attempted_at=None):
+        """Record a sole-writer POST attempt before releasing the writer lock.
+
+        Calls denied before delivery and already-commanded no-ops must not call
+        this method. Unknown delivery still counts: the Controller may have
+        acted. The writer supplies the timestamp immediately before POST and
+        records after I/O, so acquiring this lock cannot delay approved writes.
+        This history includes attempts from every proposal origin.
+        """
+        target = DEVICE_NAME.fullmatch(name) if isinstance(name, str) else None
+        if (target is None or target["device"] not in ACTUATORS
+                or type(value) not in (int, float) or value not in (0, 1)):
+            raise ValueError("Delivery attempts require a known actuator and binary numeric value.")
+        if not self._proposal_lock.acquire(timeout=timeout):
+            raise TimeoutError("Delivery history is busy.")
+        try:
+            now = self._clock()
+            if not valid_number(now, 0):
+                raise ValueError("Delivery attempts require a finite monotonic timestamp.")
+            stamp = now if attempted_at is None else attempted_at
+            if not valid_number(stamp, 0, now):
+                raise ValueError("Attempt timestamp must not be in the future.")
+            self._delivery_preview(name, int(value), stamp)
+            reversals = self._record_reversal(self._deliveries, name, int(value), stamp)
+            return {"actuator": name, "value": int(value), "attempted_at": stamp,
+                    "delivery_reversals": reversals, "oscillation_window_seconds": self._window}
+        finally:
+            self._proposal_lock.release()
+
     def evaluate(self, name, value, sensor_snapshot=None, *, sensor_received_at=None,
                  source_tick=None, world_tick=None, observation=None, published_channels=None,
-                 proposal_timeout=0.001):
+                 proposal_timeout=0.001, proposal_origin="agent"):
         """Assess one proposal. Supply source/world ticks only when independently known."""
+        if proposal_origin not in ("agent", "automatic"):
+            raise ValueError("Proposal origin must be agent or automatic.")
         target = DEVICE_NAME.fullmatch(name) if isinstance(name, str) else None
         rack_id = int(target["rack"]) if target else None
         device = target["device"] if target else None
@@ -220,7 +267,14 @@ class AgentTrustAuditor:
         if not self._proposal_lock.acquire(timeout=proposal_timeout):
             raise TimeoutError("Proposal history is busy.")
         try:
-            reversals = self._reversals(name, int(value), now) if valid_command else 0
+            proposal_reversals = self._reversals(name, int(value), now) if valid_command else 0
+            delivery_reversals, projected_delivery_reversals = (
+                self._delivery_preview(name, int(value), now) if valid_command else (0, 0))
+            # Rejected external proposals remain visible to the Agent auditor,
+            # but cannot invent physical chatter that vetoes a later automatic
+            # response. Automatic retries never mutate the delivery history.
+            reversals = (projected_delivery_reversals if proposal_origin == "automatic"
+                         else proposal_reversals)
         finally:
             self._proposal_lock.release()
 
@@ -303,6 +357,11 @@ class AgentTrustAuditor:
                 "blind_sensor_ratio": blind_ratio,
                 "max_blind_sensor_fraction": self._max_blind_fraction,
                 "channels": channels,
+                "proposal_origin": proposal_origin,
+                "oscillation_basis": "delivery_attempts" if proposal_origin == "automatic" else "proposals",
+                "proposal_reversals": proposal_reversals,
+                "delivery_reversals": delivery_reversals,
+                "projected_delivery_reversals": projected_delivery_reversals,
                 "oscillation_reversals": reversals,
                 "oscillation_window_seconds": self._window,
                 "oscillation_veto": oscillation_veto,

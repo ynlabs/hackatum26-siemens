@@ -321,7 +321,7 @@ class ProxyRuntime:
         started = monotonic()
         # The reference Agent provides no proposal-source tick. Keep it unknown;
         # assigning the latest observed tick would invent proposal freshness.
-        card = self.b.review_command(cmd.name, cmd.value)
+        card = self.b.review_command(cmd.name, cmd.value, proposal_origin=COMMAND_SOURCE.get())
         if not isinstance(card, dict) or type(card.get("block")) is not bool:
             raise ValueError("Invalid B command decision.")
         deadline = min(started + self.c.policy.decision_ttl,
@@ -408,25 +408,48 @@ class ProxyRuntime:
         final = self._review_c(cmd)
         if final["decision"] != "allow" or monotonic() >= deadline or not self._available():
             return {"status": "blocked", "name": cmd.name, "reason": "PRE_SEND_REVIEW_FAILED"}
+        attempted_at = monotonic()
+        if attempted_at >= deadline:
+            return {"status": "blocked", "name": cmd.name, "reason": "DECISION_EXPIRED"}
         self.pending[cmd.name] = cmd.value
         sent_epoch = self.epoch
+        history_error = False
         try:
             # Sole device-write location. No automatic retries or redirects.
-            response = self._request("POST", f"actuator/{cmd.name}/command", json={"value": cmd.value})
+            try:
+                response = self._request("POST", f"actuator/{cmd.name}/command", json={"value": cmd.value})
+            finally:
+                # Record after I/O while still holding the sole-writer lock.
+                # No newly blocking history operation sits between final C
+                # approval and POST. Timeouts still count as attempted writes.
+                try:
+                    self.b.note_delivery_attempt(cmd.name, cmd.value, run_id=sent_epoch,
+                                                 attempted_at=attempted_at)
+                except Exception:
+                    history_error = True
+                    self.ready = False
+                    self.reset_required = True
+                    self.error = "DELIVERY_HISTORY_UNAVAILABLE"
+                    LOG.error("Delivery history unavailable; pause writes until a new run or Proxy restart.")
             body = response.json()
             if not isinstance(body, dict):
                 raise ValueError("Invalid command response.")
             if response.status_code == 200 and body.get("status") == "blocked":
                 del self.pending[cmd.name]
-                return {"status": "blocked", "name": cmd.name, "reason": "CONTROLLER_BLOCKED"}
+                return {"status": "blocked", "name": cmd.name, "reason": "CONTROLLER_BLOCKED",
+                        **({"audit_warning": "DELIVERY_HISTORY_UNAVAILABLE"} if history_error else {})}
             if (response.status_code != 200 or body.get("status") != "applied"
                     or body.get("name") != cmd.name or body.get("value") != cmd.value):
                 raise ValueError("Controller acceptance not confirmed.")
         except Exception:
             # A timeout does not prove the write failed. Keep a per-device latch
             # until later feedback confirms it, or an explicit new run begins.
-            return {"status": "delivery_unknown", "name": cmd.name, "reason": "NO_AUTOMATIC_RETRY"}
+            return {"status": "delivery_unknown", "name": cmd.name, "reason": "NO_AUTOMATIC_RETRY",
+                    **({"audit_warning": "DELIVERY_HISTORY_UNAVAILABLE"} if history_error else {})}
         result = {"status": "applied", "name": cmd.name, "value": cmd.value, "feedback": "unconfirmed"}
+        if history_error:
+            result["audit_warning"] = "DELIVERY_HISTORY_UNAVAILABLE"
+            return result
         # Collect again before any later action; do not infer effective from 200.
         if self.sample_once():
             result["feedback"] = (self._feedback(self.actuators["details"].get(cmd.name, {}), cmd.value)
@@ -573,10 +596,17 @@ class ProxyRuntime:
                            feedback=self._feedback(row, value))
                     continue
                 record(name, value, "candidate", "AWAITING_B_C_REVIEW", stage="scheduler")
-                # Open exits first, then local mitigation, then signals (hot
-                # racks first). A denied proposal waits for a later fresh pass.
-                priority = (0 if device == "door_lock" else
-                            1 if device in ("hvac", "power_breaker", "sprinkler") else 2)
+                # Withdraw unsafe suppression first. Then establish egress at
+                # threatened racks before spending HTTP round trips signaling
+                # unaffected racks. Every candidate still needs real feedback
+                # and B/C approval; priority never confers permission.
+                if device == "sprinkler" and value == 0:
+                    priority = 0
+                elif device in ("door_lock", "evac_light", "alarm"):
+                    priority = {"door_lock": 1, "evac_light": 2, "alarm": 3}[device]
+                    priority += 0 if fire(view) else 6
+                else:
+                    priority = {"hvac": 4, "power_breaker": 5, "sprinkler": 6}[device]
                 intents.append((priority, not fire(view), rack, name, value))
         return [(name, value) for _, _, _, name, value in sorted(intents)]
 

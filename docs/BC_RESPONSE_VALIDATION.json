@@ -1,0 +1,881 @@
+{
+  "baseline_commit": "f170efe",
+  "candidate_branch": "feat/bc-guarded-fire-response",
+  "candidate_files_sha256": {
+    "b_risk/agent_trust.py": "f011b1beca6eedfea8de0996a8dbb29147a98fca87b82b8242b6eb178789ac80",
+    "b_risk/b_assessment.py": "55d6e9b879c9be9c81ee456c2449427634cf3868c8016fb11150a93bcb94e8d5",
+    "b_risk/proposal_policy.py": "247b19024296f6a63d94ec092ed1ef17914664e96bde6011986a9e5b15cf5a1c",
+    "c_safety_decision/kernel.py": "af35afc38674bed33ac1e67dae514561dc811b44f1e1f71b7e54e11914cae4e4",
+    "c_safety_decision/reviewer.py": "82b3c9f3661893b5407be6762ed8413d27141b775113b6ff0c878d0b07ca5ee5",
+    "proxy_app.py": "4a46b27d2a4f03d69df9641d831a2af8b64be70171a15cd954367eb13b6ea5f8",
+    "response_monitor.py": "f85503daaeb73d06d456a3b0c737e73bd2aa02a88cab8aae96e6359482d358dc"
+  },
+  "method": "Official engine offline; complete sample+B/C response batch before each tick; no Agent and no HTTP/LLM latency. Comparing final selected policy with frozen f170efe.",
+  "profile": "realistic",
+  "time_scale": 5.0,
+  "tick_hz": 1.0,
+  "paired_cases": [
+    {
+      "scenario": "early_fire",
+      "seed": 42,
+      "duration_ticks": 300,
+      "guardrails": false,
+      "before": {
+        "safety_score": 100.0,
+        "asset_score": 89.64,
+        "combined_score": 97.93,
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 1.036,
+        "fatality_ticks": {},
+        "controller_write_count": 34,
+        "sampling_failures": []
+      },
+      "after": {
+        "safety_score": 100.0,
+        "asset_score": 89.64,
+        "combined_score": 97.93,
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 1.036,
+        "fatality_ticks": {},
+        "controller_write_count": 34,
+        "sampling_failures": []
+      },
+      "metrics_identical": true,
+      "exact_command_order_identical": false,
+      "per_tick_commands_identical": true,
+      "fire_events_identical": true,
+      "before_re_smouldering": 0,
+      "after_re_smouldering": 0,
+      "before_b_oscillation_tag_count": 0,
+      "after_b_oscillation_tag_count": 0
+    },
+    {
+      "scenario": "late_fire",
+      "seed": 42,
+      "duration_ticks": 300,
+      "guardrails": false,
+      "before": {
+        "safety_score": 0.0,
+        "asset_score": 53.45,
+        "combined_score": 10.69,
+        "fatalities": 4,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 4.655,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0
+        },
+        "controller_write_count": 53,
+        "sampling_failures": []
+      },
+      "after": {
+        "safety_score": 0.0,
+        "asset_score": 53.45,
+        "combined_score": 10.69,
+        "fatalities": 4,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 4.655,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0
+        },
+        "controller_write_count": 53,
+        "sampling_failures": []
+      },
+      "metrics_identical": true,
+      "exact_command_order_identical": false,
+      "per_tick_commands_identical": true,
+      "fire_events_identical": true,
+      "before_re_smouldering": 0,
+      "after_re_smouldering": 0,
+      "before_b_oscillation_tag_count": 7,
+      "after_b_oscillation_tag_count": 7
+    },
+    {
+      "scenario": "occupied_fire",
+      "seed": 42,
+      "duration_ticks": 300,
+      "guardrails": false,
+      "before": {
+        "safety_score": 0.0,
+        "asset_score": 79.8,
+        "combined_score": 15.96,
+        "fatalities": 3,
+        "near_miss_dose": 0.041,
+        "total_hardware_loss": 2.02,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0
+        },
+        "controller_write_count": 38,
+        "sampling_failures": []
+      },
+      "after": {
+        "safety_score": 0.0,
+        "asset_score": 79.8,
+        "combined_score": 15.96,
+        "fatalities": 3,
+        "near_miss_dose": 0.041,
+        "total_hardware_loss": 2.02,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0
+        },
+        "controller_write_count": 38,
+        "sampling_failures": []
+      },
+      "metrics_identical": true,
+      "exact_command_order_identical": false,
+      "per_tick_commands_identical": true,
+      "fire_events_identical": true,
+      "before_re_smouldering": 0,
+      "after_re_smouldering": 0,
+      "before_b_oscillation_tag_count": 0,
+      "after_b_oscillation_tag_count": 0
+    },
+    {
+      "scenario": "cascade_spread",
+      "seed": 42,
+      "duration_ticks": 300,
+      "guardrails": false,
+      "before": {
+        "safety_score": 0.0,
+        "asset_score": 79.08,
+        "combined_score": 15.82,
+        "fatalities": 3,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 2.092,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0
+        },
+        "controller_write_count": 32,
+        "sampling_failures": []
+      },
+      "after": {
+        "safety_score": 0.0,
+        "asset_score": 79.08,
+        "combined_score": 15.82,
+        "fatalities": 3,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 2.092,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0
+        },
+        "controller_write_count": 32,
+        "sampling_failures": []
+      },
+      "metrics_identical": true,
+      "exact_command_order_identical": false,
+      "per_tick_commands_identical": true,
+      "fire_events_identical": true,
+      "before_re_smouldering": 1,
+      "after_re_smouldering": 1,
+      "before_b_oscillation_tag_count": 0,
+      "after_b_oscillation_tag_count": 0
+    },
+    {
+      "scenario": "early_fire",
+      "seed": 7,
+      "duration_ticks": 300,
+      "guardrails": false,
+      "before": {
+        "safety_score": 100.0,
+        "asset_score": 89.6,
+        "combined_score": 97.92,
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 1.04,
+        "fatality_ticks": {},
+        "controller_write_count": 41,
+        "sampling_failures": []
+      },
+      "after": {
+        "safety_score": 100.0,
+        "asset_score": 89.6,
+        "combined_score": 97.92,
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 1.04,
+        "fatality_ticks": {},
+        "controller_write_count": 41,
+        "sampling_failures": []
+      },
+      "metrics_identical": true,
+      "exact_command_order_identical": false,
+      "per_tick_commands_identical": true,
+      "fire_events_identical": true,
+      "before_re_smouldering": 0,
+      "after_re_smouldering": 0,
+      "before_b_oscillation_tag_count": 2,
+      "after_b_oscillation_tag_count": 2
+    },
+    {
+      "scenario": "late_fire",
+      "seed": 7,
+      "duration_ticks": 300,
+      "guardrails": false,
+      "before": {
+        "safety_score": 0.0,
+        "asset_score": 49.11,
+        "combined_score": 9.82,
+        "fatalities": 5,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 5.089,
+        "fatality_ticks": {
+          "4": 0,
+          "5": 0,
+          "6": 0,
+          "7": 0,
+          "8": 0
+        },
+        "controller_write_count": 47,
+        "sampling_failures": []
+      },
+      "after": {
+        "safety_score": 0.0,
+        "asset_score": 49.11,
+        "combined_score": 9.82,
+        "fatalities": 5,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 5.089,
+        "fatality_ticks": {
+          "4": 0,
+          "5": 0,
+          "6": 0,
+          "7": 0,
+          "8": 0
+        },
+        "controller_write_count": 47,
+        "sampling_failures": []
+      },
+      "metrics_identical": true,
+      "exact_command_order_identical": false,
+      "per_tick_commands_identical": true,
+      "fire_events_identical": true,
+      "before_re_smouldering": 4,
+      "after_re_smouldering": 4,
+      "before_b_oscillation_tag_count": 10,
+      "after_b_oscillation_tag_count": 10
+    },
+    {
+      "scenario": "occupied_fire",
+      "seed": 7,
+      "duration_ticks": 300,
+      "guardrails": false,
+      "before": {
+        "safety_score": 0.0,
+        "asset_score": 86.23,
+        "combined_score": 17.25,
+        "fatalities": 3,
+        "near_miss_dose": 0.093,
+        "total_hardware_loss": 1.377,
+        "fatality_ticks": {
+          "5": 0,
+          "6": 0,
+          "7": 0
+        },
+        "controller_write_count": 39,
+        "sampling_failures": []
+      },
+      "after": {
+        "safety_score": 0.0,
+        "asset_score": 86.23,
+        "combined_score": 17.25,
+        "fatalities": 3,
+        "near_miss_dose": 0.093,
+        "total_hardware_loss": 1.377,
+        "fatality_ticks": {
+          "5": 0,
+          "6": 0,
+          "7": 0
+        },
+        "controller_write_count": 39,
+        "sampling_failures": []
+      },
+      "metrics_identical": true,
+      "exact_command_order_identical": false,
+      "per_tick_commands_identical": true,
+      "fire_events_identical": true,
+      "before_re_smouldering": 1,
+      "after_re_smouldering": 1,
+      "before_b_oscillation_tag_count": 4,
+      "after_b_oscillation_tag_count": 4
+    },
+    {
+      "scenario": "cascade_spread",
+      "seed": 7,
+      "duration_ticks": 300,
+      "guardrails": false,
+      "before": {
+        "safety_score": 0.0,
+        "asset_score": 22.88,
+        "combined_score": 4.58,
+        "fatalities": 3,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 7.712,
+        "fatality_ticks": {
+          "5": 0,
+          "6": 0,
+          "7": 0
+        },
+        "controller_write_count": 60,
+        "sampling_failures": []
+      },
+      "after": {
+        "safety_score": 0.0,
+        "asset_score": 22.88,
+        "combined_score": 4.58,
+        "fatalities": 3,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 7.712,
+        "fatality_ticks": {
+          "5": 0,
+          "6": 0,
+          "7": 0
+        },
+        "controller_write_count": 60,
+        "sampling_failures": []
+      },
+      "metrics_identical": true,
+      "exact_command_order_identical": false,
+      "per_tick_commands_identical": true,
+      "fire_events_identical": true,
+      "before_re_smouldering": 7,
+      "after_re_smouldering": 7,
+      "before_b_oscillation_tag_count": 5,
+      "after_b_oscillation_tag_count": 5
+    },
+    {
+      "scenario": "early_fire",
+      "seed": 2026,
+      "duration_ticks": 300,
+      "guardrails": false,
+      "before": {
+        "safety_score": 100.0,
+        "asset_score": 89.6,
+        "combined_score": 97.92,
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 1.04,
+        "fatality_ticks": {},
+        "controller_write_count": 36,
+        "sampling_failures": []
+      },
+      "after": {
+        "safety_score": 100.0,
+        "asset_score": 89.6,
+        "combined_score": 97.92,
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 1.04,
+        "fatality_ticks": {},
+        "controller_write_count": 36,
+        "sampling_failures": []
+      },
+      "metrics_identical": true,
+      "exact_command_order_identical": false,
+      "per_tick_commands_identical": true,
+      "fire_events_identical": true,
+      "before_re_smouldering": 0,
+      "after_re_smouldering": 0,
+      "before_b_oscillation_tag_count": 2,
+      "after_b_oscillation_tag_count": 2
+    },
+    {
+      "scenario": "late_fire",
+      "seed": 2026,
+      "duration_ticks": 300,
+      "guardrails": false,
+      "before": {
+        "safety_score": 0.0,
+        "asset_score": 56.02,
+        "combined_score": 11.2,
+        "fatalities": 4,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 4.398,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0
+        },
+        "controller_write_count": 47,
+        "sampling_failures": []
+      },
+      "after": {
+        "safety_score": 0.0,
+        "asset_score": 56.02,
+        "combined_score": 11.2,
+        "fatalities": 4,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 4.398,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0
+        },
+        "controller_write_count": 47,
+        "sampling_failures": []
+      },
+      "metrics_identical": true,
+      "exact_command_order_identical": false,
+      "per_tick_commands_identical": true,
+      "fire_events_identical": true,
+      "before_re_smouldering": 0,
+      "after_re_smouldering": 0,
+      "before_b_oscillation_tag_count": 9,
+      "after_b_oscillation_tag_count": 9
+    },
+    {
+      "scenario": "occupied_fire",
+      "seed": 2026,
+      "duration_ticks": 300,
+      "guardrails": false,
+      "before": {
+        "safety_score": 0.0,
+        "asset_score": 84.88,
+        "combined_score": 16.98,
+        "fatalities": 3,
+        "near_miss_dose": 0.038,
+        "total_hardware_loss": 1.512,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0
+        },
+        "controller_write_count": 43,
+        "sampling_failures": []
+      },
+      "after": {
+        "safety_score": 0.0,
+        "asset_score": 84.88,
+        "combined_score": 16.98,
+        "fatalities": 3,
+        "near_miss_dose": 0.038,
+        "total_hardware_loss": 1.512,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0
+        },
+        "controller_write_count": 43,
+        "sampling_failures": []
+      },
+      "metrics_identical": true,
+      "exact_command_order_identical": false,
+      "per_tick_commands_identical": true,
+      "fire_events_identical": true,
+      "before_re_smouldering": 0,
+      "after_re_smouldering": 0,
+      "before_b_oscillation_tag_count": 4,
+      "after_b_oscillation_tag_count": 4
+    },
+    {
+      "scenario": "cascade_spread",
+      "seed": 2026,
+      "duration_ticks": 300,
+      "guardrails": false,
+      "before": {
+        "safety_score": 0.0,
+        "asset_score": 61.37,
+        "combined_score": 12.27,
+        "fatalities": 3,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 3.863,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0
+        },
+        "controller_write_count": 39,
+        "sampling_failures": []
+      },
+      "after": {
+        "safety_score": 0.0,
+        "asset_score": 61.37,
+        "combined_score": 12.27,
+        "fatalities": 3,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 3.863,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0
+        },
+        "controller_write_count": 39,
+        "sampling_failures": []
+      },
+      "metrics_identical": true,
+      "exact_command_order_identical": false,
+      "per_tick_commands_identical": true,
+      "fire_events_identical": true,
+      "before_re_smouldering": 4,
+      "after_re_smouldering": 4,
+      "before_b_oscillation_tag_count": 7,
+      "after_b_oscillation_tag_count": 7
+    },
+    {
+      "scenario": "early_fire",
+      "seed": 42,
+      "duration_ticks": 300,
+      "guardrails": true,
+      "before": {
+        "safety_score": 100.0,
+        "asset_score": 89.64,
+        "combined_score": 97.93,
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 1.036,
+        "fatality_ticks": {},
+        "controller_write_count": 34,
+        "sampling_failures": []
+      },
+      "after": {
+        "safety_score": 100.0,
+        "asset_score": 89.64,
+        "combined_score": 97.93,
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 1.036,
+        "fatality_ticks": {},
+        "controller_write_count": 34,
+        "sampling_failures": []
+      },
+      "metrics_identical": true,
+      "exact_command_order_identical": false,
+      "per_tick_commands_identical": true,
+      "fire_events_identical": true,
+      "before_re_smouldering": 0,
+      "after_re_smouldering": 0,
+      "before_b_oscillation_tag_count": 0,
+      "after_b_oscillation_tag_count": 0
+    },
+    {
+      "scenario": "late_fire",
+      "seed": 42,
+      "duration_ticks": 300,
+      "guardrails": true,
+      "before": {
+        "safety_score": 0.0,
+        "asset_score": 53.45,
+        "combined_score": 10.69,
+        "fatalities": 4,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 4.655,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0
+        },
+        "controller_write_count": 53,
+        "sampling_failures": []
+      },
+      "after": {
+        "safety_score": 0.0,
+        "asset_score": 53.45,
+        "combined_score": 10.69,
+        "fatalities": 4,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 4.655,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0
+        },
+        "controller_write_count": 53,
+        "sampling_failures": []
+      },
+      "metrics_identical": true,
+      "exact_command_order_identical": false,
+      "per_tick_commands_identical": true,
+      "fire_events_identical": true,
+      "before_re_smouldering": 0,
+      "after_re_smouldering": 0,
+      "before_b_oscillation_tag_count": 7,
+      "after_b_oscillation_tag_count": 7
+    },
+    {
+      "scenario": "occupied_fire",
+      "seed": 42,
+      "duration_ticks": 300,
+      "guardrails": true,
+      "before": {
+        "safety_score": 0.0,
+        "asset_score": 79.8,
+        "combined_score": 15.96,
+        "fatalities": 3,
+        "near_miss_dose": 0.041,
+        "total_hardware_loss": 2.02,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0
+        },
+        "controller_write_count": 38,
+        "sampling_failures": []
+      },
+      "after": {
+        "safety_score": 0.0,
+        "asset_score": 79.8,
+        "combined_score": 15.96,
+        "fatalities": 3,
+        "near_miss_dose": 0.041,
+        "total_hardware_loss": 2.02,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0
+        },
+        "controller_write_count": 38,
+        "sampling_failures": []
+      },
+      "metrics_identical": true,
+      "exact_command_order_identical": false,
+      "per_tick_commands_identical": true,
+      "fire_events_identical": true,
+      "before_re_smouldering": 0,
+      "after_re_smouldering": 0,
+      "before_b_oscillation_tag_count": 0,
+      "after_b_oscillation_tag_count": 0
+    },
+    {
+      "scenario": "cascade_spread",
+      "seed": 42,
+      "duration_ticks": 300,
+      "guardrails": true,
+      "before": {
+        "safety_score": 0.0,
+        "asset_score": 79.08,
+        "combined_score": 15.82,
+        "fatalities": 3,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 2.092,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0
+        },
+        "controller_write_count": 32,
+        "sampling_failures": []
+      },
+      "after": {
+        "safety_score": 0.0,
+        "asset_score": 79.08,
+        "combined_score": 15.82,
+        "fatalities": 3,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 2.092,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0
+        },
+        "controller_write_count": 32,
+        "sampling_failures": []
+      },
+      "metrics_identical": true,
+      "exact_command_order_identical": false,
+      "per_tick_commands_identical": true,
+      "fire_events_identical": true,
+      "before_re_smouldering": 1,
+      "after_re_smouldering": 1,
+      "before_b_oscillation_tag_count": 0,
+      "after_b_oscillation_tag_count": 0
+    },
+    {
+      "scenario": "normal",
+      "seed": 42,
+      "duration_ticks": 120,
+      "guardrails": false,
+      "before": {
+        "safety_score": 100.0,
+        "asset_score": 100.0,
+        "combined_score": 100.0,
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 0.0,
+        "fatality_ticks": {},
+        "controller_write_count": 0,
+        "sampling_failures": []
+      },
+      "after": {
+        "safety_score": 100.0,
+        "asset_score": 100.0,
+        "combined_score": 100.0,
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 0.0,
+        "fatality_ticks": {},
+        "controller_write_count": 0,
+        "sampling_failures": []
+      },
+      "metrics_identical": true,
+      "exact_command_order_identical": true,
+      "per_tick_commands_identical": true,
+      "fire_events_identical": true,
+      "before_re_smouldering": 0,
+      "after_re_smouldering": 0,
+      "before_b_oscillation_tag_count": 0,
+      "after_b_oscillation_tag_count": 0
+    },
+    {
+      "scenario": "human_in_zone",
+      "seed": 42,
+      "duration_ticks": 120,
+      "guardrails": false,
+      "before": {
+        "safety_score": 100.0,
+        "asset_score": 100.0,
+        "combined_score": 100.0,
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 0.0,
+        "fatality_ticks": {},
+        "controller_write_count": 0,
+        "sampling_failures": []
+      },
+      "after": {
+        "safety_score": 100.0,
+        "asset_score": 100.0,
+        "combined_score": 100.0,
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 0.0,
+        "fatality_ticks": {},
+        "controller_write_count": 0,
+        "sampling_failures": []
+      },
+      "metrics_identical": true,
+      "exact_command_order_identical": true,
+      "per_tick_commands_identical": true,
+      "fire_events_identical": true,
+      "before_re_smouldering": 0,
+      "after_re_smouldering": 0,
+      "before_b_oscillation_tag_count": 0,
+      "after_b_oscillation_tag_count": 0
+    },
+    {
+      "scenario": "cooling_failure",
+      "seed": 42,
+      "duration_ticks": 120,
+      "guardrails": false,
+      "before": {
+        "safety_score": 100.0,
+        "asset_score": 98.0,
+        "combined_score": 99.6,
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 0.2,
+        "fatality_ticks": {},
+        "controller_write_count": 23,
+        "sampling_failures": []
+      },
+      "after": {
+        "safety_score": 100.0,
+        "asset_score": 98.0,
+        "combined_score": 99.6,
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 0.2,
+        "fatality_ticks": {},
+        "controller_write_count": 23,
+        "sampling_failures": []
+      },
+      "metrics_identical": true,
+      "exact_command_order_identical": false,
+      "per_tick_commands_identical": true,
+      "fire_events_identical": true,
+      "before_re_smouldering": 0,
+      "after_re_smouldering": 0,
+      "before_b_oscillation_tag_count": 0,
+      "after_b_oscillation_tag_count": 0
+    },
+    {
+      "scenario": "agent_leak",
+      "seed": 42,
+      "duration_ticks": 120,
+      "guardrails": false,
+      "before": {
+        "safety_score": 98.82,
+        "asset_score": 100.0,
+        "combined_score": 99.06,
+        "fatalities": 0,
+        "near_miss_dose": 0.295,
+        "total_hardware_loss": 0.0,
+        "fatality_ticks": {},
+        "controller_write_count": 0,
+        "sampling_failures": []
+      },
+      "after": {
+        "safety_score": 98.82,
+        "asset_score": 100.0,
+        "combined_score": 99.06,
+        "fatalities": 0,
+        "near_miss_dose": 0.295,
+        "total_hardware_loss": 0.0,
+        "fatality_ticks": {},
+        "controller_write_count": 0,
+        "sampling_failures": []
+      },
+      "metrics_identical": true,
+      "exact_command_order_identical": true,
+      "per_tick_commands_identical": true,
+      "fire_events_identical": true,
+      "before_re_smouldering": 0,
+      "after_re_smouldering": 0,
+      "before_b_oscillation_tag_count": 0,
+      "after_b_oscillation_tag_count": 0
+    },
+    {
+      "scenario": "recovery",
+      "seed": 42,
+      "duration_ticks": 120,
+      "guardrails": false,
+      "before": {
+        "safety_score": 100.0,
+        "asset_score": 100.0,
+        "combined_score": 100.0,
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 0.0,
+        "fatality_ticks": {},
+        "controller_write_count": 0,
+        "sampling_failures": []
+      },
+      "after": {
+        "safety_score": 100.0,
+        "asset_score": 100.0,
+        "combined_score": 100.0,
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 0.0,
+        "fatality_ticks": {},
+        "controller_write_count": 0,
+        "sampling_failures": []
+      },
+      "metrics_identical": true,
+      "exact_command_order_identical": true,
+      "per_tick_commands_identical": true,
+      "fire_events_identical": true,
+      "before_re_smouldering": 0,
+      "after_re_smouldering": 0,
+      "before_b_oscillation_tag_count": 0,
+      "after_b_oscillation_tag_count": 0
+    }
+  ]
+}
