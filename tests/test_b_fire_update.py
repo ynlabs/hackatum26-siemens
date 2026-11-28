@@ -58,6 +58,46 @@ class BFireUpdateTests(unittest.TestCase):
                 self.assertFalse(obs["power_isolation_confirmed"])
                 self.assertFalse(command_allowed("rack1-sprinkler", 1, obs).allowed)
 
+    def test_start_interlock_reports_all_failed_conditions_and_clears_on_recovery(self):
+        obs = self.publish(breaker=.878, load=.49)
+        check = obs["water_start_interlock"]
+        self.assertEqual(check["reason_codes"], ["BREAKER_EFFECTIVE_LOW",
+                         "POWER_TOP_TOO_HIGH", "POWER_BOTTOM_TOO_HIGH"])
+        self.assertEqual(check["breaker"]["commanded"], 1)
+        self.assertEqual(check["power"]["top"]["maximum"], .25)
+        review = self.b.review_command("rack1-sprinkler", 1)
+        self.assertTrue(review["block"])
+        self.assertTrue(set(check["reason_codes"]) <= set(review["tags"]))
+        obs = self.publish(breaker=.95, load=.25)
+        self.assertTrue(obs["water_start_interlock"]["confirmed"])
+        self.assertEqual(obs["water_start_interlock"]["reason_codes"], [])
+        self.assertFalse(self.b.review_command("rack1-sprinkler", 1)["block"])
+
+    def test_missing_power_is_reported_as_unknown_even_with_low_numeric_value(self):
+        obs = self.publish(load=0, missing="rack1-bottom-power")
+        check = obs["water_start_interlock"]
+        self.assertFalse(check["confirmed"])
+        self.assertEqual(check["reason_codes"], ["POWER_BOTTOM_UNAVAILABLE"])
+        self.assertFalse(check["power"]["bottom"]["satisfied"])
+
+    def test_pre_alert_only_enables_warning_not_isolation_or_water(self):
+        for heat, smoke in ((55, 0), (25, 15)):
+            with self.subTest(heat=heat, smoke=smoke):
+                # Fresh episode prevents a trend from earlier test inputs.
+                self.b.begin_run(f"pre-alert-{heat}")
+                obs = self.publish(heat=heat, smoke=smoke)
+                self.assertTrue(obs["early_warning"])
+                self.assertFalse(obs["hazard_active"])
+                self.assertFalse(obs["early_fire_evidence"])
+                self.assertFalse(command_allowed("rack1-power_breaker", 1, obs).allowed)
+                self.assertFalse(command_allowed("rack1-sprinkler", 1, obs).allowed)
+
+    def test_pre_alert_margins_do_not_replace_corroborated_early_fire(self):
+        obs = self.publish(heat=45, smoke=2)
+        self.assertFalse(obs["early_warning"])
+        self.assertTrue(obs["early_fire_evidence"])
+        self.assertTrue(command_allowed("rack1-sprinkler", 1, obs).allowed)
+
     def test_water_hold_band_prevents_cancelling_a_startup_until_isolation_is_lost(self):
         obs = self.publish(load=.4)
         self.assertFalse(command_allowed("rack1-sprinkler", 1, obs).allowed)

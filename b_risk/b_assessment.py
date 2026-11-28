@@ -7,7 +7,7 @@ from threading import Lock
 from time import monotonic
 
 from .agent_trust import AgentTrustAuditor, TRUST_UNTRUSTED
-from .interlock import RiskInterlock, SIGNALS, WARNING_EFFECTIVE_MIN, water_isolation_observed
+from .interlock import RiskInterlock, SIGNALS, WARNING_EFFECTIVE_MIN, water_isolation_evidence
 from .occupancy_risk import OccupancyRiskEstimator, RACK_IDS
 from .risk_estimator import valid_number, wall_age_seconds
 from .proposal_policy import DEVICE_NAME
@@ -311,7 +311,8 @@ class BAssessment:
         if any(signal["faulted"] is False and signal["commanded"] == 1 and signal["effective"] < WARNING_EFFECTIVE_MIN
                for device, signal in signals.items() if device in ("alarm", "evac_light")):
             reasons.append("EGRESS_WARNING_PENDING")
-        isolated = water_isolation_observed(observation["rack_id"], signals, sensor_evidence["channels"])
+        isolation = water_isolation_evidence(observation["rack_id"], signals, sensor_evidence["channels"])
+        isolated = isolation["confirmed"]
         air_recovered = atmosphere_recovered(observation["rack_id"], sensor_evidence, activity)
         if not observation["observation_fresh"]:
             review = "unverifiable"
@@ -328,6 +329,7 @@ class BAssessment:
                 "p_occ": occupancy["p_occ"], "occupancy_latch": occupancy["occupancy_latch"],
                 "occupancy_latched": occupancy["occupancy_latch"], "clearance_verified": False,
                 "sensor_evidence": sensor_evidence, "gas_release_feedback": activity,
-                "power_isolation_confirmed": isolated, "atmosphere_recovered": air_recovered, "proposal_review": review,
+                "power_isolation_confirmed": isolated, "water_start_interlock": isolation,
+                "atmosphere_recovered": air_recovered, "proposal_review": review,
                 "egress_status": "unconfirmed" if observation["egress_unconfirmed"] else "feedback_confirmed",
                 "reason_codes": list(dict.fromkeys(reasons))}

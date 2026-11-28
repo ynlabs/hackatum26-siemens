@@ -268,6 +268,7 @@ class AgentTrustAuditor:
         if valid_command and value == 1:
             if device == "sprinkler" and not isolation_confirmed:
                 tags.append("EFFECTIVE_POWER_ISOLATION_UNVERIFIED")
+                tags.extend(evidence.get("water_start_interlock", {}).get("reason_codes", []))
             if device == "hvac" and (active or projected):
                 tags.append("HVAC_RECIRCULATION_DURING_HAZARD")
             if device in ("gas_pump", "door_lock") and occupancy_latched:

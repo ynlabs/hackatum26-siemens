@@ -86,6 +86,34 @@ class AutomaticResponseTests(unittest.TestCase):
         self.runtime.respond_once()
         self.assertEqual(water["commanded"], 0)
 
+    def test_pre_alert_from_either_side_only_requests_global_egress(self):
+        for side in ("top", "bottom"):
+            for kind, value in (("temperature", 55), ("smoke", 15)):
+                with self.subTest(side=side, kind=kind):
+                    self.plant = FakeController()
+                    self.runtime = self.make_runtime()
+                    for rack in range(1, 11):
+                        self.plant.actuators["details"][f"rack{rack}-door_lock"].update(commanded=1, effective=1)
+                    self.plant.sensors["readings"][f"rack5-{side}-{kind}"] = value
+                    self.plant.actuators["details"]["rack5-hvac"].update(commanded=1, effective=1)
+                    self.assertTrue(self.runtime.sample_once())
+                    self.runtime.respond_once()
+                    self.assertEqual(len(self.plant.writes), 30)
+                    self.assertTrue(all(row[1].split("/")[2].split("-", 1)[1]
+                                        in ("door_lock", "alarm", "evac_light") for row in self.plant.writes))
+                    state = next(row for row in self.runtime.response_snapshot()["racks"] if row["rack_id"] == 5)
+                    self.assertEqual(state["state"], "monitoring")
+                    self.assertIn("EARLY_WARNING_ONLY", state["reason_codes"])
+                    self.assertFalse(state["start_policy_allowed"])
+
+    def test_stale_hot_channel_does_not_initiate_pre_alert(self):
+        self.plant.sensors["readings"]["rack5-top-temperature"] = 55
+        self.plant.sensors["quality"]["rack5-top-temperature"]["status"] = "stale"
+        self.assertTrue(self.runtime.sample_once())
+        self.runtime.respond_once()
+        self.assertFalse(self.runtime.risks[5]["early_warning"])
+        self.assertEqual(self.plant.writes, [])
+
     def test_normal_scene_and_disabled_mode_do_not_write(self):
         self.runtime.sample_once()
         self.assertEqual(self.runtime.respond_once(), [])

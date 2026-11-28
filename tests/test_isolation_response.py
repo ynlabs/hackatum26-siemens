@@ -102,6 +102,20 @@ class IsolationResponseTests(unittest.TestCase):
         self.assertTrue(any(p["command"] == {"name": "rack5-power_breaker", "value": 1}
                             and p["status"] == "already_requested" for p in proposals))
 
+    def test_withheld_water_proposal_preserves_specific_b_evidence_in_audit(self):
+        self.fire(effective=.878)
+        self.power(.49)
+        self.fresh_frame()
+        self.runtime.respond_once()
+        proposal = next(p for p in self.rack()["proposals"]
+                        if p["command"] == {"name": "rack5-sprinkler", "value": 1})
+        self.assertEqual(proposal["status"], "withheld")
+        self.assertEqual(proposal["water_start_interlock"]["reason_codes"],
+                         ["BREAKER_EFFECTIVE_LOW", "POWER_TOP_TOO_HIGH", "POWER_BOTTOM_TOO_HIGH"])
+        event = next(e for e in self.diagnostics() if e["rack_id"] == 5)
+        self.assertIn(proposal, event["state"]["proposals"])
+        self.assertEqual(self.writes("sprinkler", 1), [])
+
     def test_recovery_requires_both_low_load_and_real_b_c_approval(self):
         self.fire(effective=.948, water=1)
         self.runtime.respond_once()

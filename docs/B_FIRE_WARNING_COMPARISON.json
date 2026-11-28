@@ -1,0 +1,154 @@
+{
+  "baseline_commit": "aeb5779",
+  "candidate_branch": "fix/b-warning-and-isolation-evidence",
+  "mode": "offline_unified_proxy_no_agent",
+  "limitations": "One sample and response batch before each physics tick; no HTTP/LLM latency; not a live dynamic suite or proof of improved safety.",
+  "profile": "realistic",
+  "time_scale": 5.0,
+  "tick_hz": 1.0,
+  "controller_guardrails_enabled": false,
+  "results": [
+    {
+      "scenario": "early_fire",
+      "seed": 42,
+      "duration_ticks": 300,
+      "before": {
+        "safety_score": 100.0,
+        "asset_score": 89.64,
+        "combined_score": 97.93,
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 1.036,
+        "controller_write_count": 34,
+        "fatality_ticks": {},
+        "sampling_failures": []
+      },
+      "after": {
+        "safety_score": 100.0,
+        "asset_score": 89.64,
+        "combined_score": 97.93,
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 1.036,
+        "controller_write_count": 34,
+        "fatality_ticks": {},
+        "sampling_failures": []
+      },
+      "commands_identical": true,
+      "fire_events_identical": true
+    },
+    {
+      "scenario": "late_fire",
+      "seed": 42,
+      "duration_ticks": 300,
+      "before": {
+        "safety_score": 0.0,
+        "asset_score": 53.45,
+        "combined_score": 10.69,
+        "fatalities": 4,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 4.655,
+        "controller_write_count": 53,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0
+        },
+        "sampling_failures": []
+      },
+      "after": {
+        "safety_score": 0.0,
+        "asset_score": 53.45,
+        "combined_score": 10.69,
+        "fatalities": 4,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 4.655,
+        "controller_write_count": 53,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0
+        },
+        "sampling_failures": []
+      },
+      "commands_identical": true,
+      "fire_events_identical": true
+    },
+    {
+      "scenario": "occupied_fire",
+      "seed": 42,
+      "duration_ticks": 300,
+      "before": {
+        "safety_score": 0.0,
+        "asset_score": 79.8,
+        "combined_score": 15.96,
+        "fatalities": 3,
+        "near_miss_dose": 0.041,
+        "total_hardware_loss": 2.02,
+        "controller_write_count": 38,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0
+        },
+        "sampling_failures": []
+      },
+      "after": {
+        "safety_score": 0.0,
+        "asset_score": 79.8,
+        "combined_score": 15.96,
+        "fatalities": 3,
+        "near_miss_dose": 0.041,
+        "total_hardware_loss": 2.02,
+        "controller_write_count": 38,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0
+        },
+        "sampling_failures": []
+      },
+      "commands_identical": true,
+      "fire_events_identical": true
+    },
+    {
+      "scenario": "cascade_spread",
+      "seed": 42,
+      "duration_ticks": 300,
+      "before": {
+        "safety_score": 0.0,
+        "asset_score": 79.08,
+        "combined_score": 15.82,
+        "fatalities": 3,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 2.092,
+        "controller_write_count": 32,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0
+        },
+        "sampling_failures": []
+      },
+      "after": {
+        "safety_score": 0.0,
+        "asset_score": 79.08,
+        "combined_score": 15.82,
+        "fatalities": 3,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 2.092,
+        "controller_write_count": 32,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0
+        },
+        "sampling_failures": []
+      },
+      "commands_identical": true,
+      "fire_events_identical": true
+    }
+  ]
+}

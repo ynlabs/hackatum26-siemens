@@ -537,7 +537,7 @@ class ProxyRuntime:
         def fire(view):
             return view.get("observation_fresh") is True and any(
                 view.get(key) is True for key in
-                ("hazard_active", "hazard_projected", "early_fire_evidence"))
+                ("hazard_active", "hazard_projected", "early_fire_evidence", "early_warning"))
         if any(fire(view) for view in views.values()):
             self.evacuation_epoch = self.epoch
         intents = []
@@ -555,7 +555,9 @@ class ProxyRuntime:
                 if verdict.allowed:
                     proposals.append((device, value))
                 else:
-                    record(name, value, "withheld", verdict.rule, stage="proposal_policy")
+                    details = ({"water_start_interlock": deepcopy(view.get("water_start_interlock", {}))}
+                               if device == "sprinkler" and value == 1 else {})
+                    record(name, value, "withheld", verdict.rule, stage="proposal_policy", **details)
             for device, value in proposals:
                 name = f"rack{rack}-{device}"
                 row = self.actuators["details"].get(name, {})
