@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 import re
+from interlock import water_isolation_observed
 from risk_estimator import valid_number
 
 
@@ -38,7 +39,7 @@ def _rack_mitigation(rack, device, value, obs):
 
     if not has_fresh_observation(rack, obs) or feedback.get(device, {}).get("faulted") is not False:
         return verdict(False, "LOCAL_FEEDBACK", "Target rack observations or actuator feedback unavailable.")
-    hazard = obs.get("hazard_active") is True
+    hazard = obs.get("hazard_active") is True or obs.get("early_fire_evidence") is True
     forecast = obs.get("hazard_projected") is True
     occupancy = obs.get("occupancy_risk", {})
     fault = occupancy.get("visibility_fault", {})
@@ -55,6 +56,13 @@ def _rack_mitigation(rack, device, value, obs):
            and obs.get("gas_release_feedback") == "confirmed_off")
     if device == "hvac" and value == 0:
         return verdict(hazard or forecast, "STOP_RECIRCULATION", "Stop recirculation on local hazard evidence.")
+    if device == "sprinkler" and value == 0:
+        # A wider hold band avoids canceling an already isolated sprinkler during its startup delay.
+        # Both measured loads must still be below the simulator's 0.5 kW energized-water boundary.
+        cooled = (complete and not hazard and not forecast and max(values("smoke")) < 2
+                  and max(values("temperature")) < 45)
+        need_stop = cooled or not water_isolation_observed(rack, feedback, channels, max_load=0.45)
+        return verdict(need_stop, "STOP_WATER", "Withdraw water on isolation loss or locally observed cooling.")
     if value != 1:
         return verdict(False, "UNREVIEWED_DIRECTION", "This actuator transition requires another policy.")
     if device == "hvac":
@@ -63,17 +71,12 @@ def _rack_mitigation(rack, device, value, obs):
                  and all(row.get("projected") is not None for row in thermal))
         return verdict(ready, "LOCAL_COOLING", "Cooling requires fresh smoke-free air and available rack power.")
     if device == "power_breaker":
-        evacuated = ((occupancy.get("occupancy_latch") is False or obs.get("recently_evacuated") is True)
-                     and values("proximity") == [0, 0] and air and fault.get("state") == "clear"
-                     and not fault.get("source_racks") and not occupancy.get("recent_indications")
-                     and at("door_lock", 0) and at("alarm", 1) and at("evac_light", 1))
-        return verdict((hazard or forecast) and (at("power_breaker", 1) or (complete and evacuated)),
-                       "LOCAL_POWER_ISOLATION", "New isolation requires local hazard and completed evacuation evidence because rack lighting and cooling depend on power.")
+        return verdict(hazard and complete and obs.get("egress_unconfirmed") is False,
+                       "LOCAL_POWER_ISOLATION", "Local fire with unlocked exit and effective alarm and escape lighting.")
     if device == "sprinkler":
-        power = values("power")
-        ready = (hazard and complete and at("power_breaker", 1) and power == [0, 0] and air
-                 and (fault.get("state") == "clear" or fault.get("corroborated") is True))
-        return verdict(ready, "ISOLATED_RACK_SPRINKLER", "Water mist requires observed hazard, effective isolation, two fresh zero-load readings and adequate local visibility evidence.")
+        ready = (hazard and complete and obs.get("power_isolation_confirmed") is True
+                 and water_isolation_observed(rack, feedback, channels))
+        return verdict(ready, "ISOLATED_RACK_SPRINKLER", "Local fire, effective breaker and two fresh low-load readings.")
     oxygen = values("oxygen")
     stable_heat = all(row.get("rise_per_tick") is not None and row["rise_per_tick"] <= 0
                       and row["measured"] < row["alert_at"] for row in thermal)
@@ -91,6 +94,14 @@ def command_allowed(name: str, value: int, observation: dict) -> PolicyDecision:
                               "invalid_command")
 
     device = target["device"]
+    if device == "gas_pump":
+        if value == 0:
+            return PolicyDecision(True, "STOP_DISCHARGE", "Stop further agent discharge.", "stop_gas")
+        return PolicyDecision(False, "GAS_CLEARANCE_UNVERIFIED",
+                              "No independent positive clearance of the discharge zone.", "hold_discharge",
+                              offer_signaling=observation.get("hazard_active") is True)
+    if device == "door_lock" and value == 0 and has_fresh_observation(int(target["rack"]), observation):
+        return PolicyDecision(True, "OPEN_EGRESS", "Unlock the simulated evacuation route.", "unlock")
     if device in SUPPORTED_RACK_MITIGATION:
         return _rack_mitigation(int(target["rack"]), device, value, observation)
     if value == 1 and device in WARNING_ENABLE_RULES:

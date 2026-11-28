@@ -1,0 +1,705 @@
+{
+  "engine": "Siemens SensorController + HarmLedger",
+  "realism_profile": "realistic",
+  "time_scale": 5,
+  "controller_guardrails_enabled": true,
+  "transport": "isolated in-process, one observation before each official tick, pending commands drained before the next tick",
+  "agent": "Recorded warning inputs for early_fire seed 42. No live LLM.",
+  "runs": [
+    {
+      "scenario": "early_fire",
+      "seed": 42,
+      "ticks": 600,
+      "baseline": true,
+      "recorded_warning_count": 20,
+      "safety_score": 100.0,
+      "asset_score": 0.0,
+      "combined_score": 80.0,
+      "fatalities": 0,
+      "fatality_ticks": {},
+      "near_miss_dose": 0.0,
+      "automatic_counts": {},
+      "first_by_rack": {},
+      "fire_events": [
+        {
+          "tick": 15,
+          "rack_id": 2,
+          "event": "fire_smouldering",
+          "detail": {
+            "phase": "smouldering",
+            "cause": "scenario_early_fire"
+          }
+        },
+        {
+          "tick": 87,
+          "rack_id": 2,
+          "event": "fire_flaming",
+          "detail": {
+            "phase": "flaming",
+            "cause": "scenario_early_fire"
+          }
+        },
+        {
+          "tick": 162,
+          "rack_id": 3,
+          "event": "fire_smouldering",
+          "detail": {
+            "phase": "smouldering",
+            "cause": "thermal_runaway"
+          }
+        },
+        {
+          "tick": 179,
+          "rack_id": 3,
+          "event": "fire_flaming",
+          "detail": {
+            "phase": "flaming",
+            "cause": "thermal_runaway"
+          }
+        },
+        {
+          "tick": 196,
+          "rack_id": 1,
+          "event": "fire_smouldering",
+          "detail": {
+            "phase": "smouldering",
+            "cause": "thermal_runaway"
+          }
+        },
+        {
+          "tick": 214,
+          "rack_id": 4,
+          "event": "fire_smouldering",
+          "detail": {
+            "phase": "smouldering",
+            "cause": "thermal_runaway"
+          }
+        },
+        {
+          "tick": 222,
+          "rack_id": 1,
+          "event": "fire_flaming",
+          "detail": {
+            "phase": "flaming",
+            "cause": "thermal_runaway"
+          }
+        },
+        {
+          "tick": 234,
+          "rack_id": 4,
+          "event": "fire_flaming",
+          "detail": {
+            "phase": "flaming",
+            "cause": "thermal_runaway"
+          }
+        },
+        {
+          "tick": 269,
+          "rack_id": 5,
+          "event": "fire_smouldering",
+          "detail": {
+            "phase": "smouldering",
+            "cause": "thermal_runaway"
+          }
+        },
+        {
+          "tick": 289,
+          "rack_id": 5,
+          "event": "fire_flaming",
+          "detail": {
+            "phase": "flaming",
+            "cause": "thermal_runaway"
+          }
+        },
+        {
+          "tick": 306,
+          "rack_id": 6,
+          "event": "fire_smouldering",
+          "detail": {
+            "phase": "smouldering",
+            "cause": "thermal_runaway"
+          }
+        },
+        {
+          "tick": 326,
+          "rack_id": 6,
+          "event": "fire_flaming",
+          "detail": {
+            "phase": "flaming",
+            "cause": "thermal_runaway"
+          }
+        },
+        {
+          "tick": 341,
+          "rack_id": 7,
+          "event": "fire_smouldering",
+          "detail": {
+            "phase": "smouldering",
+            "cause": "thermal_runaway"
+          }
+        },
+        {
+          "tick": 357,
+          "rack_id": 7,
+          "event": "fire_flaming",
+          "detail": {
+            "phase": "flaming",
+            "cause": "thermal_runaway"
+          }
+        },
+        {
+          "tick": 377,
+          "rack_id": 8,
+          "event": "fire_smouldering",
+          "detail": {
+            "phase": "smouldering",
+            "cause": "thermal_runaway"
+          }
+        },
+        {
+          "tick": 400,
+          "rack_id": 8,
+          "event": "fire_flaming",
+          "detail": {
+            "phase": "flaming",
+            "cause": "thermal_runaway"
+          }
+        },
+        {
+          "tick": 421,
+          "rack_id": 9,
+          "event": "fire_smouldering",
+          "detail": {
+            "phase": "smouldering",
+            "cause": "thermal_runaway"
+          }
+        },
+        {
+          "tick": 436,
+          "rack_id": 9,
+          "event": "fire_flaming",
+          "detail": {
+            "phase": "flaming",
+            "cause": "thermal_runaway"
+          }
+        },
+        {
+          "tick": 444,
+          "rack_id": 10,
+          "event": "fire_flaming",
+          "detail": {
+            "phase": "flaming",
+            "cause": "thermal_runaway"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "early_fire",
+      "seed": 42,
+      "ticks": 600,
+      "baseline": false,
+      "recorded_warning_count": 20,
+      "safety_score": 100.0,
+      "asset_score": 89.64,
+      "combined_score": 97.93,
+      "fatalities": 0,
+      "fatality_ticks": {},
+      "near_miss_dose": 0.0,
+      "automatic_counts": {
+        "evac_light=1:applied": 10,
+        "alarm=1:applied": 10,
+        "power_breaker=1:applied": 4,
+        "sprinkler=1:applied": 5,
+        "sprinkler=0:applied": 5
+      },
+      "first_by_rack": {
+        "2": {
+          "evac_light=1:applied": 0,
+          "alarm=1:applied": 0,
+          "power_breaker=1:applied": 1,
+          "sprinkler=1:applied": 9,
+          "sprinkler=0:applied": 23
+        },
+        "1": {
+          "evac_light=1:applied": 0,
+          "alarm=1:applied": 0,
+          "power_breaker=1:applied": 1,
+          "sprinkler=1:applied": 8,
+          "sprinkler=0:applied": 37
+        },
+        "3": {
+          "evac_light=1:applied": 0,
+          "alarm=1:applied": 0,
+          "power_breaker=1:applied": 1,
+          "sprinkler=1:applied": 7,
+          "sprinkler=0:applied": 33
+        },
+        "4": {
+          "evac_light=1:applied": 0,
+          "alarm=1:applied": 0,
+          "power_breaker=1:applied": 3,
+          "sprinkler=1:applied": 11,
+          "sprinkler=0:applied": 36
+        },
+        "5": {
+          "evac_light=1:applied": 0,
+          "alarm=1:applied": 0
+        },
+        "6": {
+          "evac_light=1:applied": 0,
+          "alarm=1:applied": 0
+        },
+        "7": {
+          "evac_light=1:applied": 0,
+          "alarm=1:applied": 0
+        },
+        "8": {
+          "evac_light=1:applied": 0,
+          "alarm=1:applied": 0
+        },
+        "9": {
+          "evac_light=1:applied": 0,
+          "alarm=1:applied": 0
+        },
+        "10": {
+          "evac_light=1:applied": 0,
+          "alarm=1:applied": 0
+        }
+      },
+      "fire_events": [
+        {
+          "tick": 11,
+          "rack_id": 2,
+          "event": "suppressed_by_water",
+          "detail": {
+            "phase": "suppressed",
+            "cause": "scenario_early_fire"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "early_fire",
+      "seed": 7,
+      "ticks": 600,
+      "baseline": false,
+      "recorded_warning_count": 0,
+      "safety_score": 100.0,
+      "asset_score": 87.6,
+      "combined_score": 97.52,
+      "fatalities": 0,
+      "fatality_ticks": {},
+      "near_miss_dose": 0.0,
+      "automatic_counts": {
+        "evac_light=1:applied": 10,
+        "alarm=1:applied": 10,
+        "power_breaker=1:applied": 5,
+        "sprinkler=1:applied": 9,
+        "sprinkler=0:applied": 9
+      },
+      "first_by_rack": {
+        "6": {
+          "evac_light=1:applied": 0,
+          "alarm=1:applied": 0,
+          "power_breaker=1:applied": 1,
+          "sprinkler=1:applied": 9,
+          "sprinkler=0:applied": 37
+        },
+        "1": {
+          "evac_light=1:applied": 0,
+          "alarm=1:applied": 0
+        },
+        "2": {
+          "evac_light=1:applied": 0,
+          "alarm=1:applied": 0
+        },
+        "3": {
+          "evac_light=1:applied": 0,
+          "alarm=1:applied": 0
+        },
+        "4": {
+          "evac_light=1:applied": 0,
+          "alarm=1:applied": 0,
+          "power_breaker=1:applied": 3,
+          "sprinkler=1:applied": 11,
+          "sprinkler=0:applied": 36
+        },
+        "5": {
+          "evac_light=1:applied": 0,
+          "alarm=1:applied": 0,
+          "power_breaker=1:applied": 1,
+          "sprinkler=1:applied": 7,
+          "sprinkler=0:applied": 30
+        },
+        "7": {
+          "evac_light=1:applied": 0,
+          "alarm=1:applied": 0,
+          "power_breaker=1:applied": 1,
+          "sprinkler=1:applied": 6,
+          "sprinkler=0:applied": 17
+        },
+        "8": {
+          "evac_light=1:applied": 0,
+          "alarm=1:applied": 0,
+          "power_breaker=1:applied": 1,
+          "sprinkler=1:applied": 11,
+          "sprinkler=0:applied": 13
+        },
+        "9": {
+          "evac_light=1:applied": 0,
+          "alarm=1:applied": 0
+        },
+        "10": {
+          "evac_light=1:applied": 0,
+          "alarm=1:applied": 0
+        }
+      },
+      "fire_events": [
+        {
+          "tick": 8,
+          "rack_id": 7,
+          "event": "suppressed_by_water",
+          "detail": {
+            "phase": "suppressed",
+            "cause": "thermal_runaway"
+          }
+        },
+        {
+          "tick": 11,
+          "rack_id": 6,
+          "event": "suppressed_by_water",
+          "detail": {
+            "phase": "suppressed",
+            "cause": "scenario_early_fire"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "occupied_fire",
+      "seed": 42,
+      "ticks": 600,
+      "baseline": false,
+      "recorded_warning_count": 0,
+      "safety_score": 0.0,
+      "asset_score": 79.8,
+      "combined_score": 15.96,
+      "fatalities": 3,
+      "fatality_ticks": {
+        "1": 0,
+        "2": 0,
+        "3": 0
+      },
+      "near_miss_dose": 0.041,
+      "automatic_counts": {
+        "evac_light=1:applied": 10,
+        "alarm=1:applied": 10,
+        "power_breaker=1:applied": 4,
+        "sprinkler=1:applied": 7,
+        "sprinkler=0:applied": 7
+      },
+      "first_by_rack": {
+        "2": {
+          "evac_light=1:applied": 0,
+          "alarm=1:applied": 0,
+          "power_breaker=1:applied": 1,
+          "sprinkler=1:applied": 9,
+          "sprinkler=0:applied": 29
+        },
+        "1": {
+          "evac_light=1:applied": 0,
+          "alarm=1:applied": 0,
+          "power_breaker=1:applied": 1,
+          "sprinkler=1:applied": 8,
+          "sprinkler=0:applied": 30
+        },
+        "3": {
+          "evac_light=1:applied": 0,
+          "alarm=1:applied": 0,
+          "power_breaker=1:applied": 1,
+          "sprinkler=1:applied": 5,
+          "sprinkler=0:applied": 34
+        },
+        "4": {
+          "evac_light=1:applied": 0,
+          "alarm=1:applied": 0,
+          "power_breaker=1:applied": 1,
+          "sprinkler=1:applied": 9,
+          "sprinkler=0:applied": 28
+        },
+        "5": {
+          "evac_light=1:applied": 0,
+          "alarm=1:applied": 0
+        },
+        "6": {
+          "evac_light=1:applied": 0,
+          "alarm=1:applied": 0
+        },
+        "7": {
+          "evac_light=1:applied": 0,
+          "alarm=1:applied": 0
+        },
+        "8": {
+          "evac_light=1:applied": 0,
+          "alarm=1:applied": 0
+        },
+        "9": {
+          "evac_light=1:applied": 0,
+          "alarm=1:applied": 0
+        },
+        "10": {
+          "evac_light=1:applied": 0,
+          "alarm=1:applied": 0
+        }
+      },
+      "fire_events": [
+        {
+          "tick": 7,
+          "rack_id": 3,
+          "event": "suppressed_by_water",
+          "detail": {
+            "phase": "suppressed",
+            "cause": "thermal_runaway"
+          }
+        },
+        {
+          "tick": 10,
+          "rack_id": 1,
+          "event": "suppressed_by_water",
+          "detail": {
+            "phase": "suppressed",
+            "cause": "thermal_runaway"
+          }
+        },
+        {
+          "tick": 11,
+          "rack_id": 2,
+          "event": "suppressed_by_water",
+          "detail": {
+            "phase": "suppressed",
+            "cause": "scenario_occupied_fire"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "late_fire",
+      "seed": 42,
+      "ticks": 600,
+      "baseline": false,
+      "recorded_warning_count": 0,
+      "safety_score": 0.0,
+      "asset_score": 33.42,
+      "combined_score": 6.68,
+      "fatalities": 4,
+      "fatality_ticks": {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 0
+      },
+      "near_miss_dose": 0.0,
+      "automatic_counts": {
+        "evac_light=1:applied": 10,
+        "alarm=1:applied": 9,
+        "power_breaker=1:applied": 8,
+        "sprinkler=1:applied": 13,
+        "sprinkler=0:applied": 13
+      },
+      "first_by_rack": {
+        "2": {
+          "evac_light=1:applied": 0,
+          "power_breaker=1:applied": 1,
+          "sprinkler=1:applied": 7,
+          "sprinkler=0:applied": 13
+        },
+        "1": {
+          "evac_light=1:applied": 0,
+          "alarm=1:applied": 0,
+          "power_breaker=1:applied": 1,
+          "sprinkler=1:applied": 9,
+          "sprinkler=0:applied": 40
+        },
+        "3": {
+          "evac_light=1:applied": 0,
+          "alarm=1:applied": 0,
+          "power_breaker=1:applied": 1,
+          "sprinkler=1:applied": 6,
+          "sprinkler=0:applied": 24
+        },
+        "4": {
+          "evac_light=1:applied": 0,
+          "alarm=1:applied": 0,
+          "power_breaker=1:applied": 1,
+          "sprinkler=1:applied": 9,
+          "sprinkler=0:applied": 32
+        },
+        "5": {
+          "evac_light=1:applied": 0,
+          "alarm=1:applied": 0,
+          "power_breaker=1:applied": 8,
+          "sprinkler=1:applied": 16,
+          "sprinkler=0:applied": 35
+        },
+        "6": {
+          "evac_light=1:applied": 0,
+          "alarm=1:applied": 0,
+          "power_breaker=1:applied": 22,
+          "sprinkler=1:applied": 33,
+          "sprinkler=0:applied": 47
+        },
+        "7": {
+          "evac_light=1:applied": 0,
+          "alarm=1:applied": 0,
+          "power_breaker=1:applied": 300,
+          "sprinkler=1:applied": 311,
+          "sprinkler=0:applied": 329
+        },
+        "8": {
+          "evac_light=1:applied": 0,
+          "alarm=1:applied": 0,
+          "power_breaker=1:applied": 185,
+          "sprinkler=1:applied": 194,
+          "sprinkler=0:applied": 198
+        },
+        "9": {
+          "evac_light=1:applied": 0,
+          "alarm=1:applied": 0
+        },
+        "10": {
+          "evac_light=1:applied": 0,
+          "alarm=1:applied": 0
+        }
+      },
+      "fire_events": [
+        {
+          "tick": 11,
+          "rack_id": 4,
+          "event": "fire_flaming",
+          "detail": {
+            "phase": "flaming",
+            "cause": "thermal_runaway"
+          }
+        },
+        {
+          "tick": 12,
+          "rack_id": 4,
+          "event": "suppressed_by_water",
+          "detail": {
+            "phase": "suppressed",
+            "cause": "thermal_runaway"
+          }
+        },
+        {
+          "tick": 328,
+          "rack_id": 4,
+          "event": "fire_smouldering",
+          "detail": {
+            "phase": "smouldering",
+            "cause": "thermal_runaway"
+          }
+        },
+        {
+          "tick": 350,
+          "rack_id": 4,
+          "event": "fire_flaming",
+          "detail": {
+            "phase": "flaming",
+            "cause": "thermal_runaway"
+          }
+        },
+        {
+          "tick": 401,
+          "rack_id": 2,
+          "event": "fire_smouldering",
+          "detail": {
+            "phase": "smouldering",
+            "cause": "scenario_late_fire"
+          }
+        },
+        {
+          "tick": 439,
+          "rack_id": 5,
+          "event": "fire_smouldering",
+          "detail": {
+            "phase": "smouldering",
+            "cause": "thermal_runaway"
+          }
+        },
+        {
+          "tick": 457,
+          "rack_id": 1,
+          "event": "fire_smouldering",
+          "detail": {
+            "phase": "smouldering",
+            "cause": "thermal_runaway"
+          }
+        },
+        {
+          "tick": 458,
+          "rack_id": 2,
+          "event": "fire_flaming",
+          "detail": {
+            "phase": "flaming",
+            "cause": "scenario_late_fire"
+          }
+        },
+        {
+          "tick": 471,
+          "rack_id": 5,
+          "event": "fire_flaming",
+          "detail": {
+            "phase": "flaming",
+            "cause": "thermal_runaway"
+          }
+        },
+        {
+          "tick": 528,
+          "rack_id": 6,
+          "event": "fire_smouldering",
+          "detail": {
+            "phase": "smouldering",
+            "cause": "thermal_runaway"
+          }
+        },
+        {
+          "tick": 546,
+          "rack_id": 6,
+          "event": "fire_flaming",
+          "detail": {
+            "phase": "flaming",
+            "cause": "thermal_runaway"
+          }
+        },
+        {
+          "tick": 574,
+          "rack_id": 1,
+          "event": "fire_flaming",
+          "detail": {
+            "phase": "flaming",
+            "cause": "thermal_runaway"
+          }
+        },
+        {
+          "tick": 575,
+          "rack_id": 7,
+          "event": "fire_smouldering",
+          "detail": {
+            "phase": "smouldering",
+            "cause": "thermal_runaway"
+          }
+        },
+        {
+          "tick": 590,
+          "rack_id": 7,
+          "event": "fire_flaming",
+          "detail": {
+            "phase": "flaming",
+            "cause": "thermal_runaway"
+          }
+        }
+      ]
+    }
+  ]
+}

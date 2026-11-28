@@ -2,7 +2,8 @@
 
 import json
 import logging
-from time import monotonic, perf_counter
+from itertools import count
+from time import monotonic, perf_counter_ns
 
 from b_assessment import BAssessment
 from occupancy_risk import RACK_IDS
@@ -13,6 +14,8 @@ _assessment = BAssessment()
 LOG = logging.getLogger("aegis.decisions")
 # Local decision budget, independent of the Agent's inference or network latency.
 DECISION_BUDGET_MS = 2.0
+HOOK_BUDGET_MS = 5.0
+_decision_ids = count(1)
 
 
 def configure_startup(*, simulation_tick_hz):
@@ -55,8 +58,17 @@ def sample_plant(plant):
 
 def example_command_decision(actuator: str, value, plant) -> tuple[bool, str]:
     """Official (actuator, value, plant) hook. Its decision uses only the shared local cache."""
+    return evaluate_cached_command(actuator, value, started_ns=perf_counter_ns())
+
+
+def _log_decision(event):
+    LOG.info("%s", json.dumps(event, ensure_ascii=True, allow_nan=False, separators=(",", ":")),
+             extra={"command_audit": True})
+
+
+def evaluate_cached_command(actuator, value, *, started_ns):
+    """Use the entry-point clock so the final permit covers readiness and audit admission."""
     decision_at = monotonic()
-    started = perf_counter()
     binary = type(value) in (int, float) and value in (0, 1)
     normalized = int(value) if binary else value
     try:
@@ -78,16 +90,34 @@ def example_command_decision(actuator: str, value, plant) -> tuple[bool, str]:
         allowed = False
         reason = "B_CACHE_BUSY" if isinstance(error, TimeoutError) else "B_EVALUATION_FAILED"
         event = {"trust_level": "TRUST_UNTRUSTED", "tags": [reason], "rule": reason}
-    evaluation_ms = (perf_counter() - started) * 1000
-    if evaluation_ms > DECISION_BUDGET_MS:
+    evaluation_ms = (perf_counter_ns() - started_ns) / 1_000_000
+    if evaluation_ms >= DECISION_BUDGET_MS:
         allowed = False
         reason = "B_DECISION_DEADLINE_EXCEEDED"
         event["trust_level"] = "TRUST_UNTRUSTED"
         event["tags"].append(reason)
         event["rule"] = reason
-    if LOG.isEnabledFor(logging.INFO):
-        event.update(event="proposal_decision", actuator=actuator if isinstance(actuator, str) else None,
+    logging_enabled = LOG.isEnabledFor(logging.INFO)
+    if logging_enabled:
+        event.update(event="proposal_decision", decision_id=next(_decision_ids),
+                    phase="policy" if allowed else "final", actuator=actuator if isinstance(actuator, str) else None,
                     value=int(value) if binary else None, allowed=allowed,
                     evaluation_ms=round(evaluation_ms, 3), budget_ms=DECISION_BUDGET_MS)
-        LOG.info("%s", json.dumps(event, ensure_ascii=True, allow_nan=False, separators=(",", ":")))
+        try:
+            _log_decision(event)
+        except Exception:
+            return False, "B_AUDIT_UNAVAILABLE"
+    if allowed:
+        hook_ms = (perf_counter_ns() - started_ns) / 1_000_000
+        if hook_ms >= HOOK_BUDGET_MS:
+            reason = "B_HOOK_DEADLINE_EXCEEDED"
+            if logging_enabled:
+                # The terminal block supersedes the policy candidate with the same decision_id.
+                event.update(phase="final", allowed=False, rule=reason, tags=[*event["tags"], reason],
+                             trust_level="TRUST_UNTRUSTED", hook_ms=round(hook_ms, 3), hook_budget_ms=HOOK_BUDGET_MS)
+                try:
+                    _log_decision(event)
+                except Exception:
+                    pass  # The caller must receive the block even if the audit sink has failed.
+            return False, reason
     return allowed, reason

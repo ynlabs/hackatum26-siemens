@@ -133,6 +133,22 @@ class TemplateIntegrationTests(unittest.TestCase):
             self.assertEqual(assessment.current(4)["occupancy_risk"]["recent_indications"], [])
             self.assertTrue(assessment.current(4)["occupancy_latched"])
 
+    def test_after_discharge_b_requires_fresh_clean_agent_and_normal_oxygen(self):
+        plant = PlantFixture()
+        sensors, feedback = plant.get("sensors/readings"), plant.get("actuators")
+        feedback["details"]["rack5-gas_pump"] = {"commanded": 0, "effective": 0, "faulted": False}
+        for tick, (gas, oxygen, good, clear) in enumerate(
+                [(1, 20.9, True, False), (0, 18, True, False), (0, 21, False, False), (0, 21, True, True)], 1):
+            for row in sensors["quality"].values():
+                row["sample_tick"] = tick
+            sensors["readings"]["rack5-bottom-gas_agent"] = gas
+            sensors["readings"]["rack5-top-oxygen"] = oxygen
+            sensors["quality"]["rack5-top-oxygen"]["status"] = "good" if good else "missing"
+            state = self.assessment.observe(5, sensors, feedback, sensor_received_at=100, actuator_received_at=100)
+            self.assertEqual(state["atmosphere_recovered"], clear)
+            self.assertEqual("EVACUATION_WINDOW_INTERRUPTED_BY_DISCHARGE" in state["occupancy_risk"]["evidence"],
+                             not clear)
+
     def test_critical_oxygen_loss_interrupts_an_otherwise_complete_evacuation(self):
         assessment = BAssessment(minimum_zero_ticks=1, decay_ticks=1)
         plant = PlantFixture()
@@ -185,6 +201,18 @@ class TemplateIntegrationTests(unittest.TestCase):
 
     def test_warning_is_withheld_if_local_evaluation_finishes_over_budget(self):
         sample_plant(PlantFixture())
-        with patch("template_integration.perf_counter", side_effect=(100, 100.025)):
+        with patch("template_integration.perf_counter_ns", side_effect=(0, 25_000_000)):
             self.assertEqual(example_command_decision("rack5-alarm", 1, None),
                              (False, "B_DECISION_DEADLINE_EXCEEDED"))
+
+    def test_late_audit_and_failed_audit_withhold_permit(self):
+        sample_plant(PlantFixture())
+        with (self.assertLogs("aegis.decisions", level="INFO") as logged,
+              patch("template_integration.perf_counter_ns", side_effect=(0, 300_000, 5_000_000))):
+            self.assertEqual(example_command_decision("rack5-alarm", 1, None), (False, "B_HOOK_DEADLINE_EXCEEDED"))
+        candidate, final = [json.loads(record.getMessage()) for record in logged.records]
+        self.assertEqual(candidate["decision_id"], final["decision_id"])
+        self.assertFalse(final["allowed"])
+        with (patch("template_integration.LOG.isEnabledFor", return_value=True),
+              patch("template_integration.LOG.info", side_effect=RuntimeError("audit unavailable"))):
+            self.assertEqual(example_command_decision("rack5-alarm", 1, None), (False, "B_AUDIT_UNAVAILABLE"))

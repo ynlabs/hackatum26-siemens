@@ -31,7 +31,7 @@ class SamplerTests(unittest.TestCase):
         self.sampler = BackgroundSampler(self.plant, 0.5)
         self.sample = self.enterContext(patch("run_b_proxy.template_integration.sample_plant"))
         self.begin = self.enterContext(patch("run_b_proxy.template_integration.begin_run"))
-        self.decision = self.enterContext(patch("run_b_proxy.template_integration.example_command_decision",
+        self.decision = self.enterContext(patch("run_b_proxy.template_integration.evaluate_cached_command",
                                                 return_value=(True, "fixture allowed")))
 
     def test_records_only_real_changes_and_keeps_idle_sampling(self):
@@ -71,7 +71,7 @@ class SamplerTests(unittest.TestCase):
         self.assertEqual(self.sampler.decide("rack1-alarm", 1, self.plant), (True, "fixture allowed"))
 
     def test_main_uses_one_loopback_worker_and_default_sample_interval(self):
-        template = Mock(PROXY_PORT=8080)
+        template = Mock(PROXY_PORT=8080, CONTROLLER_URL="http://127.0.0.1:6060")
         env = {"SIEMENS_PROXY_TEMPLATE": "proxy_example.py", "CONTROLLER_AUTH_TOKEN": "fixture-configured-token"}
         with (patch.dict(os.environ, env, clear=True), patch("run_b_proxy.logging.basicConfig"),
               patch("run_b_proxy.load_proxy_template", return_value=template),
@@ -82,7 +82,7 @@ class SamplerTests(unittest.TestCase):
         template.Plant.assert_called_once_with("Bearer fixture-configured-token")
         sampler.assert_called_once_with(template.Plant.return_value, 0.5)
         self.assertIs(template.example_command_decision, sampler.return_value.decide)
-        thread.return_value.start.assert_called_once_with()
+        self.assertEqual(thread.return_value.start.call_count, 5)
         template.app.run.assert_called_once_with(host="127.0.0.1", port=8080, threaded=True,
                                                   debug=False, use_reloader=False)
 
@@ -128,15 +128,15 @@ class AutomaticWarningTests(unittest.TestCase):
     def publish(self, *views, episode="one"):
         self.worker.publish(episode, {v["rack_id"]: v for v in views}, self.now + 1)
 
-    def test_only_the_locally_affected_racks_queue_warning_enables(self):
+    def test_one_fire_broadcasts_to_all_available_racks_and_skips_pending_feedback(self):
         fire = self.view(3, fire=True)
         fire["signals"]["alarm"]["commanded"] = 1
         blind = self.view(7, local_gap=True)
         blind["signals"]["evac_light"]["faulted"] = True
         self.publish(fire, blind, self.view(1))
-        self.assertEqual(set(self.worker.pending), {(3, "evac_light"), (7, "alarm")})
-        self.worker.dispatch_one()
-        self.worker.dispatch_one()
+        self.assertEqual(set(self.worker.pending), {(3, "evac_light"), (7, "alarm"), (1, "alarm"), (1, "evac_light")})
+        while self.worker.pending:
+            self.worker.dispatch_one()
         self.publish(fire, blind)
         self.assertEqual(self.worker.pending, [])
         self.now += 2.1
@@ -154,7 +154,7 @@ class AutomaticWarningTests(unittest.TestCase):
         self.client.send.assert_not_called()
 
     def test_withdraw_before_post_if_evidence_changes_during_status_preflight(self):
-        def send(episode, rack, device, still_current):
+        def send(episode, rack, device, still_current, *, value):
             self.publish(self.view(rack), episode="two")
             self.assertFalse(still_current())
             return "withdrawn"
@@ -191,7 +191,7 @@ class SimulatorWarningClientTests(unittest.TestCase):
         self.assertIs(self.session.trust_env, False)
 
     def test_rejects_other_targets_episode_change_redirect_and_withdrawal(self):
-        for name in ("gas_pump", "power_breaker", "door_lock", "exhaust_fan"):
+        for name in ("gas_pump", "hvac", "door_lock", "exhaust_fan"):
             self.assertEqual(self.writer.send("one", 1, name, lambda: True), "invalid_target")
         self.requests.Session.assert_not_called()
         self.assertEqual(self.writer.send("old", 1, "alarm", lambda: True), "episode_changed")

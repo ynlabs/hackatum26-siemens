@@ -4,19 +4,19 @@ from importlib.util import module_from_spec, spec_from_file_location
 import json
 import logging
 from logging.handlers import QueueHandler, QueueListener
-from queue import Queue, Full
+from queue import Queue
 from math import ceil, isfinite
 import os
 from pathlib import Path
 import sys
 from threading import Condition, Event, Thread
-from time import monotonic
+from time import monotonic, perf_counter_ns
 from urllib.parse import urlsplit
 
 import template_integration
 from agent_trust import TRUST_UNTRUSTED
 from risk_estimator import valid_number
-from safety_policy import ACTUATORS, DEVICE_NAME, automatic_warning_block
+from safety_policy import ACTUATORS, DEVICE_NAME, command_allowed
 
 
 LOG = logging.getLogger("aegis.decisions")
@@ -26,12 +26,17 @@ class DecisionLogQueue(QueueHandler):
     """Keep a slow terminal off the command path and report any log loss."""
     dropped = 0
 
-    def enqueue(self, record):
+    def emit(self, record):
         try:
-            self.queue.put_nowait(record)
-        except Full:
+            self.enqueue(self.prepare(record))
+        except Exception:
             self.dropped += 1
-WARNING_DEVICES = ("alarm", "evac_light")
+            if getattr(record, "command_audit", False):
+                raise
+
+
+EGRESS = {"door_lock": 0, "evac_light": 1, "alarm": 1}
+FIRE_ACTIONS = {"hvac": (0,), "power_breaker": (1,), "sprinkler": (0, 1)}
 
 
 def _blocked_decision(actuator, value, reason):
@@ -46,7 +51,10 @@ def _blocked_decision(actuator, value, reason):
             "rule": reason,
             "allowed": False,
         }
-        LOG.info("%s", json.dumps(event, separators=(",", ":")))
+        try:
+            LOG.info("%s", json.dumps(event, separators=(",", ":")))
+        except Exception:
+            pass  # An audit failure cannot change an existing block.
     return False, reason
 
 
@@ -71,7 +79,7 @@ def load_proxy_template(path):
 
 
 class SimulatorWarnings:
-    """Issue only positive evacuation warnings to the configured simulator."""
+    """Send only fixed-direction rescue actions to the configured simulator."""
 
     def __init__(self, base_url, token, requests):
         target = urlsplit(base_url)
@@ -85,8 +93,9 @@ class SimulatorWarnings:
         self.requests = requests
         self._auth = {"Authorization": f"Bearer {token}"}
 
-    def send(self, episode, rack, device, still_current):
-        if type(rack) is not int or not 1 <= rack <= 10 or device not in WARNING_DEVICES:
+    def send(self, episode, rack, device, still_current, *, value=1):
+        if (type(rack) is not int or not 1 <= rack <= 10 or type(value) is not int
+                or (EGRESS.get(device) != value and value not in FIRE_ACTIONS.get(device, ()))):
             return "invalid_target"
         try:
             with self.requests.Session() as session:
@@ -101,8 +110,8 @@ class SimulatorWarnings:
                 if not still_current():
                     return "withdrawn"
                 response = session.post(f"{self.origin}/actuator/rack{rack}-{device}/command",
-                                        json={"value": 1}, **options)
-                if not 200 <= response.status_code < 300 or response.json().get("status") == "blocked":
+                                        json={"value": value}, **options)
+                if not 200 <= response.status_code < 300 or response.json().get("status") != "applied":
                     return "refused"
                 return "accepted"
         except Exception:
@@ -120,36 +129,61 @@ class WarningDispatcher:
         self.episode = None
         self.deadline = 0.0
         self.desired = {}
+        self.views = {}
         self.pending = []
         self.attempted_at = {}
         self.closed = False
+        self.evacuation_episode = None
+        self.in_flight = set()
 
     def publish(self, episode, states, deadline):
         desired = {}
-        if episode and self.clock() < deadline:
+        now = self.clock()
+        if episode != self.evacuation_episode:
+            self.evacuation_episode = None
+        if episode and now < deadline:
+            def fire(view):
+                return view.get("observation_fresh") is True and any(view.get(k) is True for k in
+                       ("hazard_active", "hazard_projected", "early_fire_evidence"))
+            if any(fire(v) and valid_number(v.get("command_cache_valid_until"), now)
+                   and v["command_cache_valid_until"] > now for v in states.values()):
+                self.evacuation_episode = episode
             for rack, view in states.items():
                 if type(rack) is not int or not 1 <= rack <= 10 or view.get("rack_id") != rack:
                     continue
                 local_gap = view.get("occupancy_risk", {}).get("visibility_fault", {}).get("warning_requested")
-                fire = view.get("observation_fresh") is True and view.get("hazard_active") is True
                 expiry = view.get("command_cache_valid_until")
-                if not (fire or local_gap is True) or not valid_number(expiry, 0) or expiry <= self.clock():
+                if not valid_number(expiry, 0) or expiry <= now:
                     continue
-                for device in WARNING_DEVICES:
-                    if automatic_warning_block(rack, device, view) is None:
-                        reason = "observed_fire" if fire else "sustained_local_visibility_fault"
-                        desired[rack, device] = (reason, min(deadline, expiry))
+                feedback = view.get("signals", {})
+                def needs(device, value):
+                    row = feedback.get(device, {})
+                    return (row.get("faulted") is False and row.get("commanded") in (0, 1)
+                            and row["commanded"] != value)
+                if self.evacuation_episode == episode or local_gap is True:
+                    for device, value in EGRESS.items():
+                        if needs(device, value):
+                            desired[rack, device] = ("incident_egress" if self.evacuation_episode else
+                                                     "local_visibility_fault", min(deadline, expiry), value)
+                for device, directions in FIRE_ACTIONS.items():
+                    for value in directions:
+                        if needs(device, value):
+                            decision = command_allowed(f"rack{rack}-{device}", value, view)
+                            if decision.allowed:
+                                desired[rack, device] = (decision.rule, min(deadline, expiry), value)
         with self.condition:
             if self.closed:
                 return
             if episode != self.episode:
                 self.attempted_at.clear()
-            self.episode, self.deadline, self.desired = episode, deadline, desired
+            self.episode, self.deadline, self.desired, self.views = episode, deadline, desired, states
             now = self.clock()
             # A fresh frame may retry a still-unacknowledged warning after a short cooldown.
-            self.pending = sorted((key for key in desired if now - self.attempted_at.get(key, -float("inf")) >= 2),
-                                  key=lambda key: self.attempted_at.get(key, -float("inf")))
-            self.condition.notify()
+            self.pending = sorted((key for key, (_, _, value) in desired.items() if (episode, key) not in self.in_flight
+                                   and now - self.attempted_at.get((key, value), -float("inf")) >= 2),
+                                  key=lambda key: (key[1] != "door_lock", key[1] not in FIRE_ACTIONS,
+                                                   not fire(states[key[0]])))
+            self.condition.notify_all()
 
     def dispatch_one(self):
         with self.condition:
@@ -157,21 +191,34 @@ class WarningDispatcher:
                 self.pending.clear()
                 return
             key = self.pending.pop(0)
-            reason, expiry = self.desired[key]
+            reason, expiry, value = self.desired[key]
             if self.clock() >= expiry:
                 return
             episode = self.episode
-            self.attempted_at[key] = self.clock()
+            view = self.views[key[0]]
+            self.attempted_at[key, value] = self.clock()
+            self.in_flight.add((episode, key))
 
         def still_current():
             with self.condition:
                 return (not self.closed and self.episode == episode and key in self.desired
-                        and self.clock() < self.desired[key][1])
+                        and self.desired[key][2] == value and self.clock() < self.desired[key][1])
 
-        result = self.client.send(episode, *key, still_current)
-        LOG.info("%s", json.dumps({"event": "automatic_warning", "episode_id": episode,
-                                   "actuator": f"rack{key[0]}-{key[1]}", "value": 1,
-                                   "reason": reason, "result": result}))
+        try:
+            result = self.client.send(episode, *key, still_current, value=value)
+        except Exception:
+            result = "unavailable"
+        finally:
+            with self.condition:
+                self.in_flight.discard((episode, key))
+        channels = view.get("sensor_evidence", {}).get("channels", {})
+        LOG.info("%s", json.dumps({"event": "automatic_warning" if key[1] in EGRESS else "automatic_fire_response",
+                                   "episode_id": episode, "rack_id": key[0],
+                                   "actuator": f"rack{key[0]}-{key[1]}", "value": value,
+                                   "reason": reason, "result": result, "occupancy_latched": view.get("occupancy_latched"),
+                                   "power_breaker": view["signals"].get("power_breaker"),
+                                   "load_kw": {side: channels.get(f"rack{key[0]}-{side}-power", {}).get("measured_value")
+                                               for side in ("top", "bottom")}}))
 
     def run(self):
         while True:
@@ -255,10 +302,11 @@ class BackgroundSampler:
             stop.wait(max(0, deadline - now))
 
     def decide(self, actuator, value, plant):
+        started_ns = perf_counter_ns()
         if not self._ready.is_set():
             return _blocked_decision(actuator, value, "B_SAMPLER_UNAVAILABLE")
         try:
-            return template_integration.example_command_decision(actuator, value, plant)
+            return template_integration.evaluate_cached_command(actuator, value, started_ns=started_ns)
         except Exception:
             # The vendor route can log escaped exceptions. Keep command failures generic.
             return _blocked_decision(actuator, value, "B_EVALUATION_FAILED")
@@ -289,7 +337,7 @@ def main():
             raise SystemExit("Install the official proxy template's requirements.txt before starting.") from None
         raise
     sampler = BackgroundSampler(template.Plant(f"Bearer {token}"), interval)
-    enable = os.environ.get("B_AUTO_WARNINGS", "0")
+    enable = os.environ.get("B_AUTO_WARNINGS", "1")
     if enable not in ("0", "1"):
         raise SystemExit("B_AUTO_WARNINGS must be 0 or 1.")
     warnings = None
@@ -304,10 +352,12 @@ def main():
     template.example_command_decision = sampler.decide
     stop = Event()
     worker = Thread(target=sampler.run, args=(stop,), name="aegis-b-sampler", daemon=True)
-    warning_worker = None
+    warning_workers = []
     if warnings is not None:
-        warning_worker = Thread(target=warnings.run, name="aegis-warning-writer", daemon=True)
-        warning_worker.start()
+        for index in range(4):
+            writer = Thread(target=warnings.run, name=f"aegis-fire-response-{index}", daemon=True)
+            warning_workers.append(writer)
+            writer.start()
     audit_queue = Queue(maxsize=4096)
     audit_handler = DecisionLogQueue(audit_queue)
     listener = QueueListener(audit_queue, logging.StreamHandler())
@@ -323,7 +373,8 @@ def main():
         stop.set()
         if warnings is not None:
             warnings.close()
-            warning_worker.join(timeout=2.1)
+            for writer in warning_workers:
+                writer.join(timeout=2.1)
         worker.join(timeout=1.0)
         LOG.removeHandler(audit_handler)
         LOG.propagate = old_propagate

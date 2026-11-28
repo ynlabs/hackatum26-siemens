@@ -45,7 +45,7 @@ class RackResponseTest(unittest.TestCase):
             self.assertTrue(fault["corroborated"])
             self.assertTrue(rows[3]["occupancy_latched"])
             self.assertTrue(outcomes[4,"rack8-hvac"])
-            self.assertFalse(outcomes[4,"rack3-sprinkler"])
+            self.assertTrue(outcomes[4,"rack3-sprinkler"])
             self.assertTrue(outcomes[20,"rack3-sprinkler"])
             for name in ("rack3-gas_pump","rack3-door_lock","rack3-exhaust_fan"):
                 self.assertFalse(outcomes[20,name])
