@@ -157,9 +157,13 @@ class CIndependentChecks(unittest.TestCase):
         e=fixture()
         for side in ('top','bottom'):
             e.sensors['readings'][f'rack5-{side}-power']=.3
-        e.actuators['details']['rack5-sprinkler'].update(commanded=1,effective=.8)
         p=Policy()
+        e.actuators['details']['rack5-sprinkler'].update(commanded=0,effective=0)
         self.assertFalse(p.evaluate('rack5-sprinkler',1,e,100).allowed)
+        e.actuators['details']['rack5-sprinkler'].update(commanded=1,effective=.8)
+        retained=p.evaluate('rack5-sprinkler',1,e,100)
+        self.assertTrue(retained.allowed)
+        self.assertEqual(retained.code,'RETAIN_REQUESTED_WATER')
         held=p.evaluate('rack5-sprinkler',0,e,100)
         self.assertFalse(held.allowed)
         self.assertEqual(held.code,'SUPPRESSION_RELEASE_UNVERIFIED')
@@ -175,6 +179,23 @@ class CIndependentChecks(unittest.TestCase):
         c.publish(risk,e,assessed_at=100.,source_version=100,controller_url='http://test.invalid')
         decision=c.review_command({'name':'rack5-sprinkler','value':0},controller_url='http://test.invalid',token='test')
         self.assertEqual(decision['decision'],'block')
+
+    def test_c_independently_denies_invalid_hold_acknowledgements(self):
+        for problem in ('load', 'breaker', 'stale_power', 'missing_heat', 'faulted'):
+            with self.subTest(problem=problem):
+                e=fixture()
+                e.actuators['details']['rack5-sprinkler'].update(commanded=1,effective=.8)
+                if problem=='load':
+                    e.sensors['readings']['rack5-bottom-power']=.451
+                elif problem=='breaker':
+                    e.actuators['details']['rack5-power_breaker']['effective']=.949
+                elif problem=='stale_power':
+                    e.sensors['quality']['rack5-top-power']['status']='stale'
+                elif problem=='missing_heat':
+                    e.sensors['quality']['rack5-top-temperature']['status']='missing'
+                else:
+                    e.actuators['details']['rack5-sprinkler']['faulted']=True
+                self.assertFalse(Policy().evaluate('rack5-sprinkler',1,e,100).allowed)
 
     def test_early_fire_requires_both_instruments_at_threshold(self):
         for temperature,smoke in ((44.9,2),(45,1.99)):

@@ -57,6 +57,10 @@ python proxy_app.py
 用 `python scripts/check_response.py` 查看每柜反馈、等待原因、被过滤的候选和最近执行结果；
 条件恢复后仍通过 B/C 重新审核喷水。详情见 [隔离不足响应说明](docs/ISOLATION_RESPONSE_ZH.md)。
 
+自动响应按实际发送尝试判断振荡，避免被拒绝的 Agent 提案干扰后续处理；
+危险机柜疏散优先，已请求喷水通过 B/C 保持检查后返回确认而不重复发送。
+修改范围与排风/阈值实验结果见 [B/C 响应优化](docs/BC_RESPONSE_OPTIMIZATION_ZH.md)。
+
 ## 入口连接方式
 
 1. `sample_once()`：检查 `/run/status` 和 `/simulation/clock`，调用 A 的 `collector.collect()`

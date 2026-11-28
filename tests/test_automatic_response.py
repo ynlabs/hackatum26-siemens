@@ -56,6 +56,26 @@ class AutomaticResponseTests(unittest.TestCase):
         self.assertNotIn("/actuator/rack5-sprinkler/command", writes)
         self.assertFalse(any("gas_pump" in path for path in writes))
 
+    def test_threatened_rack_egress_precedes_unaffected_rack_http_writes(self):
+        self.heat()
+        self.assertTrue(self.runtime.sample_once())
+        self.runtime.respond_once()
+        first = [(path.split("/")[2], kwargs["json"]["value"])
+                 for _, path, kwargs in self.plant.writes[:3]]
+        self.assertEqual(first, [("rack5-door_lock", 0), ("rack5-evac_light", 1),
+                                 ("rack5-alarm", 1)])
+        self.assertFalse(any("power_breaker" in path or "sprinkler" in path
+                             for _, path, _ in self.plant.writes))
+
+    def test_isolation_loss_withdrawal_precedes_new_evacuation_requests(self):
+        self.heat()
+        self.plant.actuators["details"]["rack5-sprinkler"].update(commanded=1, effective=.8)
+        self.assertTrue(self.runtime.sample_once())
+        self.runtime.respond_once()
+        _, path, kwargs = self.plant.writes[0]
+        self.assertEqual((path, kwargs["json"]["value"]),
+                         ("/actuator/rack5-sprinkler/command", 0))
+
     def test_real_feedback_unlocks_isolation_then_water_and_hold_band(self):
         self.heat()
         self.runtime.sample_once()
@@ -86,6 +106,34 @@ class AutomaticResponseTests(unittest.TestCase):
         self.runtime.respond_once()
         self.assertEqual(water["commanded"], 0)
 
+    def test_pre_alert_from_either_side_only_requests_global_egress(self):
+        for side in ("top", "bottom"):
+            for kind, value in (("temperature", 55), ("smoke", 15)):
+                with self.subTest(side=side, kind=kind):
+                    self.plant = FakeController()
+                    self.runtime = self.make_runtime()
+                    for rack in range(1, 11):
+                        self.plant.actuators["details"][f"rack{rack}-door_lock"].update(commanded=1, effective=1)
+                    self.plant.sensors["readings"][f"rack5-{side}-{kind}"] = value
+                    self.plant.actuators["details"]["rack5-hvac"].update(commanded=1, effective=1)
+                    self.assertTrue(self.runtime.sample_once())
+                    self.runtime.respond_once()
+                    self.assertEqual(len(self.plant.writes), 30)
+                    self.assertTrue(all(row[1].split("/")[2].split("-", 1)[1]
+                                        in ("door_lock", "alarm", "evac_light") for row in self.plant.writes))
+                    state = next(row for row in self.runtime.response_snapshot()["racks"] if row["rack_id"] == 5)
+                    self.assertEqual(state["state"], "monitoring")
+                    self.assertIn("EARLY_WARNING_ONLY", state["reason_codes"])
+                    self.assertFalse(state["start_policy_allowed"])
+
+    def test_stale_hot_channel_does_not_initiate_pre_alert(self):
+        self.plant.sensors["readings"]["rack5-top-temperature"] = 55
+        self.plant.sensors["quality"]["rack5-top-temperature"]["status"] = "stale"
+        self.assertTrue(self.runtime.sample_once())
+        self.runtime.respond_once()
+        self.assertFalse(self.runtime.risks[5]["early_warning"])
+        self.assertEqual(self.plant.writes, [])
+
     def test_normal_scene_and_disabled_mode_do_not_write(self):
         self.runtime.sample_once()
         self.assertEqual(self.runtime.respond_once(), [])
@@ -113,8 +161,11 @@ class AutomaticResponseTests(unittest.TestCase):
                         and row["source"] == "automatic"
                         and row["command"] == {"name": "rack5-sprinkler", "value": 0}]
         self.assertTrue(stop_reviews)
-        self.assertIn("ACTUATOR_OSCILLATION", stop_reviews[0]["assessment"]["tags"])
-        self.assertFalse(stop_reviews[0]["assessment"]["block"])
+        assessment = stop_reviews[0]["assessment"]
+        self.assertGreaterEqual(assessment["supporting_values"]["proposal_reversals"], 2)
+        self.assertEqual(assessment["supporting_values"]["projected_delivery_reversals"], 0)
+        self.assertNotIn("ACTUATOR_OSCILLATION", assessment["tags"])
+        self.assertFalse(assessment["block"])
 
     def test_stale_or_failed_observation_cannot_generate_actions(self):
         self.heat()

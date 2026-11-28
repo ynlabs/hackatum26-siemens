@@ -74,6 +74,14 @@ def _rack_mitigation(rack, device, value, obs):
         return verdict(hazard and complete and obs.get("egress_unconfirmed") is False,
                        "LOCAL_POWER_ISOLATION", "Local fire with unlocked exit and effective alarm and escape lighting.")
     if device == "sprinkler":
+        if feedback.get("sprinkler", {}).get("commanded") == 1:
+            # Idempotent acknowledgement of an existing request, not a new
+            # start. The writer must still deduplicate commanded=1; retaining
+            # it uses the same interlock as the decision not to withdraw.
+            retaining = (complete and water_isolation_observed(rack, feedback, channels, max_load=.45)
+                         and not (not hazard and not forecast and max(values("smoke")) < 2
+                                  and max(values("temperature")) < 45))
+            return verdict(retaining, "RETAIN_REQUESTED_WATER", "Existing water request still satisfies the hold interlock.")
         ready = (hazard and complete and obs.get("power_isolation_confirmed") is True
                  and water_isolation_observed(rack, feedback, channels))
         return verdict(ready, "ISOLATED_RACK_SPRINKLER", "Local fire, effective breaker and two fresh low-load readings.")

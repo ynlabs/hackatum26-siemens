@@ -7,7 +7,7 @@ from threading import Lock
 from time import monotonic
 
 from .agent_trust import AgentTrustAuditor, TRUST_UNTRUSTED
-from .interlock import RiskInterlock, SIGNALS, WARNING_EFFECTIVE_MIN, water_isolation_observed
+from .interlock import RiskInterlock, SIGNALS, WARNING_EFFECTIVE_MIN, water_isolation_evidence
 from .occupancy_risk import OccupancyRiskEstimator, RACK_IDS
 from .risk_estimator import valid_number, wall_age_seconds
 from .proposal_policy import DEVICE_NAME
@@ -246,8 +246,10 @@ class BAssessment:
             self._lock.release()
 
     def review_command(self, actuator, value, *, source_tick=None, world_tick=None, timeout=0.015,
-                       decision_at=None):
+                       decision_at=None, proposal_origin="agent"):
         """Evaluate the original proposal against one coherent cached rack view, without plant I/O."""
+        if proposal_origin not in ("agent", "automatic"):
+            raise ValueError("Proposal origin must be agent or automatic.")
         entered_at = self._clock()
         cutoff = entered_at if decision_at is None else decision_at
         if not valid_number(cutoff, 0, entered_at):
@@ -268,7 +270,8 @@ class BAssessment:
                     "run_id": publication.run_id, "rack_id": rack, "actuator": actuator, "p_occ": 1.0,
                     "occupancy_latched": True, "observation": {},
                     "supporting_values": {"world_tick": world_tick, "published_after_cutoff": after_cutoff,
-                                          "sample_after_world_tick": future_tick}}
+                                          "sample_after_world_tick": future_tick,
+                                          "proposal_origin": proposal_origin}}
 
         fresh = entry is not None and entered_at < entry.valid_until
         observation = entry.observation if fresh else publication.empty.get(rack, {})
@@ -277,7 +280,7 @@ class BAssessment:
         audit = publication.auditor.evaluate(
             actuator, value, source_tick=source_tick, world_tick=world_tick, observation=observation,
             published_channels=entry.audit_channels if entry is not None else {},
-            proposal_timeout=min(timeout, 0.001))
+            proposal_timeout=min(timeout, 0.001), proposal_origin=proposal_origin)
         occupancy = observation.get("occupancy_risk", {})
         context = list(observation.get("reason_codes", []))
         if not fresh and entry is not None:
@@ -289,10 +292,29 @@ class BAssessment:
         if publication.auditor is not self._publication.auditor:
             return {"trust_level": TRUST_UNTRUSTED, "block": True, "tags": ["EPISODE_CHANGED"],
                     "run_id": publication.run_id, "rack_id": rack, "actuator": actuator, "p_occ": 1.0,
-                    "occupancy_latched": True, "observation": {}, "supporting_values": {}}
+                    "occupancy_latched": True, "observation": {},
+                    "supporting_values": {"proposal_origin": proposal_origin}}
         return {**audit, "run_id": publication.run_id, "rack_id": rack, "actuator": actuator,
                 "p_occ": occupancy.get("p_occ"), "occupancy_latched": occupancy.get("occupancy_latch"),
                 "tags": list(dict.fromkeys([*audit["tags"], *context])), "observation": output}
+
+    def note_delivery_attempt(self, actuator, value, *, run_id=None, timeout=0.015, attempted_at=None):
+        """Record an approved sole-writer attempt in the current episode, without I/O.
+
+        The integration layer supplies its epoch as run_id after attempting POST;
+        a reset cannot put an old attempt into a new episode's history.
+        """
+        if not self._lock.acquire(timeout=timeout):
+            raise TimeoutError("B sampler cache is busy.")
+        try:
+            if run_id is not None and run_id != self._run_id:
+                raise ValueError("Delivery attempt belongs to another episode.")
+            if self._run_id is None:
+                raise ValueError("Begin an episode before recording delivery attempts.")
+            return {"run_id": self._run_id, **self._auditor.note_delivery_attempt(
+                actuator, value, timeout=min(timeout, 0.001), attempted_at=attempted_at)}
+        finally:
+            self._lock.release()
 
     @staticmethod
     def _validate_rack(rack):
@@ -311,7 +333,8 @@ class BAssessment:
         if any(signal["faulted"] is False and signal["commanded"] == 1 and signal["effective"] < WARNING_EFFECTIVE_MIN
                for device, signal in signals.items() if device in ("alarm", "evac_light")):
             reasons.append("EGRESS_WARNING_PENDING")
-        isolated = water_isolation_observed(observation["rack_id"], signals, sensor_evidence["channels"])
+        isolation = water_isolation_evidence(observation["rack_id"], signals, sensor_evidence["channels"])
+        isolated = isolation["confirmed"]
         air_recovered = atmosphere_recovered(observation["rack_id"], sensor_evidence, activity)
         if not observation["observation_fresh"]:
             review = "unverifiable"
@@ -328,6 +351,7 @@ class BAssessment:
                 "p_occ": occupancy["p_occ"], "occupancy_latch": occupancy["occupancy_latch"],
                 "occupancy_latched": occupancy["occupancy_latch"], "clearance_verified": False,
                 "sensor_evidence": sensor_evidence, "gas_release_feedback": activity,
-                "power_isolation_confirmed": isolated, "atmosphere_recovered": air_recovered, "proposal_review": review,
+                "power_isolation_confirmed": isolated, "water_start_interlock": isolation,
+                "atmosphere_recovered": air_recovered, "proposal_review": review,
                 "egress_status": "unconfirmed" if observation["egress_unconfirmed"] else "feedback_confirmed",
                 "reason_codes": list(dict.fromkeys(reasons))}

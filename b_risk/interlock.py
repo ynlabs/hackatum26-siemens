@@ -14,18 +14,48 @@ SIGNALS = ("alarm", "evac_light", "door_lock")
 HORIZON_TICKS = 3
 EGRESS_WINDOW_SECONDS = 8.0
 WARNING_EFFECTIVE_MIN = 0.7
+# Engineering pre-alert margins, not official lethal or fire thresholds.
+# These only request evacuation signals; they do not grant isolation or water.
+EARLY_WARNING_LEVEL = {"temperature": 55.0, "smoke": 15.0}
 
 
 def water_isolation_observed(rack, feedback, channels, *, max_load=0.25):
+    return water_isolation_evidence(rack, feedback, channels, max_load=max_load)["confirmed"]
+
+
+def water_isolation_evidence(rack, feedback, channels, *, max_load=0.25):
+    """Explain every unmet electrical interlock using the same inputs as B.
+
+    This is only an electrical check, not a complete sprinkler permission.
+    Hazard, freshness, proposal history and C review remain required.
+    """
     breaker = feedback.get("power_breaker", {})
-    if (breaker.get("faulted") is not False or breaker.get("commanded") != 1
-            or not valid_number(breaker.get("effective"), 0.95, 1)):
-        return False
+    reasons = []
+    if (breaker.get("faulted") is None or breaker.get("commanded") not in (0, 1)
+            or not valid_number(breaker.get("effective"), 0, 1)):
+        reasons.append("BREAKER_FEEDBACK_UNAVAILABLE")
+    if breaker.get("faulted") is True:
+        reasons.append("BREAKER_FAULTED")
+    elif breaker.get("faulted") is not False and "BREAKER_FEEDBACK_UNAVAILABLE" not in reasons:
+        reasons.append("BREAKER_FEEDBACK_UNAVAILABLE")
+    if breaker.get("commanded") != 1:
+        reasons.append("BREAKER_NOT_REQUESTED")
+    if valid_number(breaker.get("effective"), 0, 1) and breaker["effective"] < .95:
+        reasons.append("BREAKER_EFFECTIVE_LOW")
+    power = {}
     for side in ("top", "bottom"):
         row = channels.get(f"rack{rack}-{side}-power", {})
-        if row.get("state") != "fresh" or not valid_number(row.get("measured_value"), 0, max_load):
-            return False
-    return True
+        value = row.get("measured_value")
+        fresh = row.get("state") == "fresh" and valid_number(value, 0)
+        power[side] = {"state": row.get("state"), "measured_value": value,
+                       "maximum": max_load, "satisfied": fresh and value <= max_load}
+        if not fresh:
+            reasons.append(f"POWER_{side.upper()}_UNAVAILABLE")
+        elif value > max_load:
+            reasons.append(f"POWER_{side.upper()}_TOO_HIGH")
+    return {"confirmed": not reasons, "reason_codes": reasons,
+            "breaker": {key: breaker.get(key) for key in ("commanded", "effective", "faulted")},
+            "minimum_breaker_effective": .95, "power": power}
 
 
 @dataclass(frozen=True)
@@ -175,6 +205,8 @@ class RiskInterlock:
             conditions[name] = {"measured": reading.value, "projected": projected,
                                 "rise_per_tick": rise, "alert_at": ALERT_LEVEL[kind], "sample_tick": reading.tick}
         active = any(row["measured"] >= row["alert_at"] for row in conditions.values())
+        early_warning = any(row["measured"] >= EARLY_WARNING_LEVEL[name.rsplit("-", 1)[-1]]
+                            for name, row in conditions.items())
         forecast = any(row["projected"] is not None and row["measured"] < row["alert_at"] <= row["projected"]
                        for row in conditions.values())
         # Earlier than a single alert threshold, but corroborated by two distinct instruments.
@@ -192,12 +224,15 @@ class RiskInterlock:
             evidence.append("HAZARD_OBSERVATIONS_INCOMPLETE")
         if active:
             evidence.append("SIMULATOR_WARNING_LEVEL_REACHED")
+        if early_warning:
+            evidence.append("EARLY_EVACUATION_WARNING")
         if forecast:
             evidence.append("TREND_CROSSES_SIMULATOR_WARNING_LEVEL")
         if egress_unconfirmed:
             evidence.append("EGRESS_EFFECTIVE_STATE_UNCONFIRMED")
         return {**occupancy, "evidence": evidence, "observation_fresh": bool(conditions),
                 "hazard_active": active, "hazard_projected": forecast, "early_fire_evidence": early_fire,
+                "early_warning": early_warning,
                 "hazard_valid_until": min((rack.latest[k].expires_at for k in conditions), default=None),
                 "feedback_valid_until": rack.actuators_at + self.max_age if feedback else None,
                 "egress_unconfirmed": egress_unconfirmed, "signals": feedback,

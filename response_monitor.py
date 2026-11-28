@@ -89,7 +89,8 @@ class SuppressionMonitor:
             sprinkler = _feedback(details.get(f"rack{rack}-sprinkler"))
             measured = view.get("hazard_active") is True or view.get("early_fire_evidence") is True
             forecast = view.get("hazard_projected") is True
-            if not (previous or measured or forecast or sprinkler["commanded"] == 1):
+            warning = view.get("early_warning") is True
+            if not (previous or measured or forecast or warning or sprinkler["commanded"] == 1):
                 continue
             breaker = _feedback(details.get(f"rack{rack}-power_breaker"))
             channels = _mapping(_mapping(view.get("sensor_evidence")).get("channels"))
@@ -157,19 +158,20 @@ class SuppressionMonitor:
                     requires_attention = True
                 else:
                     state = "monitoring"
-                    reasons.append("PROJECTED_HAZARD_ONLY" if forecast else "NO_HAZARD_OBSERVED")
+                    reasons.append("PROJECTED_HAZARD_ONLY" if forecast else
+                                   "EARLY_WARNING_ONLY" if warning else "NO_HAZARD_OBSERVED")
             self._records[rack] = {
                 "rack_id": rack, "state": state, "observed_at": now,
                 "valid_until": deadline if number(deadline) else None,
                 "observation_fresh": bool(fresh), "hazard_active": measured,
-                "hazard_projected": forecast, "blocked_since": blocked_since,
+                "hazard_projected": forecast, "early_warning": warning, "blocked_since": blocked_since,
                 "elapsed_seconds": round(max(0, now - blocked_since), 3) if blocked_since is not None else 0.0,
                 "requires_attention": requires_attention,
                 "reason_codes": list(dict.fromkeys(reasons)),
                 "breaker": breaker, "sprinkler": sprinkler, "power": power,
                 "isolation_start_confirmed": start_isolated,
                 "isolation_hold_confirmed": hold_isolated,
-                "start_policy_allowed": bool(policy and policy.allowed),
+                "start_policy_allowed": bool(policy and policy.allowed and start_isolated and measured),
                 "start_policy_rule": policy.rule if policy else "OBSERVATION_UNAVAILABLE",
                 "candidate_only": True,
             }
