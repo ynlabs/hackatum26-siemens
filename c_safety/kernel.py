@@ -1,0 +1,247 @@
+"""Deterministic command decisions over detached A/B evidence.
+
+Thresholds are simulator-specific prototype defaults, not real fire guidance.
+No network calls, controller-private truth, or device writes belong here.
+"""
+
+from copy import deepcopy
+from dataclasses import dataclass, field
+from math import isfinite
+import re
+from threading import Lock
+
+DEVICES = frozenset({"alarm", "evac_light", "door_lock", "gas_pump", "sprinkler",
+                     "hvac", "exhaust_fan", "power_breaker"})
+NAME = re.compile(r"rack([1-9]|10)-([a-z_]+)")
+
+
+def number(value, low=0.0, high=float("inf")):
+    try:
+        return type(value) in (int, float) and low <= value <= high and isfinite(value)
+    except OverflowError:
+        return False
+
+
+@dataclass(frozen=True)
+class Command:
+    name: str
+    value: int
+
+    @classmethod
+    def parse(cls, name, value):
+        match = NAME.fullmatch(name) if isinstance(name, str) else None
+        if not match or match[2] not in DEVICES or not number(value, 0, 1) or value not in (0, 1):
+            raise ValueError("Expected rack1..rack10, a known actuator, and binary numeric value (not bool).")
+        return cls(name, int(value))
+
+    @property
+    def rack(self):
+        return int(NAME.fullmatch(self.name)[1])
+
+    @property
+    def device(self):
+        return NAME.fullmatch(self.name)[2]
+
+
+@dataclass(frozen=True)
+class Evidence:
+    """Receipt times share the proxy process's monotonic clock.
+
+    A owns replay/tick deduplication before publishing. Do not refresh receipt
+    times when republishing an old upstream response. Reset epoch per episode.
+    """
+    rack_id: int
+    epoch: str
+    sensors: dict = field(default_factory=dict)
+    actuators: dict = field(default_factory=dict)
+    personnel: dict = field(default_factory=dict)
+    sensor_received_at: float | None = None
+    actuator_received_at: float | None = None
+    personnel_received_at: float | None = None
+
+    def fresh(self, received, now, max_age):
+        return number(now) and number(received) and 0 <= now - received < max_age
+
+    def pair(self, kind, now, max_age):
+        if not self.fresh(self.sensor_received_at, now, max_age):
+            return None
+        readings, qualities = self.sensors.get("readings", {}), self.sensors.get("quality", {})
+        result = []
+        for side in ("top", "bottom"):
+            name = f"rack{self.rack_id}-{side}-{kind}"
+            value, q = readings.get(name), qualities.get(name)
+            minimum = -100 if kind == "temperature" else 0
+            maximum = {"smoke": 100, "oxygen": 100, "gas_agent": 100,
+                       "humidity": 100, "temperature": 2000}.get(kind, float("inf"))
+            if not number(value, minimum, maximum) or not isinstance(q, dict) or q.get("status") != "good":
+                return None
+            age, tick = q.get("age_seconds"), q.get("sample_tick")
+            if (not number(age) or type(tick) is not int or tick < 0
+                    or age + now - self.sensor_received_at >= max_age):
+                return None
+            result.append(value)
+        return tuple(result)
+
+    def feedback(self, device, now, max_age):
+        if not self.fresh(self.actuator_received_at, now, max_age):
+            return None
+        row = self.actuators.get("details", {}).get(f"rack{self.rack_id}-{device}")
+        if (not isinstance(row, dict) or row.get("faulted") is not False
+                or not number(row.get("effective"), 0, 1)
+                or not number(row.get("commanded"), 0, 1) or row["commanded"] not in (0, 1)):
+            return None
+        return row
+
+    def effective(self, device, value, now, max_age):
+        row = self.feedback(device, now, max_age)
+        return row is not None and row["commanded"] == value and (
+            row["effective"] >= .99 if value else row["effective"] <= .01)
+
+
+class SnapshotStore:
+    """Atomic detached snapshots; episode resets cannot silently reuse old evidence."""
+    def __init__(self, epoch="initial"):
+        self.epoch = epoch
+        self._lock = Lock()
+        self._racks = {}
+        self._samples = {}
+
+    def reset(self, epoch):
+        with self._lock:
+            self.epoch, self._racks = epoch, {}
+            self._samples = {}
+
+    def publish(self, evidence):
+        if type(evidence.rack_id) is not int or not 1 <= evidence.rack_id <= 10:
+            raise ValueError("Invalid rack.")
+        evidence = deepcopy(evidence)
+        for key in ("sensor_received_at", "actuator_received_at", "personnel_received_at"):
+            stamp = getattr(evidence, key)
+            if stamp is not None and not number(stamp):
+                raise ValueError("Invalid receipt timestamp.")
+        with self._lock:
+            if evidence.epoch != self.epoch:
+                raise ValueError("Episode mismatch; reset the store explicitly.")
+            previous = self._racks.get(evidence.rack_id)
+            if previous:
+                for key in ("sensor_received_at", "actuator_received_at", "personnel_received_at"):
+                    old, new = getattr(previous, key), getattr(evidence, key)
+                    if old is not None and new is not None and new < old:
+                        raise ValueError("Out-of-order evidence.")
+                old_version, new_version = previous.sensors.get("version"), evidence.sensors.get("version")
+                if type(old_version) is int and type(new_version) is int and new_version < old_version:
+                    raise ValueError("Version regression requires an explicit episode reset.")
+            updates = {}
+            for name, quality in evidence.sensors.get("quality", {}).items():
+                if not isinstance(quality, dict) or quality.get("status") != "good":
+                    continue
+                tick, age = quality.get("sample_tick"), quality.get("age_seconds")
+                stamp, value = evidence.sensor_received_at, evidence.sensors.get("readings", {}).get(name)
+                if type(tick) is not int or tick < 0 or not number(age) or stamp is None:
+                    continue
+                key, old = (evidence.rack_id, name), self._samples.get((evidence.rack_id, name))
+                if old and tick < old[0]:
+                    raise ValueError("Sample tick regression requires an episode reset.")
+                if old and tick == old[0]:
+                    if value != old[1]:
+                        quality["status"] = "stale"
+                        continue
+                    # Re-fetching the same tick must not renew its lifetime.
+                    age = max(age, old[3] + stamp - old[2])
+                    quality["age_seconds"] = age
+                updates[key] = (tick, value, stamp, age)
+            self._samples.update(updates)
+            self._racks[evidence.rack_id] = evidence
+
+    def current(self, rack):
+        with self._lock:
+            return deepcopy(self._racks.get(rack, Evidence(rack, self.epoch)))
+
+
+@dataclass(frozen=True)
+class Decision:
+    outcome: str
+    code: str
+    reason: str
+    epoch: str
+    version: int | None
+    decided_at: float
+    valid_until: float
+    requirements: tuple[str, ...] = ()
+    suggest_signaling: bool = False
+
+    @property
+    def allowed(self):
+        return self.outcome == "allow"
+
+
+class Policy:
+    """Conservative local kernel, deliberately incomplete for competition scoring.
+
+    No approval of gas discharge, door locking, or power restoration in v1.
+    No claim that sensor thresholds establish physical safety.
+    """
+    def __init__(self, max_age=2.0, decision_ttl=.25):
+        if not number(max_age, .001) or not number(decision_ttl, .001):
+            raise ValueError("Positive finite timing parameters required.")
+        self.max_age, self.decision_ttl = max_age, decision_ttl
+
+    def evaluate(self, name, value, evidence, now):
+        def result(outcome, code, reason, requirements=(), signal=False):
+            return Decision(outcome, code, reason, evidence.epoch, evidence.sensors.get("version"),
+                            now, now + self.decision_ttl, tuple(requirements), signal)
+        try:
+            cmd = Command.parse(name, value)
+        except ValueError as exc:
+            return result("block", "INVALID_COMMAND", str(exc))
+        if cmd.rack != evidence.rack_id:
+            return result("block", "RACK_MISMATCH", "Evidence belongs to another rack.")
+        d, v = cmd.device, cmd.value
+        if d in ("alarm", "evac_light") and v == 1:
+            return result("allow", "ENABLE_EGRESS_SIGNAL", "Enable an evacuation signal; verify actual feedback afterward.")
+        if d == "door_lock" and v == 0:
+            return result("allow", "UNLOCK_EGRESS", "Request unlocked egress; this does not establish that escape is possible.")
+        temp = evidence.pair("temperature", now, self.max_age)
+        smoke = evidence.pair("smoke", now, self.max_age)
+        hazard = bool((temp and max(temp) >= 60) or (smoke and max(smoke) >= 20))
+        if d == "door_lock":
+            return result("block", "LOCKING_NOT_SUPPORTED", "V1 has no verified clearance or global escape-route model.", signal=hazard)
+        if d == "gas_pump" and v == 1:
+            return result("block", "GAS_CLEARANCE_UNVERIFIED", "B's possibly_occupied/checkable/feedback_confirmed is not proof of an empty zone.", signal=hazard)
+        if d == "gas_pump" and v == 0:
+            return result("allow", "STOP_GAS_DISCHARGE", "Stop further discharge; residual agent and fire still need monitoring.")
+        if d in ("alarm", "evac_light"):
+            return result("block", "SIGNAL_RELEASE_UNVERIFIED", "No validated incident-release protocol exists in v1.")
+        if d == "power_breaker" and v == 0:
+            return result("block", "RECOVERY_NOT_VERIFIED", "Dryness, residual heat and recovery clearance are not established.")
+        if not temp or not smoke:
+            return result("block", "HAZARD_EVIDENCE_INCOMPLETE", "Fresh good top/bottom temperature and smoke are required.")
+        if d == "power_breaker":
+            if not hazard:
+                return result("block", "NO_HAZARD_FOR_POWER_CUT", "Avoid unsupported service shutdown.")
+            if not evidence.effective("evac_light", 1, now, self.max_age):
+                return result("defer", "EGRESS_LIGHT_NOT_CONFIRMED", "Wait for effective evacuation lighting before power isolation.", ("evac_light_effective",), True)
+            return result("allow", "ISOLATE_HAZARDOUS_RACK", "Local power isolation with effective evacuation lighting.")
+        if d == "sprinkler":
+            if v == 0:
+                return result("block", "SUPPRESSION_RELEASE_UNVERIFIED", "Low measurements alone do not prove fire extinction.", signal=hazard)
+            if not hazard:
+                return result("block", "NO_HAZARD_FOR_WATER", "No measured hazard justifies water damage.")
+            power = evidence.pair("power", now, self.max_age)
+            if not evidence.effective("power_breaker", 1, now, self.max_age) or power is None or max(power) > .5:
+                return result("defer", "POWER_NOT_CONFIRMED_OFF", "Require healthy effective breaker and fresh low top/bottom power readings.", ("breaker_effective", "power_low"), True)
+            return result("allow", "WATER_AFTER_POWER_ISOLATION", "Local water interlock satisfied; water still damages assets.")
+        if d == "hvac":
+            if v == 1 and max(smoke) >= 20:
+                return result("block", "SMOKE_RECIRCULATION_RISK", "Do not recirculate observed smoke.", signal=True)
+            if v == 0 and not hazard:
+                return result("block", "COOLING_STOP_UNJUSTIFIED", "No measured hazard justifies stopping cooling.")
+            return result("allow", "HVAC_LOCAL_INTERLOCK", "Local measured smoke/cooling condition permits this request.")
+        if d == "exhaust_fan":
+            if v == 0:
+                return result("block", "VENTILATION_STOP_UNVERIFIED", "Stopping ventilation needs an approved treatment plan.", signal=hazard)
+            oxygen, agent = evidence.pair("oxygen", now, self.max_age), evidence.pair("gas_agent", now, self.max_age)
+            if oxygen is None or agent is None or not evidence.effective("gas_pump", 0, now, self.max_age):
+                return result("block", "VENTILATION_EVIDENCE_INCOMPLETE", "Require air measurements and confirmed stopped gas discharge.", signal=hazard)
+            return result("block", "VENTILATION_PLAN_REQUIRED", "Purging can alter suppression and fire growth; global plan is not implemented.", signal=hazard)
+        return result("block", "UNSUPPORTED_TRANSITION", "No verified rule covers this transition.")

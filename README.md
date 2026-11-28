@@ -1,6 +1,19 @@
 # hackatum26-siemens
 Siemens Challenge – hackaTUM 2026
 
+## C 独立开发分支
+
+新增的 C 安全执行层位于 `c_safety/`。原有 A/B 模块和默认模板接口保持原样。
+该模块需要显式接入，不会因导入代码就开始控制机房。
+
+详见 [C 的方案、接口、运行与讲解说明](docs/C_HANDOFF.md)。
+
+```bash
+python -m pip install -r requirements.txt
+python -B -m unittest discover -s tests -v
+python -B -m c_safety.demo
+```
+
 ## A、B、C 接口
 
 将仓库中的五个 Python 模块放在官方 `participant_architecture_examples/proxy_example.py` 同一目录，或将仓库根目录加到代理进程的 `PYTHONPATH`。在团队使用的模板中，用下面的导入替换原 `example_command_decision` 函数定义。模板负责 HTTP 响应与转发。
