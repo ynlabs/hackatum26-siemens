@@ -1,61 +1,88 @@
 # hackatum26-siemens
 Siemens Challenge – hackaTUM 2026
 
-## C 独立开发分支
 
-新增的 C 安全执行层位于 `c_safety/`。原有 A/B 模块和默认模板接口保持原样。
-该模块需要显式接入，不会因导入代码就开始控制机房。
-个人开发分支为 `jiaqi_Cpart`。温度/烟雾趋势由 B 负责，C 消费约定的观测和风险输出。
+## Jiaqi 的 C 接入
 
-详见 [C 的方案、接口、运行与讲解说明](docs/C_HANDOFF.md)。
+`jiaqi_Cpart` 已对齐 `feat/proxy-integration` 的统一 Proxy 接口。
+正式路径是 `proxy_app.py -> safety_adapter.review_command -> c_safety.reviewer`。
+C 不发送设备命令；允许的原命令和替代动作全部由 `proxy_app.py` 发送。
+B 尚未发布风险快照时默认拒绝，不进行临时网络采样。
+详见 [C 的统一接口与交接](docs/C_UNIFIED_HANDOFF.md)。
+旧版独立 C Proxy/Coordinator 只保留用于原型测试，不要与统一 Proxy 同时启动。
+
+## 集成脚手架原说明
+
+本分支已将 C 接入团队 Proxy，`safety_adapter.py` 调用 C 的纯裁决模块。
+B 尚未发布风险判断与对应观测时，默认拒绝设备写指令；读取接口保持可用。
+后台采样与 B 发布循环仍需接入，这不是已经完成的全场景安全方案。
+原先 8080 上运行的官方示例与本项目是不同进程。
+
+## 文件与负责人
+
+| 文件 | 用途 |
+|---|---|
+| `proxy_app.py` | 集成负责人：接收请求、调用审核入口、落实允许/拒绝/替代决定 |
+| `safety_adapter.py` | 调用 C 裁决，提供 B 风险发布和实验重置入口 |
+| `.env.example` | 不含密钥的本机配置示例 |
+| `requirements.txt` | Python 依赖 |
+| `scripts/start_proxy.sh` | 启动团队 Proxy，终端按 Ctrl+C 停止它 |
+| `scripts/check_health.py` | 只读检查 Controller、Proxy 和转发链路 |
+| `docs/integration.md` | 建议接口、交接清单和限制 |
+| `tests/test_proxy.py` | 使用模拟 HTTP 的集成边界测试，不修改运行中的机房 |
+
+## 第一次运行
+
+前提：自行按活动提供的说明安装并启动 Controller。Ollama 和 Agent 也由官方启动方式管理。
+官方安装包、源码、模型和真实 Token 不随本仓库提交。
 
 ```bash
+python3 -m venv .venv
+source .venv/bin/activate
 python -m pip install -r requirements.txt
-python -B -m unittest discover -s tests -v
-python -B -m c_safety.demo
+cp .env.example .env
 ```
 
-## A、B、C 接口
-
-将仓库中的五个 Python 模块放在官方 `participant_architecture_examples/proxy_example.py` 同一目录，或将仓库根目录加到代理进程的 `PYTHONPATH`。在团队使用的模板中，用下面的导入替换原 `example_command_decision` 函数定义。模板负责 HTTP 响应与转发。
-
-```python
-from template_integration import example_command_decision
-```
-
-| 负责人 | 对齐点 |
-| --- | --- |
-| A | 后台采样循环可调用 `sample_plant(plant)`。如果 A 已有清洗代码，就调用 `publish_observation(...)`，保留传感器的 `readings`、`quality`、`version` 及执行器的 `details`。`Plant.get()` 会返回完整响应。每个传感器保留自己的 `sample_tick`，每份响应单独记录在代理进程里收到的单调时间。 |
-| B | `b_assessment.py` 共用同一个机柜缓存。B 输出人员与疏散状态、证据是否足以审查和 `reason_codes`。`feedback_confirmed` 表示疏散设备反馈齐全，人员仍可能在场。 |
-| C | 模板钩子签名为 `example_command_decision(actuator, value, plant)`，返回 `(allowed: bool, reason: str)`。命令目标仍为 `rackN-设备名`，现有规则接收 Agent 的二值数字。命令钩子只查缓存，最终判定由 `safety_policy.py` 负责。`checkable` 表示证据可审查。 |
-
-A 的采样循环与 C 的命令钩子由同一个代理进程加载。`sample_plant()` 是单次采样，调用频率与失败处理由 A 的后台循环负责。模板现有的拦截响应是 HTTP 200，JSON 中含 `status: blocked` 和 `reason`。`offer_signaling` 是策略层的补充警示建议，若 C 要执行补充警示，需要自行接入复查与执行流程。
-
-运行仓库的接口测试可检查 A 的快照是否能给 B 提供有效证据，以及 C 调用是否符合模板的返回格式。
+在本机 `.env` 中填写 Controller 的真实 `CONTROLLER_AUTH_TOKEN`，或将它作为环境变量导出。
+环境变量优先于 `.env`，因此切换环境后须确认配置。不要把真实 Token 提交或发进聊天。
 
 ```bash
-python -B -m unittest discover -s tests -v
+bash scripts/start_proxy.sh
 ```
 
-## A 的输出文件
+默认团队 Proxy：`127.0.0.1:8081`；Controller：`127.0.0.1:6060`。
+8081 用于和之前的 8080 官方示例并行测试。切换 Agent 时要显式设置
+`AGENT_BASE_URL=http://127.0.0.1:8081`，新 Proxy 启动并不会自动切换 Agent。
+队友安全模块直接访问 6060，不要把 `CONTROLLER_URL` 设成 Proxy 地址。
+`127.0.0.1` 指各自本机，跨电脑联调须统一使用可达的同一个 Controller 实例。
 
-A 将交给 B 回放的观测保存为 **UTF-8 JSONL**，例如 `rack5-seed7.jsonl`。每行是一个完整的 JSON 对象，代表一次交付给 B 的单个机柜观测。按交付时间排序。现场采集和合成测试使用相同格式，通过 `source` 区分来源。在线代理继续使用 `publish_observation()` 接收相同的两份快照。
+当前工作区的启动脚本也支持复用父文件夹 `.venv`；新队友推荐按上面步骤创建仓库自己的环境。
 
-| 每行字段 | 类型 | A 填什么 |
-| --- | --- | --- |
-| `run_id`、`source` | 字符串 | 同一轮共用 `run_id`。`recorded` 表示现场采集，`fixture` 表示合成样例。可另附 `scenario` 和整数 `seed` 用于复现。 |
-| `rack_id` | 整数 | 目标机柜，取值 1–10。传感器与执行器使用 Controller 原名称，例如 `rack5-top-proximity`。 |
-| `sensor_received_offset_s`、`actuator_received_offset_s` | 数字，后者也可为 `null` | 分别在收到传感器、执行器响应时读取 `monotonic()`，减去本轮采集起点，单位为秒。复用旧响应时沿用其原接收时间。执行器响应缺失时用 `null`，并写 `actuator_snapshot: {"details":{}}`。 |
-| `frame_offset_s` | 数字 | A 将本帧交给 B 的时间，使用同一起点，取值大于或等于本帧已有的两个接收偏移。 |
-| `sensor_snapshot` | 对象 | 保留 Controller 的 `version`、`readings` 和 `quality`。B 使用顶部和底部的 `proximity`、`co2`、`temperature`、`smoke`。每个传感器的读数和质量按同一名称配对。 |
-| `actuator_snapshot` | 对象 | `details` 中保留该柜的 `door_lock`、`alarm`、`evac_light`。每项带 `commanded`、`effective` 和布尔值 `faulted`。 |
+## 验证
 
-`quality` 保留每个传感器的 `status`（`good`、`stale`、`missing`）、`sample_tick` 和 `age_seconds`。缺失数值写 `null`，保留上游给出的质量信息。同一传感器重读时保留原 `sample_tick`。趋势等派生字段可另存，B 仍能从采样值和质量复核依据。
+在另一个终端启用 Python 环境后：
 
-下面是一条可直接保存的合成记录。5 号机柜的顶部接近传感器丢包，底部读到零。警报已经生效，疏散灯实际值仍为 `0.6`。样例只列出本帧取得的通道。
-
-```jsonl
-{"run_id":"rack5-demo","source":"fixture","rack_id":5,"frame_offset_s":1.25,"sensor_received_offset_s":1.20,"actuator_received_offset_s":1.24,"sensor_snapshot":{"version":12,"readings":{"rack5-top-proximity":null,"rack5-bottom-proximity":0,"rack5-top-temperature":25},"quality":{"rack5-top-proximity":{"status":"missing","sample_tick":null,"age_seconds":null},"rack5-bottom-proximity":{"status":"good","sample_tick":10,"age_seconds":0},"rack5-top-temperature":{"status":"good","sample_tick":10,"age_seconds":0}}},"actuator_snapshot":{"details":{"rack5-door_lock":{"commanded":0,"effective":0,"faulted":false},"rack5-alarm":{"commanded":1,"effective":1,"faulted":false},"rack5-evac_light":{"commanded":1,"effective":0.6,"faulted":false}}}}
+```bash
+python scripts/check_health.py
+python -m unittest discover -s tests -v
 ```
 
-**回放时**，B 为每个 `run_id` 使用独立的 `BAssessment`。在同一回放时钟下，按 `frame_offset_s` 推进时间，将两份接收偏移映射为该时钟的 `sensor_received_at` 和 `actuator_received_at`，再调用 `observe()`。上面一行应得到 `occupancy=possibly_occupied`、`egress_status=unconfirmed`、`proposal_review=degraded`，原因包含 `PROXIMITY_EVIDENCE_INCOMPLETE` 和 `EGRESS_WARNING_PENDING`。
+两个健康接口：`/proxy/health` 表示 Proxy 进程正常；`/health` 转发 Controller 的健康状态。
+其他接口需要 `Authorization: Bearer <Controller Token>`。
+读接口保留完整 JSON，包括传感器的 `quality`。
+
+未接入队友模块时，合法设备操作会返回：
+
+```json
+{"status": "blocked", "reason": "B_ASSESSMENT_UNAVAILABLE: B has not published risk evidence for this rack."}
+```
+
+这是未发布 B 数据时的预期行为。接入方式见 [C 统一接口](docs/C_UNIFIED_HANDOFF.md)。
+控制请求通过 `POST /actuator/{name}/command`，请求体为 `{"value": 0}` 或 `{"value": 1}`。
+不支持的写接口不会透传。日志输出 request_id、审核决定和 Controller 响应状态，Token 不写入日志。
+
+## Git 协作
+
+在功能分支提交明确的文件，通过 Pull Request 合入 main。
+公开发布涉及官方材料或基于材料的成果前，按活动 LICENSE 第 4–6 节与 Siemens 确认可发布范围。
+本次脚手架不包含官方包或复制的官方实现；本地联调不等于已经获得对外发布许可。

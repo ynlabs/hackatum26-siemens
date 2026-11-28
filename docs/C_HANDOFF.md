@@ -1,5 +1,8 @@
 # C：拦截、替代与执行确认
 
+> 本文记录此前独立 C 原型。最新统一流程以 [C_UNIFIED_HANDOFF.md](C_UNIFIED_HANDOFF.md)
+> 为准：C 只裁决，A 的 Proxy 唯一执行。本文旧 Coordinator 的能力不自动适用于统一链路。
+
 ## 交付范围
 
 本分支是独立、可测试的 C 原型，不修改原有 A/B 五个模块，也不自动替换团队代理。

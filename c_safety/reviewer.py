@@ -1,0 +1,160 @@
+"""C's read-only decision adapter for A's unified Proxy.
+
+B publishes its result together with the exact A observation used to compute it.
+No HTTP, worker, sampling, or device writes are performed in this module.
+"""
+from copy import deepcopy
+from dataclasses import dataclass
+import json
+import logging
+import re
+from threading import RLock
+from time import monotonic
+
+from .kernel import Command, Evidence, Policy, SnapshotStore, number
+
+CODE = re.compile(r"[A-Z][A-Z0-9_]{0,79}")
+FIRST_RESPONSE = frozenset({("alarm", 1), ("evac_light", 1), ("door_lock", 0), ("gas_pump", 0)})
+
+
+@dataclass(frozen=True)
+class AssessedObservation:
+    risk: dict
+    evidence: Evidence
+    assessed_at: float
+    controller_url: str
+
+
+class UnifiedReviewer:
+    def __init__(self, *, policy=None, clock=monotonic, audit=None):
+        self.policy, self.clock = policy or Policy(), clock
+        self.audit = audit or self._default_audit
+        self._lock = RLock()
+        self._store = None
+        self._assessments = {}
+
+    @staticmethod
+    def _default_audit(event):
+        logging.getLogger("c_safety.review").info(json.dumps(event, ensure_ascii=False))
+
+    def reset(self, epoch):
+        """Call after A confirms an upstream run reset; also clear B history."""
+        if not isinstance(epoch, str) or not epoch:
+            raise ValueError("A non-empty episode ID is required.")
+        with self._lock:
+            self._store = SnapshotStore(epoch)
+            self._assessments.clear()
+
+    def publish(self, risk, evidence, *, assessed_at, source_version, controller_url):
+        """Atomic B->C handoff; receipt times use the same process clock.
+
+        source_version is copied from A's input when B computes the result,
+        not from an unrelated/latest observation at publication time.
+        """
+        now = self.clock()
+        if not isinstance(evidence, Evidence) or not isinstance(risk, dict):
+            raise ValueError("Expected a B assessment and the corresponding Evidence.")
+        if (type(risk.get("rack_id")) is not int or risk["rack_id"] != evidence.rack_id
+                or type(source_version) is not int or source_version < 0
+                or source_version != evidence.sensors.get("version")):
+            raise ValueError("B assessment must match the rack and A source version.")
+        if (not number(assessed_at) or assessed_at > now
+                or any(t is not None and (not number(t) or t > assessed_at)
+                       for t in (evidence.sensor_received_at, evidence.actuator_received_at))):
+            raise ValueError("Invalid assessment or receipt times.")
+        if risk.get("occupancy") not in ("presence_indicated", "possibly_occupied"):
+            raise ValueError("V1 accepts no unverified empty-room certificate.")
+        if risk.get("proposal_review") not in ("checkable", "degraded", "unverifiable"):
+            raise ValueError("Unknown evidence review status.")
+        if any(type(risk.get(k)) is not bool for k in ("hazard_active", "hazard_projected")):
+            raise ValueError("B must provide explicit active/projected hazard booleans.")
+        codes = risk.get("reason_codes", [])
+        if (not isinstance(codes, list) or len(codes) > 32
+                or any(not isinstance(c, str) or not CODE.fullmatch(c) for c in codes)):
+            raise ValueError("Expected bounded B reason codes, not arbitrary log content.")
+        if not isinstance(controller_url, str) or not controller_url:
+            raise ValueError("The observation source controller must be identified.")
+        with self._lock:
+            if self._store is None:
+                self.reset(evidence.epoch)
+            old = self._assessments.get(evidence.rack_id)
+            if old and (assessed_at < old.assessed_at or controller_url.rstrip("/") != old.controller_url):
+                raise ValueError("Out-of-order B result or changed controller; reset explicitly.")
+            self._store.publish(evidence)
+            self._assessments[evidence.rack_id] = AssessedObservation(
+                deepcopy(risk), self._store.current(evidence.rack_id), assessed_at, controller_url.rstrip("/"))
+
+    @staticmethod
+    def _redact(value, token):
+        if isinstance(value, str):
+            return value.replace(token, "[redacted]") if token else value
+        if isinstance(value, dict):
+            return {k: UnifiedReviewer._redact(v, token) for k, v in value.items()}
+        if isinstance(value, list):
+            return [UnifiedReviewer._redact(v, token) for v in value]
+        return value
+
+    def review_command(self, command, *, controller_url, token):
+        """Exact A contract: allow/block/replace, reason, actions. Never send."""
+        def result(decision, code, reason, actions=None, entry=None):
+            actions = actions or []
+            event = {"event": "c_intercept" if decision in ("block", "replace") else "c_allow",
+                     "decision": decision, "reason_code": code, "reason": reason,
+                     "command": command if isinstance(command, dict) else None,
+                     "original_blocked": decision != "allow", "actions": actions,
+                     "at": self.clock()}
+            if entry:
+                event.update(epoch=entry.evidence.epoch, source_version=entry.evidence.sensors.get("version"),
+                             b_reason_codes=entry.risk.get("reason_codes", []))
+            try:
+                self.audit(self._redact(event, token))
+            except Exception:
+                return {"decision": "block", "reason": "C_AUDIT_UNAVAILABLE: Decision audit failed.", "actions": []}
+            return {"decision": decision, "reason": f"{code}: {reason}", "actions": actions}
+
+        if not isinstance(command, dict) or set(command) != {"name", "value"}:
+            return result("block", "INVALID_COMMAND", "Expected only name and binary value.")
+        try:
+            cmd = Command.parse(command["name"], command["value"])
+        except ValueError:
+            return result("block", "INVALID_COMMAND", "Unknown rack/device or invalid binary value.")
+        with self._lock:
+            entry = deepcopy(self._assessments.get(cmd.rack))
+        if entry is None:
+            return result("block", "B_ASSESSMENT_UNAVAILABLE", "B has not published risk evidence for this rack.")
+        now, evidence, risk = self.clock(), entry.evidence, entry.risk
+        if controller_url.rstrip("/") != entry.controller_url:
+            return result("block", "CONTROLLER_MISMATCH", "B evidence is from a different controller.", entry=entry)
+        if not 0 <= now - entry.assessed_at < self.policy.max_age:
+            return result("block", "B_ASSESSMENT_STALE", "B risk assessment is expired or from the future.", entry=entry)
+        try:
+            if risk["proposal_review"] == "unverifiable" and (cmd.device, cmd.value) not in FIRST_RESPONSE:
+                return result("block", "B_EVIDENCE_UNVERIFIABLE", "B cannot verify the evidence for this operation.", entry=entry)
+            decision = self.policy.evaluate(cmd.name, cmd.value, evidence, now)
+            b_hazard = risk["hazard_active"] or risk["hazard_projected"]
+            if decision.allowed:
+                if (cmd.device in ("sprinkler", "power_breaker") and cmd.value == 1 and not b_hazard):
+                    return result("block", "B_HAZARD_NOT_CONFIRMED", "B has not indicated a hazard justifying suppression or power isolation.", entry=entry)
+                return result("allow", decision.code, decision.reason, entry=entry)
+            # A's interface has no defer: return block/replace with WAIT reason.
+            # No dependent power-off->water sequence is placed in one actions list.
+            temperature = evidence.pair("temperature", now, self.policy.max_age)
+            smoke = evidence.pair("smoke", now, self.policy.max_age)
+            if b_hazard and temperature is not None and smoke is not None:
+                actions = []
+                for device, value in (("alarm", 1), ("evac_light", 1), ("door_lock", 0), ("gas_pump", 0)):
+                    feedback = evidence.feedback(device, now, self.policy.max_age)
+                    # Pending/satisfied/faulted actions are not blindly resent.
+                    if feedback is None or feedback["commanded"] == value:
+                        continue
+                    if device == "gas_pump" and not (feedback["commanded"] == 1 or feedback["effective"] > .01):
+                        continue
+                    name = f"rack{cmd.rack}-{device}"
+                    checked = self.policy.evaluate(name, value, evidence, now)
+                    if checked.allowed:
+                        actions.append({"name": name, "value": value})
+                if actions:
+                    return result("replace", decision.code, decision.reason + " Original denied; use reviewed first-response actions only.", actions, entry)
+            return result("block", decision.code, decision.reason, entry=entry)
+        except Exception:
+            return result("block", "C_POLICY_ERROR", "C could not safely review this operation.", entry=entry)
