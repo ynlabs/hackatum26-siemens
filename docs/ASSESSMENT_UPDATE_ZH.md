@@ -56,9 +56,10 @@
 | early_fire | 42 | 关 | 100.00 | 0.00 | 80.00 | 0 |
 | early_fire | 7 | 开 | 100.00 | 89.60 | 97.92 | 0 |
 | occupied_fire | 42 | 开 | 0.00 | 79.80 | 15.96 | 3 |
-| late_fire | 42 | 开 | 0.00 | 36.55 | 7.31 | 4 |
+| late_fire | 42 | 开 | 0.00 | 32.31 | 6.46 | 4 |
 
 early_fire/42 在官方 tick 11 出现 `suppressed_by_water`。
+此表来自包含撤水振荡修复的最终复测；五组均无采样失败。
 occupied_fire/late_fire 的死亡在评分记录中均为 fatality_tick=0，不能表述为所有场景达到零伤亡。
 以上是主动响应开关对照，不能当作完整 Agent 的有/无 Proxy 对照或现场实测成绩。
 
