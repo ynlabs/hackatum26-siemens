@@ -44,6 +44,12 @@ python proxy_app.py
 `AGENT_TOKEN` 使用同一个 Controller token。Agent 在另一台机器/VM 时应使用可达的主机地址，
 并相应配置 `PROXY_HOST`。真实 token 不写入代码、命令示例或 Git。
 
+### 实时决策页面
+
+启动本分支的 `python proxy_app.py` 后打开 [AEGIS Live Decision Monitor](http://127.0.0.1:8081/aegis/ui)，输入本机已配置的 Controller token。页面每秒读取一次 `GET /aegis/decisions`，从本进程的 JSONL 审计中按请求 ID 关联原提案、B 风险审查、C 裁决、替代动作和执行回读。默认显示 Agent proposals，切换到 Automatic response 可查看后台动作。点击一条指令可固定查看它的详情，再点一次恢复跟随最新提案。尚未提交给代理的模型推理不会产生审计记录。
+
+页面显示当前轮次及无法归属轮次的请求，每种来源最多保留最近 60 条。日志缺失、积压、记录不完整和观测离线均有独立提示。标记“已接收”表示 Controller 接受了命令；设备是否到位以该次回读为准。浏览器仅在当前页面内存中保存 token，读监控页不会向设备发命令。
+
 只有运行 `python proxy_app.py` 才启动后台采样；导入文件与 `create_app()` 不会自动启动。
 当前只支持一个进程，不使用 Flask reloader 或多个 worker。
 **运行团队 Proxy 时不需要另起 A 的命令行服务，也不要调用 `runtime.a.start()`。**
