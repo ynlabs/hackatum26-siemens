@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark"><title>AEGIS · Live Decision Monitor</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='decisions.css') }}">
+  <script src="{{ url_for('static', filename='decisions.js') }}" defer></script>
+</head>
+<body>
+<header><div class="wrap brandbar"><div class="identity"><span class="mark" aria-hidden="true"></span><strong>AEGIS</strong><span class="division">SIEMENS / SAFETY LAYER</span></div><span id="connection" class="badge neutral" role="status">Disconnected</span></div></header>
+<main class="wrap">
+  <div class="heading"><div><h1>Live Decision Monitor</h1><p class="sub">Follow each command from the agent’s proposal through safety review to device feedback.</p></div><div class="metadata"><span id="episode">Episode —</span><span id="updated">Last synced —</span></div></div>
+  <form id="login" class="login"><label for="token">Controller bearer token</label><input id="token" type="password" autocomplete="off" placeholder="Enter token" required><button class="primary" type="submit">Connect</button><span id="auth-msg" role="status">The token stays in this tab until you reload or close it.</span></form>
+  <div id="notice" class="notice" role="status" hidden></div>
+  <section class="panel focus" aria-labelledby="focus-title">
+    <div class="section-head"><h2 id="focus-title">Latest proposal</h2><span id="focused-at" class="mono muted">—</span></div>
+    <div class="stages">
+      <div class="stage"><div class="stage-head"><span class="symbol mint">↗</span><h3 id="source-title">Agent proposal</h3></div><strong id="proposal">Awaiting proposal</strong><p id="target" class="muted">Rack commands appear here when they reach the proxy.</p></div>
+      <div class="stage"><div class="stage-head"><span class="symbol amber">◇</span><h3>Safety verdict</h3></div><strong id="verdict">—</strong><p id="explanation" class="muted">Awaiting risk assessment and policy review.</p></div>
+      <div class="stage"><div class="stage-head"><span class="symbol blue">⇄</span><h3>Execution feedback</h3></div><strong id="delivery">—</strong><p id="feedback" class="muted">Awaiting controller feedback.</p></div>
+    </div>
+    <div id="evidence" class="evidence" hidden></div>
+  </section>
+  <section class="panel history" aria-labelledby="history-title">
+    <div class="section-head"><div class="group"><h2 id="history-title">Decision history</h2><span id="count" class="count">0</span></div><button id="pause" type="button" disabled>Pause updates</button></div>
+    <div class="toolbar"><div class="tabs" role="group" aria-label="Request source"><button data-source="agent" aria-pressed="true">Agent proposals</button><button data-source="automatic" aria-pressed="false">Automatic response</button><button data-source="all" aria-pressed="false">All</button></div><div class="filters"><label for="rack">Rack</label><select id="rack"><option value="">All racks</option></select><label for="decision">Verdict</label><select id="decision"><option value="">All verdicts</option><option value="allow">Allowed</option><option value="block">Blocked</option><option value="replace">Replaced</option><option value="pending">Pending</option></select></div></div>
+    <div class="tablewrap"><table><thead><tr><th>Time</th><th>Source</th><th>Rack</th><th>Proposed command</th><th>Safety verdict</th><th>Delivery</th></tr></thead><tbody id="records"></tbody></table></div>
+    <div id="empty" class="empty"><span aria-hidden="true" class="empty-mark">≡</span><strong>Awaiting connection</strong><p>Connect to see requests from the current episode.</p></div>
+  </section>
+  <div class="foot"><span id="observation">Controller data —</span><span>Updates every second · Up to 60 requests per source</span></div>
+</main></body></html>

@@ -21,7 +21,7 @@ from urllib.parse import urlsplit
 from uuid import uuid4
 
 from dotenv import load_dotenv
-from flask import Flask, Response, jsonify, request
+from flask import Flask, Response, jsonify, render_template, request
 import requests
 
 from a_continuous_observation.collector import collect
@@ -33,6 +33,7 @@ from c_safety_decision import Command, Evidence, Policy
 from c_safety_decision.kernel import number
 from c_safety_decision.reviewer import FIRST_RESPONSE, UnifiedReviewer
 from proxy_audit import AuditWriteError, JsonlAudit
+from decision_dashboard import DecisionFeed
 from response_monitor import SuppressionMonitor
 
 LOG = logging.getLogger("team_proxy")
@@ -783,14 +784,31 @@ def create_app(runtime):
     app = Flask(__name__)
     app.config["MAX_CONTENT_LENGTH"] = 4096
     app.extensions["proxy_runtime"] = runtime
+    feed = DecisionFeed(getattr(runtime.audit, "path", None), runtime.process_id)
 
     @app.before_request
     def authenticate():
-        if request.method == "GET" and request.path in ("/health", "/proxy/health"):
+        if request.method in ("GET", "HEAD") and request.path in (
+                "/health", "/proxy/health", "/aegis/ui", "/static/decisions.css", "/static/decisions.js"):
             return None
         expected = f"Bearer {runtime.settings.token}".encode()
         if not compare_digest(request.headers.get("Authorization", "").encode(), expected):
             return jsonify(error="Unauthorized"), 401
+
+    @app.get("/aegis/ui")
+    def decision_page():
+        response = app.make_response(render_template("decisions.html"))
+        response.headers["Content-Security-Policy"] = ("default-src 'self'; script-src 'self'; style-src 'self'; "
+                                                      "connect-src 'self'; object-src 'none'; frame-ancestors 'none'; "
+                                                      "form-action 'none'; base-uri 'none'")
+        return response
+
+    @app.get("/aegis/decisions")
+    def decision_feed():
+        response = jsonify(**feed.snapshot(), episode=runtime.run_marker, run_status=runtime.run_status,
+                           ready=runtime._available(), auto_response=runtime.settings.auto_response)
+        response.headers["Cache-Control"] = "no-store"
+        return response
 
     @app.get("/proxy/health")
     def health():

@@ -15,6 +15,7 @@ they reach the simulated data center.
 | Path | Purpose |
 |---|---|
 | `proxy_app.py` | Main entry point: runs A, connects B/C, reviews HTTP commands, and sends approved actions |
+| `decision_dashboard.py`, `templates/`, `static/` | Live decision monitor: reads audit records and displays proposals, safety reviews, and execution feedback |
 | `a_continuous_observation/` | Data collection, cleaning, history without duplicate ticks, full observation frames, and recording tools |
 | `b_risk/` | Risk assessment, command review, and offline replay tools |
 | `c_safety_decision/` | Final command review and safety rules |
@@ -58,6 +59,39 @@ Background sampling starts only when you run `python proxy_app.py`.
 Importing the file or calling `create_app()` does not start sampling.
 Use one process, without the Flask reloader or multiple workers.
 **The proxy runs A for you. Do not start A separately or call `runtime.a.start()`.**
+
+## Live Decision Monitor
+
+After starting `python proxy_app.py`, open the
+[AEGIS Live Decision Monitor](http://127.0.0.1:8081/aegis/ui) and enter the
+Controller token from your local configuration. The monitor runs inside the
+proxy. Stop the previous proxy before starting this version; run only one proxy
+against the same Controller.
+
+The English page reads `GET /aegis/decisions` about once per second. It links audit
+records by request ID to show the original proposal, B's risk assessment, C's
+decision and reason, replacement actions, and execution feedback.
+
+- **Agent proposals** shows commands submitted to the proxy by the Agent.
+  Model reasoning that has not reached the proxy does not appear here.
+- **Automatic response** shows commands proposed by the proxy's background response.
+- Click a command to keep its details in view. Click it again to follow the latest
+  proposal. Use **Pause updates** to pause the page while explaining a decision;
+  this does not pause the simulation or the proxy.
+
+The page shows requests for the current episode, plus requests whose episode is
+unknown. It keeps up to 60 recent requests per source from the current proxy
+process. Restarting the proxy starts a new process, so previous-process records
+are not shown. Missing logs, a feed that is catching up, incomplete records, and
+unavailable Controller observations have separate status messages.
+
+**Accepted by controller** means the Controller accepted the command. It does not
+prove the device reached the requested state; check **Execution feedback** for the
+readback recorded for that command. Replacement actions have their own results.
+
+The token stays in the current tab's memory and must be entered again after a
+reload. The monitor only reads data; opening it or refreshing it sends no device
+commands.
 
 ## Automatic response
 
