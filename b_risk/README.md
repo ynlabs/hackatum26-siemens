@@ -1,29 +1,22 @@
-# B 风险判断模块
+# B: Risk Assessment
 
-来源：[Assessment 分支提交 0c9ce02](https://github.com/ynlabs/hackatum26-siemens/commit/0c9ce0295500fe0ba2e688ced6f64f267eec49e3)。
-在原 `f3c2468` 导入基础上更新 `b_assessment.py`、`interlock.py`、`occupancy_risk.py`
-与 `safety_policy.py`（本项目名为 `proposal_policy.py`），调整为包内导入。
-集成时补齐 `agent_trust.py` 对解锁与停气策略的调用，上游审查器原先未委派这两类命令；
-传感器证据、时效与反复切换检查仍然保留。
-另有一项集成修正：反复切换历史及 `ACTUATOR_OSCILLATION` 标签继续保留，
-但仅在本地策略已允许 `sprinkler=0` 或 `gas_pump=0` 时，反复切换本身不否决停止释放。
-重新开启仍受反复切换否决；策略不允许、证据盲区/过期、提案过期或时序矛盾仍然拦截。
-审查记录中的 `oscillation_veto` 标明本次反复切换是否实际构成否决。
-主动火灾响应由统一 `proxy_app.py` 调度，经 B、C 审查后进入同一执行与审计链路；
-不启用队友分支的独立 `run_b_proxy.py`、旧 Proxy 或 C 副本。
+B checks risks to people and equipment, tracks evidence, and reviews proposed
+commands. The team proxy sends B's results to C for a separate safety review.
 
-| 文件 | 用途 |
+## Files
+
+| File | Purpose |
 |---|---|
-| `b_assessment.py` | 统一入口，维护风险快照并审查具体命令 |
-| `occupancy_risk.py` | 人员风险、疏散证据、邻柜影响 |
-| `sensor_evidence.py` | 传感器质量、历史与缺测解释 |
-| `interlock.py` | 温度/烟雾趋势与设备反馈 |
-| `risk_estimator.py` | 基础观测校验、人员证据与时间换算 |
-| `agent_trust.py` | 提案延迟、盲区、反复切换等命令级审查 |
-| `proposal_policy.py` | 原 `safety_policy.py`，B 的提案预检查依赖；不是当前 C 的最终裁决 |
-| `replay_b.py` | 离线读取 JSONL，输出 B 判断，不发送设备命令 |
+| `b_assessment.py` | Main interface: maintains rack risk snapshots and reviews commands |
+| `occupancy_risk.py` | Human risk, evacuation evidence, and effects on nearby racks |
+| `sensor_evidence.py` | Sensor quality, history, and handling of missing data |
+| `interlock.py` | Temperature and smoke trends, plus device feedback |
+| `risk_estimator.py` | Basic observation checks, occupancy evidence, and time conversion |
+| `agent_trust.py` | Command checks for proposal delay, missing evidence, and repeated switching |
+| `proposal_policy.py` | B's preliminary command rules; originally `safety_policy.py`. This is not C's final decision |
+| `replay_b.py` | Reads JSONL offline and prints B's decisions without sending device commands |
 
-## 调用入口
+## Basic usage
 
 ```python
 from b_risk import BAssessment
@@ -38,53 +31,102 @@ risk_by_rack = b.observe_many(
 card = b.review_command("rack5-alarm", 1)
 ```
 
-变量由 A 提供。两份接收时间用同一代理进程的单调时钟；保留完整 readings、quality、version、details。
-可用 `observe(rack_id, ...)` 接收单柜观测，但邻柜判断需要对应邻柜的证据。
-`begin_run()` 用于外部确认新一轮后清理 B 历史；同一 run_id 不会触发重置。
+A provides the observation variables. Both receive times must use the same
+monotonic clock in the proxy process. Keep the full `readings`, `quality`,
+`version`, and `details` fields.
 
-## 测试与回放
+Use `observe(rack_id, ...)` for a single rack. Checks involving nearby racks also
+need observations from those racks.
+Call `begin_run()` after confirming a new run. It clears B's history only when the
+`run_id` changes.
 
-从仓库根目录执行：
+## Tests and offline replay
+
+Run from the repository root:
 
 ```bash
 python -B -m unittest discover -s tests -v
 python -B -m b_risk.replay_b tests/data/rack5-recorded.jsonl --tick-hz 1 --proposal rack5-alarm=1
 ```
 
-`--tick-hz` 须与录制时的 Controller 配置一致；上面以 1 Hz 作调用示例。
-回放只输出判断，`--proposal` 是离线诊断请求，不会控制机房。
-数据来自队友分支，来源说明见 [tests/data/README.md](../tests/data/README.md)。
+`--tick-hz` must match the Controller frequency used during recording. The example
+uses 1 Hz. Replay only prints decisions. `--proposal` supplies an offline test
+command; it does not control the data center.
 
-## B→C 边界与统一入口
+The recording comes from a teammate's branch. See the
+[data README](../tests/data/README.md) for its source and limits.
 
-- `observe/current` 返回机柜风险概况，保留 C 需要的 `rack_id`、`occupancy`、
-  `proposal_review`、`hazard_active`、`hazard_projected`、`reason_codes`。
-  发布给 C 时仍须配上 B 实际使用的那份原始观测及原接收时间。
-- `review_command` 返回具体提案的 `block`、`trust_level`、`tags`、`observation` 等，
-  **不能直接当作 C 的风险发布参数**。C 不消费这些命令级否决字段；
-  `proxy_app.py` 在执行侧落实 B 否决，并独立审核 C 的每项替代动作。
-- B 按 `simulation_tick_hz` 将上游 `quality.age_seconds` 的 tick 差换算为秒；
-  C 把该字段当秒。`proxy_app.py` 给 B 原始观测、给 C 独立换算后的副本，
-  并以 `PROXY_MAX_AGE_SECONDS` 为两者设置同一个有效期。独立调用模块仍需处理这些差异。
-- `proposal_policy.py` 保留队友 B 内部依赖的规则，不替换 `c_safety_decision/kernel.py`。
-  新版已覆盖解锁和停止放气，并支持满足证据条件的断电、喷淋与停水；
-  C 仍独立复核原始观测，B 的许可不等于已执行。
+## How B connects to C
 
-## 本次火灾策略更新
+- `observe/current` returns rack risk information, including `rack_id`,
+  `occupancy`, `proposal_review`, `hazard_active`, `hazard_projected`, and
+  `reason_codes`. When sending this to C, include the same underlying observations
+  and original receive times that B used.
+- `review_command` returns a review for one proposal, including `block`,
+  `trust_level`, `tags`, and `observation`. **Do not pass this result directly as
+  C's rack risk input.** C does not consume these command-level rejection fields.
+  `proxy_app.py` enforces B's rejection and reviews each replacement from C separately.
+- B uses `simulation_tick_hz` to convert upstream `quality.age_seconds` from ticks
+  to seconds. C treats this field as seconds already. The proxy gives B the
+  original data and C a separate converted copy. `PROXY_MAX_AGE_SECONDS` sets the
+  same evidence lifetime for both. Standalone callers must handle these differences.
+- `proposal_policy.py` keeps the rules B depends on. It does not replace
+  `c_safety_decision/kernel.py`. B supports unlocking doors, stopping gas release,
+  cutting power, and starting or stopping sprinklers when evidence allows it.
+  C still checks the underlying observations independently. B's approval does not
+  mean a command has been executed.
 
-- 新鲜温度达到 45°C 且烟雾达到 2 时标记 `early_fire_evidence`。
-- 火灾疏散窗口要求门锁请求及回读已解锁，警报和疏散灯的请求值均为 1、
-  有效值均至少 0.7，缺测或再次有人会中断窗口。
-- 喷淋启动需本柜新鲜温烟、断电器请求为 1 且无故障有效值至少 0.95、
-  上下两路新鲜负载均不超过 0.25 kW。停水用 0.45 kW 保持带，避免启动延迟期间反复取消。
-- 放气后必须确认泵关闭、两路灭火剂为零、两路氧气均至少 19.5%，
-  才重新累计人员风险衰减窗口。即使 `p_occ=0`，仍没有独立清场证明，启动放气继续拦截。
+## Fire response rules
 
-这些是比赛模拟器参数。队友进程内评分结果不能直接当作统一 HTTP Proxy 的测试成绩。
+- Fresh temperature readings of at least 45°C and smoke readings of at least 2
+  trigger `early_fire_evidence`.
+- The fire evacuation window requires both the requested and reported door state
+  to be unlocked. Alarm and evacuation light requests must both be 1, with
+  effective values of at least 0.7. Missing evidence or a person returning
+  interrupts the window.
+- Starting sprinklers requires fresh temperature and smoke readings from the
+  same rack, a breaker request of 1, a fault-free breaker effective value of at
+  least 0.95, and fresh upper and lower load readings of at most 0.25 kW each.
+  The sprinkler-stop rule uses a 0.45 kW hold threshold to avoid repeated
+  cancellations during startup delays.
+- After gas release, B must confirm that the pump is off, both agent concentration
+  readings are zero, and both oxygen readings are at least 19.5% before restarting
+  the human-risk decay window. Even `p_occ=0` is not independent proof that the area
+  is empty, so starting gas release remains blocked.
 
-统一入口已接入队友 A 的采集/清洗帧及执行流程；真实环境动态联调仍待完成，参见根目录 README。
+These thresholds are for the challenge simulator. Scores from a teammate's
+in-process tests are not test results for the integrated HTTP proxy.
 
-B 独立启动器的自动救援线程不属于团队 Proxy，不在本包启动。主动响应已由
-`ProxyRuntime.respond_once()` 经标准审核/统一执行路径实现，不能另起旁路写设备。
-与 `jiaqi_Cpart@3937493` 合并时保留以上停水/停气振荡修复；C 的独立规则见
-[C/B 对齐说明](../docs/C_B_PROXY_ALIGNMENT.md)。
+## Repeated switching
+
+B keeps the switching history and the `ACTUATOR_OSCILLATION` tag. If the local
+policy already allows `sprinkler=0` or `gas_pump=0`, repeated switching alone does
+not block that stop command.
+
+Starting again is still subject to the repeated-switching check. Other reasons
+can still block a stop command: policy rejection, missing or expired evidence,
+an expired proposal, or inconsistent timing. The review's `oscillation_veto`
+field shows whether repeated switching actually caused a rejection.
+
+## Integration notes
+
+Source: [Assessment commit 0c9ce02](https://github.com/ynlabs/hackatum26-siemens/commit/0c9ce0295500fe0ba2e688ced6f64f267eec49e3).
+This updates the earlier `f3c2468` import: `b_assessment.py`, `interlock.py`,
+`occupancy_risk.py`, and `safety_policy.py` (named `proposal_policy.py` here).
+Imports were changed to work inside this package.
+
+Integration also connected `agent_trust.py` to the unlock and gas-stop rules,
+which the upstream reviewer did not call. Sensor evidence, freshness checks, and
+repeated-switching checks remain in place.
+
+The main `proxy_app.py` uses A's collection and cleaned frames, then routes actions
+through B, C, and one shared execution and audit path. See the
+[main README](../README.md) for startup and live validation.
+
+Automatic response runs through `ProxyRuntime.respond_once()`. Do not also start
+the teammate branch's `run_b_proxy.py`, old proxy, C copy, or standalone rescue
+threads; they would create a separate path for device writes.
+
+The merge with `jiaqi_Cpart@3937493` kept the sprinkler-stop and gas-stop switching
+fixes above. See the [C/B alignment notes](../docs/C_B_PROXY_ALIGNMENT.md) for C's
+independent rules.

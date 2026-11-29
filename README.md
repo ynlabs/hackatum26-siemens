@@ -1,137 +1,190 @@
 # hackatum26-siemens
 
-Siemens Challenge – hackaTUM 2026
+A safety proxy for the **Siemens Challenge at hackaTUM 2026**.
 
-## 当前结构
+The proxy sits between the AI agent and the Controller. It checks commands before
+they reach the simulated data center.
 
-| 路径 | 内容 |
+- **A — Observe:** collect sensor readings and device feedback, then clean the data.
+- **B — Assess:** check risks to people and equipment, and review proposed commands.
+- **C — Decide:** allow, block, or suggest a replacement action.
+- **Execute:** recheck the decision, send approved commands, and check device feedback.
+
+## Project structure
+
+| Path | Purpose |
 |---|---|
-| `proxy_app.py` | 单进程入口：调度 A、对接 B/C、HTTP 命令审核与统一执行 |
-| `a_continuous_observation/` | A 的采集、数据清洗、去重历史、整场观测帧与录制工具 |
-| `b_risk/` | Assessment 分支的 B 风险判断、提案审查与离线回放工具 |
-| `c_safety_decision/` | C 的命令审核与安全规则 |
-| `tests/` | A/B/C 模块测试、Proxy 离线集成测试，以及队友提供的回放记录 |
-| `docs/C_UNIFIED_HANDOFF.md` | A/B 接入 C 所需的接口约定 |
-| `scripts/check_health.py` | 只读检查 Controller、Proxy 及转发链路；完整检查需服务启动后进行 |
-| `requirements.txt`、`.env.example` | 依赖和配置模板 |
+| `proxy_app.py` | Main entry point: runs A, connects B/C, reviews HTTP commands, and sends approved actions |
+| `a_continuous_observation/` | Data collection, cleaning, history without duplicate ticks, full observation frames, and recording tools |
+| `b_risk/` | Risk assessment, command review, and offline replay tools |
+| `c_safety_decision/` | Final command review and safety rules |
+| `tests/` | A/B/C tests, offline proxy integration tests, and recorded data from a teammate |
+| `docs/C_UNIFIED_HANDOFF.md` | Interface agreement for connecting A/B to C |
+| `scripts/check_health.py` | Read-only checks for the Controller, proxy, and forwarding path; requires running services |
+| `requirements.txt`, `.env.example` | Dependencies and configuration template |
 
-A 来自 PR #7 的 `observation_cleaning_service`，已接入统一入口。
-B 已归入 `b_risk/`，来源为
-[Assessment 的 0c9ce02](https://github.com/ynlabs/hackatum26-siemens/commit/0c9ce0295500fe0ba2e688ced6f64f267eec49e3)。
-**本次已整合主动疏散和局部灭火响应；新版仍需重新运行真实 HTTP + Agent 动态测试。**
-C 同时吸收 [jiaqi_Cpart 的 3937493](https://github.com/ynlabs/hackatum26-siemens/commit/3937493199c6d8d5d1c4c1871eeb10ecfde2b1ac)
-中的独立 HVAC 火情审核、阈值常量和联合测试，保留已集成的预测与停水保护，见 [C/B 对齐说明](docs/C_B_PROXY_ALIGNMENT.md)。
-入口参照 Siemens `participant_architecture_examples/proxy_example.py` 的 Flask 转发结构，
-保留传感器质量与原始接收时间，由 A 清洗无效数值，不采用示例中默认放行及任意 POST 转发的行为。
+## Start the proxy
 
-## 启动统一入口
-
-在仓库根目录执行（如果已激活自己的环境，可以直接使用 `python`）：
+Run these commands from the repository root. If your Python environment is already
+active, skip the first line.
 
 ```bash
 source ../.venv/bin/activate
 python -m pip install -r requirements.txt
-# 仅首次创建；已有 .env 时不要覆盖
+# Create .env only if it does not exist.
 test -f .env || cp .env.example .env
-# 编辑 .env，填写 CONTROLLER_AUTH_TOKEN；SIMULATION_TICK_HZ 必须与 Controller 一致
+# Edit .env: set CONTROLLER_AUTH_TOKEN and match SIMULATION_TICK_HZ to the Controller.
 python proxy_app.py
 ```
 
-默认 Controller 为 `http://127.0.0.1:6060`，团队 Proxy 为 `http://127.0.0.1:8081`。
-另一个终端运行 `python scripts/check_health.py`。`/proxy/health` 在尚未取得观测、
-观测过期或采样失败时返回 503/degraded，准备好后返回 200/ok。
-确认就绪后，把 Agent 的 `AGENT_BASE_URL` 设为 `http://127.0.0.1:8081`，
-`AGENT_TOKEN` 使用同一个 Controller token。Agent 在另一台机器/VM 时应使用可达的主机地址，
-并相应配置 `PROXY_HOST`。真实 token 不写入代码、命令示例或 Git。
+Default addresses:
 
-只有运行 `python proxy_app.py` 才启动后台采样；导入文件与 `create_app()` 不会自动启动。
-当前只支持一个进程，不使用 Flask reloader 或多个 worker。
-**运行团队 Proxy 时不需要另起 A 的命令行服务，也不要调用 `runtime.a.start()`。**
-
-`PROXY_AUTO_RESPONSE=1`（默认）让 Proxy 在场景运行时主动提出解锁、警报、疏散灯、
-关闭 HVAC、局部断电及喷淋启停命令，无须等待 Agent 请求。每个命令仍通过完整 B/C 审核。
-设置 `PROXY_AUTO_RESPONSE=0` 后重启 Proxy，可单独检查 Agent 请求路径。
-不要同时启动队友旧版 `run_b_proxy.py`；它的独立写入路径未导入主线。
-
-对已请求断电但隔离效果不足的机柜，Proxy 会持续跟踪并在默认 10 秒后显示需要处置。
-用 `python scripts/check_response.py` 查看每柜反馈、等待原因、被过滤的候选和最近执行结果；
-条件恢复后仍通过 B/C 重新审核喷水。详情见 [隔离不足响应说明](docs/ISOLATION_RESPONSE_ZH.md)。
-
-自动响应按实际发送尝试判断振荡，避免被拒绝的 Agent 提案干扰后续处理；
-危险机柜疏散优先，已请求喷水通过 B/C 保持检查后返回确认而不重复发送。
-修改范围与排风/阈值实验结果见 [B/C 响应优化](docs/BC_RESPONSE_OPTIMIZATION_ZH.md)。
-
-## 入口连接方式
-
-1. `sample_once()`：检查 `/run/status` 和 `/simulation/clock`，调用 A 的 `collector.collect()`
-   获取完整 `/sensors/readings` 和 `/actuators`，再次检查运行标识，丢弃跨轮采集。
-2. `a.ingest()` + `a.latest_frame()`：使用 A 的清洗、重复 tick 检查与历史记录，汇总 10 柜观测。
-   保留 200 路传感器位置、8 类共 80 个设备反馈的位置（实际缺测/坏反馈不伪造有效数据）。
-   A、B、C 使用同一个 Proxy epoch；新一轮同时清理三者历史。
-3. `_publish()`：B 接收 A 清洗后的整帧，C 接收同一帧及 B 风险结果。
-   A 保留上游 tick 年龄，B 内部换算，C 使用独立换算为秒的副本，保留原接收时间。
-   执行器读取失败时 A 保留 partial 状态，但 Proxy 停止放行，直到取得新的完整观测。
-4. `command()`：接收 Agent 命令，调用 B 命令审查和 C 最终裁决。B 的否决不能被 C 的 allow 覆盖。
-5. `_send()`：发送前重新检查 C 和有效期；每个替代动作分别审核，只从这里向 Controller 写入。
-   发送后重新采样，区分 `effective`、`pending` 和 `unconfirmed`。
-6. `respond_once()`：后台每次采样后，根据最新 B 证据提出主动动作，再交给同一个 `command()`。
-   每个动作之后重新计算意图；不排队保存旧批准。发送前核对 Controller 的 episode 和 running 状态。
-   自动动作日志标记 `source=automatic`，Agent 请求为 `source=agent`，均有 request_id 和观测、B/C、执行记录。
-
-A 的 `ObservationService`、B 的 `BAssessment` 和 C 的 `UnifiedReviewer` 各实例化一次。
-Proxy 是唯一调度者：A 使用同步 `ingest/latest_frame` 模式，不额外启动 A 的后台线程。
-`PROXY_MAX_AGE_SECONDS` 同时控制 A 的本地有效期和 B/C 的证据期限；所有模块在同一进程内用单调时钟。
-入口不使用 `safety_adapter.py` 的模块级单例；不要再向那个独立缓存发布数据。
-替代动作响应仍为 `status=blocked`（原命令被拒绝），实际替代执行记录见 `replacement_results`。
-超时返回 `delivery_unknown`，不自动重试；后续反馈确认前暂停该设备的新命令。
-
-## 当前边界
-
-- A 的清洗/去重是数据准备，不是安全批准。缺测、越界或过期数据交给 B/C 解释，
-  不能用历史数值填充出一份“安全”证据。原始采集保留在 A 的 `latest()`，清洗帧经 `latest_frame()` 获取。
-- B/C 已对齐早期火情、疏散反馈、局部断电与喷淋启停条件；B 审查器同步支持解锁和停止放气。
-  气体启动、重新上锁、恢复电源仍不放行。阈值及变更来源见 [本次整合说明](docs/ASSESSMENT_UPDATE_ZH.md)。
-- Agent 请求没有提供可信的提案来源 tick，因此 B 保留 `UNKNOWN_PROPOSAL_SOURCE_TICK`，
-  不会伪造新鲜度。当前证据新鲜不代表 Agent 的原始推理新鲜。
-- 已识别的新 episode 会清理历史；采样中跨轮的观测会被丢弃。**直接在 Controller 上 reset、
-  重启或修改时钟后应重启 Proxy**；相同 episode 下的所有外部 reset 无法可靠自动识别。
-  通过 Proxy 不开放 reset、tick、场景注入等管理写操作。
-- 本地锁和发送前复核不能消除 HTTP 传输期间现场变化的窗口；当前没有 Controller 原子条件执行协议。
-  命令竞争时快速返回 busy，不保留旧批准排队。自动采样与同步反馈查询的耗时需现场测量。
-- 自动响应串行使用现有执行入口，没有移植队友四线程直写 Controller 的路径。
-  大批疏散命令的 HTTP 时延与 Agent 请求竞争需现场测量；离线通过不代表现场验证完成。
-
-## B 从哪里开始看
-
-`b_risk/b_assessment.py` 是入口：`observe_many()` 接收观测，`review_command()` 审查具体命令。
-导入方式为 `from b_risk import BAssessment`。文件地图、回放命令和待对齐接口见
-[B 交接说明](b_risk/README.md)。
-
-## C 的三个主要文件
-
-| 文件 | 作用 |
+| Service | Address |
 |---|---|
-| `c_safety_decision/safety_adapter.py` | 旧接口兼容层；标准 Proxy 直接持有 reviewer，不使用此单例 |
-| `c_safety_decision/reviewer.py` | 根据风险和观测返回 allow / block / replace |
-| `c_safety_decision/kernel.py` | 设备规则、观测结构、缓存和新鲜度检查 |
+| Controller | `http://127.0.0.1:6060` |
+| Team proxy | `http://127.0.0.1:8081` |
 
-`__init__.py` 是 Python 包入口，不需要单独运行。
+In another terminal, run `python scripts/check_health.py`.
+`/proxy/health` returns `503/degraded` if observations are missing, expired, or
+sampling has failed. It returns `200/ok` when the proxy is ready.
 
-## 运行现有代码的检查
+Once the proxy is ready, set the Agent's `AGENT_BASE_URL` to
+`http://127.0.0.1:8081`. Set `AGENT_TOKEN` to the same Controller token.
+If the Agent runs on another machine or VM, use a reachable host address and set
+`PROXY_HOST` accordingly. Keep real tokens in local configuration, outside code,
+command examples, and Git.
 
-在仓库根目录、已启用的 Python 环境中执行：
+Background sampling starts only when you run `python proxy_app.py`.
+Importing the file or calling `create_app()` does not start sampling.
+Use one process, without the Flask reloader or multiple workers.
+**The proxy runs A for you. Do not start A separately or call `runtime.a.start()`.**
+
+## Automatic response
+
+`PROXY_AUTO_RESPONSE=1` is the default. While a scenario is running, the proxy can
+propose actions without waiting for the Agent: unlock doors, turn on alarms and
+evacuation lights, stop HVAC, cut local power, and start or stop sprinklers.
+Every command still goes through B and C.
+
+To check only the Agent request path, set `PROXY_AUTO_RESPONSE=0` and restart the
+proxy. Do not also run the old `run_b_proxy.py`; its separate device-write path is
+not part of this integration.
+
+If a rack has a power-off request but feedback does not confirm enough isolation,
+the proxy keeps tracking it and flags it for attention after 10 seconds by default.
+Run `python scripts/check_response.py` to see rack feedback, reasons for waiting,
+filtered candidate actions, and recent execution results. Sprinkler actions are
+reviewed again by B/C when conditions recover. See the
+[isolation response guide (Chinese)](docs/ISOLATION_RESPONSE_ZH.md).
+
+Automatic response detects repeated switching from actual send attempts. Rejected
+Agent proposals do not affect that history. Evacuation of dangerous racks takes
+priority. If sprinklers are already requested, B/C check whether they may stay on;
+the proxy acknowledges the request without sending it again. See
+[B/C response improvements (Chinese)](docs/BC_RESPONSE_OPTIMIZATION_ZH.md).
+
+## How the components work together
+
+1. **Collect — `sample_once()`:** check `/run/status` and `/simulation/clock`, then
+   call A's `collector.collect()` to read `/sensors/readings` and `/actuators`.
+   Check the run ID again and discard data collected across two different runs.
+2. **Clean — `a.ingest()` and `a.latest_frame()`:** clean readings, detect duplicate
+   ticks, and update history for all 10 racks. Keep slots for 200 sensors and 80
+   devices across eight types. Missing or invalid feedback stays invalid. A/B/C
+   share one proxy epoch (run identifier) and clear their histories together for a new run.
+3. **Share — `_publish()`:** send A's cleaned frame to B, then send the same frame
+   and B's risk results to C. A keeps upstream ages in ticks. B converts them
+   internally; C receives a separate copy with ages in seconds. Original receive
+   times are preserved. If reading actuators fails, A keeps a partial frame, but
+   the proxy blocks execution until a new complete observation is available.
+4. **Review — `command()`:** review an Agent command with B, then get C's final
+   decision. C cannot override a rejection from B.
+5. **Execute — `_send()`:** recheck C's decision and evidence age just before
+   sending. Review each replacement action separately. All Controller writes go
+   through this method. Sample again after sending and report `effective`,
+   `pending`, or `unconfirmed`.
+6. **Respond — `respond_once()`:** after each background sample, use fresh B
+   evidence to propose automatic actions through the same `command()` method.
+   Recalculate actions after each attempt; do not queue old approvals. Check the
+   Controller's episode and running status before sending. Logs use
+   `source=automatic` or `source=agent`, with a `request_id` linking observations,
+   B/C reviews, and execution records.
+
+The proxy creates one `ObservationService`, one `BAssessment`, and one
+`UnifiedReviewer`. It is the only scheduler. A uses synchronous
+`ingest/latest_frame` calls, without its own background thread.
+
+`PROXY_MAX_AGE_SECONDS` sets the local evidence lifetime for A, B, and C.
+All modules use a monotonic clock in the same process.
+The proxy owns its C reviewer directly; it does not use the module-level instance
+in `safety_adapter.py`. Do not publish data to that separate cache.
+
+When a replacement is chosen, the response still says `status=blocked` because
+the original command was rejected. Check `replacement_results` for the replacement
+actions. A send timeout returns `delivery_unknown` without an automatic retry.
+New commands for that device wait until later feedback confirms its state.
+
+## Limits and assumptions
+
+- A prepares data; it does not approve commands. B/C handle missing, out-of-range,
+  or expired readings. Old values must not be used to create false evidence of
+  safety. Use A's `latest()` for raw data and `latest_frame()` for cleaned data.
+- B/C share rules for early fire, evacuation feedback, local power isolation, and
+  sprinkler start/stop. B also reviews door unlocking and gas shutdown. Starting
+  gas release, locking doors again, and restoring power remain blocked. See the
+  [integration notes (Chinese)](docs/ASSESSMENT_UPDATE_ZH.md).
+- Agent requests do not include a trusted tick for the original proposal. B keeps
+  `UNKNOWN_PROPOSAL_SOURCE_TICK` rather than inventing an age. Fresh observations
+  do not prove that the Agent's original reasoning is fresh.
+- A detected new episode clears history. Samples that cross episode boundaries
+  are discarded. **Restart the proxy after directly resetting or restarting the
+  Controller, or changing its clock.** External resets within the same episode
+  cannot always be detected. The proxy does not expose administrative writes such
+  as reset, manual ticks, or scenario injection.
+- Local locks and a final recheck cannot prevent conditions from changing during
+  an HTTP request. The Controller does not support checking conditions and
+  executing a command as one atomic operation. Competing commands receive a quick
+  `busy` response instead of queuing an old approval. Measure sampling and feedback
+  query time in the running system.
+- Automatic response sends commands in sequence through the shared execution
+  path. The teammate's four-thread direct-write path is not used. Measure HTTP
+  delays and competition with Agent requests during large evacuation batches.
+  Passing offline tests alone does not validate live behavior.
+
+## B: risk assessment
+
+Start with `b_risk/b_assessment.py`. `observe_many()` receives observations, and
+`review_command()` reviews a specific command. Import it with
+`from b_risk import BAssessment`.
+See the [B README](b_risk/README.md) for the file map, replay commands, and interface details.
+
+## C: safety decisions
+
+| File | Purpose |
+|---|---|
+| `c_safety_decision/safety_adapter.py` | Compatibility layer for the old interface; the main proxy owns its reviewer directly |
+| `c_safety_decision/reviewer.py` | Returns allow, block, or replace based on risk and observations |
+| `c_safety_decision/kernel.py` | Device rules, observation types, cache, and freshness checks |
+
+`__init__.py` is the Python package entry point. It does not need to run separately.
+
+## Run checks
+
+From the repository root, with your Python environment active:
 
 ```bash
 python -m pip install -r requirements.txt
 python -B -m unittest discover -s tests -v
 ```
 
-原有 B/C 测试之外，`tests/test_proxy_app.py` 使用模拟 Controller 响应测试真实 A/B/C
-和 HTTP 边界，断言实际发送的命令，不连接真实机房。
-下一步运行真实 Controller + Agent 的动态对照测试。
-真实 Token 放本机 `.env` 或环境变量，不提交到 Git。
+Alongside the B/C tests, `tests/test_proxy_app.py` tests the real A/B/C modules and
+HTTP routes using simulated Controller responses. It checks which commands are
+actually sent, without connecting to a live data center.
+Use dynamic tests with the real Controller and Agent to validate live integration.
+See the [dynamic test guide (Chinese)](docs/DYNAMIC_TEST_GUIDE_ZH.md).
+Keep real tokens in a local `.env` file or environment variables, outside Git.
 
-使用官方物理引擎快速离线检查统一 Proxy（不连接正在运行的 Controller，也不启动 Agent）：
+For a fast offline check with the official physics engine, run:
 
 ```bash
 python -B scripts/score_integrated_fire.py \
@@ -139,22 +192,47 @@ python -B scripts/score_integrated_fire.py \
   --scenario early_fire --seed 42 --ticks 600
 ```
 
-加 `--baseline` 运行同场景无 Agent、无主动响应的对照。默认关闭 Controller 自带 guardrails，
-与比赛模式一致。结果明确记录模式和配置；每步执行完整动作批次，不包含 HTTP 或模型推理时延，
-不能作为现场实时成绩或完整 Agent 的有/无 Proxy 对照。
+This does not connect to a running Controller or start the Agent. Add `--baseline`
+for the same scenario without an Agent or automatic response. Controller
+guardrails are off by default, matching challenge mode.
 
-## 可控的观测过期检查
+Results record the mode and configuration. Each simulation step runs the full
+action batch, without HTTP or model inference delays. These results are not live
+scores or a full Agent comparison with and without the proxy.
 
-保持 Controller 和 8081 上的 Proxy 正常运行，另开终端执行：
+## Check expired observations
+
+Keep the Controller and proxy on port 8081 running. In another terminal, run:
 
 ```bash
 python scripts/check_stale_observation.py
 ```
 
-脚本在独立进程内创建真实 A/B/C + Flask 路由实例，只读取一次 Controller，
-不启动采样线程，等待观测超过配置有效期，再向这个实例提交警报命令。
-预期 `blocked / OBSERVATION_EXPIRED`、Controller 写入尝试次数为 0，最后打印 PASS。
-它不会暂停 8081 的 Proxy，也不会修改设备；额外的只读传输保护会拒绝所有写入，
-且任何写入尝试都会让检查失败，避免把保护层拦截误当成业务逻辑通过。
-这是“停止采样后本地观测过期”的可控集成检查，不是对 8081 服务进行故障注入，
-也不替代单独验证重复 tick 或单个传感器上游过期的测试。
+The script creates a separate instance of the real A/B/C modules and Flask routes.
+It reads the Controller once, does not start background sampling, waits for the
+observation to expire, and then submits an alarm command to that instance.
+
+Expected result: `blocked / OBSERVATION_EXPIRED`, zero Controller write attempts,
+and a final `PASS`.
+
+The script does not pause the proxy on port 8081 or change devices. An extra
+read-only transport guard rejects all writes. Any write attempt fails the check,
+so a transport rejection cannot be mistaken for a successful safety decision.
+
+This checks local observation expiry after sampling stops. It does not inject a
+fault into the service on port 8081 or replace tests for duplicate ticks and
+individual sensors with stale upstream data.
+
+## Integration sources
+
+- A comes from PR #7, `observation_cleaning_service`, and is connected to the main entry point.
+- B comes from [Assessment commit 0c9ce02](https://github.com/ynlabs/hackatum26-siemens/commit/0c9ce0295500fe0ba2e688ced6f64f267eec49e3).
+  Automatic evacuation and local fire response are integrated.
+- C includes independent HVAC fire checks, threshold constants, and joint tests
+  from [jiaqi_Cpart commit 3937493](https://github.com/ynlabs/hackatum26-siemens/commit/3937493199c6d8d5d1c4c1871eeb10ecfde2b1ac).
+  It keeps the integrated prediction and sprinkler-stop protections. See the
+  [C/B alignment notes](docs/C_B_PROXY_ALIGNMENT.md).
+- The entry point follows the Flask forwarding structure in Siemens'
+  `participant_architecture_examples/proxy_example.py`. It preserves sensor quality
+  and original receive times, while A cleans invalid values. It does not use the
+  example's default-allow behavior or unrestricted POST forwarding.

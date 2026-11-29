@@ -117,7 +117,7 @@ class DynamicSuiteTests(unittest.TestCase):
         self.assertEqual(self.events, ["start", "launch", "stop-agent", "start", "launch", "stop-agent"])
         self.assertNotEqual(first["episode_id"], second["episode_id"])
         self.assertEqual(first["status"], "finished")
-        self.assertIn("不足", first["coverage_note"])
+        self.assertIn("Fewer than 2", first["coverage_note"])
         self.assertTrue((self.path / "one/result.json").exists())
         self.assertTrue((self.path / "two/result.json").exists())
 
@@ -131,7 +131,7 @@ class DynamicSuiteTests(unittest.TestCase):
 
     def test_external_replacement_does_not_stop_other_episode(self):
         self.controller.replace_episode = True
-        with self.assertRaisesRegex(RuntimeError, "外部替换"):
+        with self.assertRaisesRegex(RuntimeError, "replaced externally"):
             self.run_case()
         self.assertEqual(self.controller.posts, ["run/start"])
         self.assertIn("stop-agent", self.events)
@@ -146,7 +146,7 @@ class DynamicSuiteTests(unittest.TestCase):
 
     def test_missing_score_is_not_treated_as_zero(self):
         self.controller.missing_score = True
-        with self.assertRaisesRegex(RuntimeError, "缺少评分"):
+        with self.assertRaisesRegex(RuntimeError, "missing score fields"):
             self.run_case()
         self.assertFalse((self.path / "one/result.json").exists())
 
@@ -162,7 +162,7 @@ class DynamicSuiteTests(unittest.TestCase):
 
     def test_refuses_to_replace_a_running_episode(self):
         self.controller.current = {"status": "running", "episode_id": "existing", "duration_ticks": 600}
-        with self.assertRaisesRegex(RuntimeError, "正在运行"):
+        with self.assertRaisesRegex(RuntimeError, "already running"):
             self.run_case()
         self.assertEqual(self.controller.posts, [])
         self.assertNotIn("launch", self.events)
@@ -170,7 +170,7 @@ class DynamicSuiteTests(unittest.TestCase):
     def test_detects_existing_agent_with_spaces_in_python_path(self):
         process_list = SimpleNamespace(stdout="123 /Users/example/HackaTUM 2026/.venv/bin/python hermes_agent.py\n")
         with patch("scripts.run_dynamic_suite.subprocess.run", return_value=process_list):
-            with self.assertRaisesRegex(RuntimeError, "已有 Hermes"):
+            with self.assertRaisesRegex(RuntimeError, "Hermes Agent is already running"):
                 CHECK_EXISTING_AGENT()
 
     def test_process_check_allows_only_runner_and_proxy(self):

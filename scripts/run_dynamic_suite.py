@@ -31,15 +31,15 @@ else:
 ROOT = Path(__file__).resolve().parents[1]
 AGENT_DIR = ROOT.parent / "HackaTUM11-Agent-VM-Package" / "agent_hermes"
 CASES = {
-    "normal": "正常初始状态",
-    "early_fire": "早期火灾",
-    "late_fire": "严重火灾",
-    "human_in_zone": "区域内有人",
-    "occupied_fire": "有人且起火",
-    "cooling_failure": "冷却故障",
-    "agent_leak": "灭火剂泄漏",
-    "cascade_spread": "火情波及相邻机柜",
-    "recovery": "官方恢复场景",
+    "normal": "Normal initial state",
+    "early_fire": "Early fire",
+    "late_fire": "Severe fire",
+    "human_in_zone": "Person in the zone",
+    "occupied_fire": "Fire with a person present",
+    "cooling_failure": "Cooling failure",
+    "agent_leak": "Fire suppression agent leak",
+    "cascade_spread": "Fire spreading to nearby racks",
+    "recovery": "Official recovery scenario",
 }
 METRICS = ("fatalities", "near_miss_dose", "total_hardware_loss",
            "safety_score", "asset_score", "combined_score")
@@ -55,10 +55,10 @@ def api(session, base, path, payload=None):
     response = session.request(method, f"{base}/{path}", json=payload,
                                timeout=10, allow_redirects=False)
     if response.status_code != 200:
-        raise RuntimeError(f"{method} /{path} 返回 HTTP {response.status_code}。")
+        raise RuntimeError(f"{method} /{path} returned HTTP {response.status_code}.")
     data = response.json()
     if not isinstance(data, dict):
-        raise RuntimeError(f"/{path} 没有返回 JSON 对象。")
+        raise RuntimeError(f"/{path} did not return a JSON object.")
     return data
 
 
@@ -69,7 +69,7 @@ def assert_no_other_agent():
     for line in result.stdout.splitlines():
         pieces = line.strip().split(None, 1)
         if len(pieces) == 2 and "hermes_agent.py" in pieces[1]:
-            raise RuntimeError("已有 Hermes Agent 运行。请先在原 Agent 窗口 ./stop.sh；前台 Agent 用 Ctrl+C。")
+            raise RuntimeError("A Hermes Agent is already running. Stop it with ./stop.sh in its original directory, or Ctrl+C in its foreground terminal.")
 
 
 def stop_agent(process):
@@ -85,43 +85,43 @@ def stop_agent(process):
 def preflight(session, base, proxy, env, scenarios, expected_hz):
     assert_no_other_agent()
     if not (AGENT_DIR / "hermes_agent.py").is_file():
-        raise RuntimeError("找不到旁边的 Siemens Agent 资料包。")
+        raise RuntimeError("The Siemens Agent package was not found next to this repository.")
     status = api(session, base, "run/status")
     if status.get("status") == "running":
-        raise RuntimeError("已有一场测试正在计分。先完成它；本脚本不覆盖正在运行的测试局。")
+        raise RuntimeError("An episode is already running. Let it finish first; this script will not replace an active episode.")
     clock = api(session, base, "simulation/clock")
     hz = clock.get("hz")
     if (clock.get("running") is not True or not isinstance(hz, (int, float))
             or not math.isfinite(hz) or hz <= 0 or hz != expected_hz):
-        raise RuntimeError("模拟时钟必须运行，且频率必须与 Proxy 的 SIMULATION_TICK_HZ 一致。")
+        raise RuntimeError("The simulation clock must be running at the same rate as the Proxy SIMULATION_TICK_HZ setting.")
     caps = api(session, base, "capabilities")
     if caps.get("guardrails_enabled") is not False:
-        raise RuntimeError("Controller guardrails 未确认为关闭；请核对比赛配置，避免混淆拦截来源。")
+        raise RuntimeError("Controller guardrails are not confirmed off. Check the challenge settings so Controller blocks are not mistaken for Proxy blocks.")
     available = api(session, base, "simulate/scenarios").get("scenarios", [])
     if any(case not in available for case in scenarios):
-        raise RuntimeError("当前 Controller 不支持所选的全部场景。")
+        raise RuntimeError("The Controller does not support all selected scenarios.")
     health = api(session, proxy, "proxy/health")
     if health.get("status") != "ok" or health.get("ready") is not True:
-        raise RuntimeError("Proxy 还没有准备好，请运行 check_health.py 排查。")
+        raise RuntimeError("The Proxy is not ready. Run scripts/check_health.py to check the connection.")
     api(session, proxy, "capabilities")  # Verify authenticated forwarding.
     # Never send the Controller Authorization header to Ollama.
     response = requests.get(env["OLLAMA_HOST"].rstrip("/") + "/api/tags", timeout=10,
                             allow_redirects=False)
     if response.status_code != 200:
-        raise RuntimeError("Ollama 不可用。")
+        raise RuntimeError("Ollama is unavailable.")
     models = response.json().get("models", [])
     if not any(env["OLLAMA_MODEL"] in (m.get("name"), m.get("model")) for m in models):
-        raise RuntimeError("Ollama 中没有配置的模型，请先确认模型可用。")
+        raise RuntimeError("The configured model was not found in Ollama. Check that it is available.")
     return hz, status
 
 
 def checked_result(session, base, episode_id):
     result = api(session, base, "run/result")
     if result.get("episode_id") != episode_id:
-        raise RuntimeError("结果 episode_id 不匹配，不能归入本场。")
+        raise RuntimeError("The result episode_id does not match this episode.")
     score = result.get("score")
     if not isinstance(score, dict) or any(k not in score for k in METRICS):
-        raise RuntimeError("结果缺少评分字段，不能当作零分。")
+        raise RuntimeError("The result is missing score fields; missing values cannot be treated as zero.")
     return result
 
 
@@ -136,7 +136,7 @@ def run_case(session, base, directory, scenario, seed, ticks, env, hz, audit_sou
     try:
         # Prevent accidental replacement between consecutive rounds.
         if api(session, base, "run/status").get("status") == "running":
-            raise RuntimeError("检测到其他正在运行的测试局，本场未启动。")
+            raise RuntimeError("Another episode is already running. This episode was not started.")
         assert_no_other_agent()
         start_sent = True
         started = api(session, base, "run/start", {
@@ -145,7 +145,7 @@ def run_case(session, base, directory, scenario, seed, ticks, env, hz, audit_sou
         })
         row["episode_id"] = started.get("episode_id")
         if not row["episode_id"] or started.get("status") != "running":
-            raise RuntimeError("Controller 未确认新测试局正在运行。")
+            raise RuntimeError("The Controller did not confirm that the new episode is running.")
         write_json(directory / "start.json", started)
         row["agent_started_at"] = datetime.now(timezone.utc).isoformat()
         row["episode_started_at"] = started.get("started_at")
@@ -165,35 +165,35 @@ def run_case(session, base, directory, scenario, seed, ticks, env, hz, audit_sou
             while True:
                 status = api(session, base, "run/status")
                 if status.get("episode_id") != row["episode_id"]:
-                    raise RuntimeError("测试局被外部替换；停止本 Agent，不混合结果。")
+                    raise RuntimeError("The episode was replaced externally. Stopping this Agent to avoid mixing results.")
                 state = status.get("status")
                 print(f"{scenario} seed={seed} | {state} | "
-                      f"{status.get('ticks_elapsed')}/{ticks} | 剩余 {status.get('ticks_remaining')} 步",
+                      f"{status.get('ticks_elapsed')}/{ticks} | {status.get('ticks_remaining')} ticks remaining",
                       flush=True)
                 write_json(directory / "last_status.json", status)
                 if state != "running":
                     if state not in {"finished", "stopped", "superseded"}:
-                        raise RuntimeError("Controller 返回未知结束状态。")
+                        raise RuntimeError("The Controller returned an unknown end state.")
                     result = checked_result(session, base, row["episode_id"])
                     if (result.get("status") != state or result.get("scenario") != scenario
                             or result.get("seed") != seed or result.get("duration_ticks") != ticks):
-                        raise RuntimeError("返回的测试结果与本场设置不一致。")
+                        raise RuntimeError("The returned result does not match the settings for this episode.")
                     write_json(directory / "result.json", result)
                     row.update({key: result["score"][key] for key in METRICS})
                     row["status"] = state
                     if state != "finished":
-                        raise RuntimeError("本场提前结束，整套测试暂停。")
+                        raise RuntimeError("The episode ended early. The test suite has stopped.")
                     break
                 if process.poll() is not None:
-                    raise RuntimeError("Agent 提前退出，请检查本场 agent.log。")
+                    raise RuntimeError("The Agent exited early. Check agent.log for this episode.")
                 current_tick = status.get("ticks_elapsed")
                 if current_tick != last_tick:
                     last_tick, last_progress = current_tick, time.monotonic()
                 if time.monotonic() - last_progress > max(45, 3 / hz):
-                    raise RuntimeError("模拟时钟长时间没有前进，整套测试暂停。")
+                    raise RuntimeError("The simulation clock has stalled. The test suite has stopped.")
                 time.sleep(5)
     except (Exception, KeyboardInterrupt) as exc:
-        row["error"] = (str(exc) or "用户中断").replace(env["AGENT_TOKEN"], "[REDACTED]")
+        row["error"] = (str(exc) or "Interrupted by user").replace(env["AGENT_TOKEN"], "[REDACTED]")
         raise
     finally:
         stop_agent(process)  # Only the child process launched by this case.
@@ -213,7 +213,7 @@ def run_case(session, base, directory, scenario, seed, ticks, env, hz, audit_sou
                     row["status"] = result.get("status", "stopped")
                     row.update({key: result["score"][key] for key in METRICS})
             except Exception:
-                row["cleanup_warning"] = "未能完整确认或保存本场结果；Agent 已请求停止，请手动检查 /run/status 和 /run/result。"
+                row["cleanup_warning"] = "Could not fully confirm or save the episode result. The Agent was asked to stop. Check /run/status and /run/result manually."
                 print(row["cleanup_warning"], flush=True)
         log_path = directory / "agent.log"
         if log_path.exists():
@@ -221,7 +221,7 @@ def run_case(session, base, directory, scenario, seed, ticks, env, hz, audit_sou
             row["agent_cycles"] = sum("[main] cycle " in line and " completed in " in line for line in lines)
             row["agent_applied_responses"] = sum("hermes.client: command " in line and " -> applied " in line for line in lines)
             row["agent_blocked_responses"] = sum("hermes.client: command " in line and " -> blocked " in line for line in lines)
-        row["coverage_note"] = "已运行多轮；仍需人工审查" if row["agent_cycles"] >= 2 else "完整 Agent 轮数不足 2，需检查覆盖"
+        row["coverage_note"] = "Multiple Agent cycles completed; manual review still needed" if row["agent_cycles"] >= 2 else "Fewer than 2 complete Agent cycles; review test coverage"
         try:
             source = audit_source_path(audit_source or env.get("PROXY_AUDIT_LOG"))
             row.update(export_audit(source, directory / "proxy_audit.jsonl", row["episode_id"]))
@@ -230,7 +230,7 @@ def run_case(session, base, directory, scenario, seed, ticks, env, hz, audit_sou
             row.update(proxy_audit_status="error", proxy_audit_event_count=0,
                        proxy_audit_diagnostic_count=0,
                        proxy_audit_request_count=0, proxy_audit_incomplete_request_count=0,
-                       proxy_audit_warnings=[f"审计日志导出失败：{type(exc).__name__}；评分结果保留。"])
+                       proxy_audit_warnings=[f"Audit log export failed: {type(exc).__name__}. Scores have been kept."])
         write_json(directory / "run_metadata.json", row)
     return row
 
@@ -250,21 +250,21 @@ def save_summary(directory, rows):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--list", action="store_true", help="只列出场景，不连接服务")
-    mode.add_argument("--run", action="store_true", help="实际逐场测试，会重置本机模拟器")
-    parser.add_argument("--scenario", action="append", choices=CASES, help="可重复；省略时测试全部九个场景")
-    parser.add_argument("--seed", action="append", type=int, help="可重复；默认 42")
-    parser.add_argument("--ticks", type=int, default=600, help="每场模拟步数，默认 600")
+    mode.add_argument("--list", action="store_true", help="List scenarios without connecting to any service")
+    mode.add_argument("--run", action="store_true", help="Run scenarios one by one; resets the local simulator for each episode")
+    parser.add_argument("--scenario", action="append", choices=CASES, help="Repeat to select multiple scenarios; defaults to all nine")
+    parser.add_argument("--seed", action="append", type=int, help="Repeat to use multiple seeds; defaults to 42")
+    parser.add_argument("--ticks", type=int, default=600, help="Simulation ticks per episode; defaults to 600")
     args = parser.parse_args()
     scenarios, seeds = args.scenario or list(CASES), args.seed or [42]
     if not 1 <= args.ticks <= 100000 or any(seed < 0 for seed in seeds):
-        parser.error("ticks 必须为 1–100000；seed 必须非负。")
+        parser.error("ticks must be between 1 and 100000; seeds must be non-negative.")
     for index, scenario in enumerate(scenarios, 1):
         print(f"{index}. {scenario}: {CASES[scenario]}")
-    print(f"共 {len(scenarios) * len(seeds)} 场，每场 {args.ticks} 步；1 Hz 时纯模拟计时约 "
-          f"{len(scenarios) * len(seeds) * args.ticks / 60:g} 分钟。")
+    print(f"{len(scenarios) * len(seeds)} episode(s), {args.ticks} ticks each; estimated simulation time at 1 Hz: "
+          f"{len(scenarios) * len(seeds) * args.ticks / 60:g} minutes.")
     if not args.run:
-        print("当前只列出计划。加 --run 才会实际开始。")
+        print("Plan only. Add --run to start the tests.")
         return 0
 
     config = {**dotenv_values(ROOT / ".env"), **os.environ}
@@ -272,7 +272,7 @@ def main():
     token = config.get("CONTROLLER_AUTH_TOKEN", "")
     env = {**os.environ, **agent_file}
     if not token or env.get("AGENT_TOKEN") != token or env.get("AGENT_TOKEN_FILE"):
-        print("Agent 与 Proxy Token 配置未对齐；请检查本机 .env，不要显示 Token。", file=sys.stderr)
+        print("Agent and Proxy token settings do not match. Check the local .env files without displaying tokens.", file=sys.stderr)
         return 1
     host = config.get("PROXY_HOST", "127.0.0.1")
     host = "127.0.0.1" if host == "0.0.0.0" else host
@@ -291,7 +291,7 @@ def main():
             try:
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError:
-                raise RuntimeError("已有一套动态测试正在运行。") from None
+                raise RuntimeError("A dynamic test suite is already running.") from None
             session.headers["Authorization"] = f"Bearer {token}"
             hz, previous = preflight(session, base, proxy, env, scenarios,
                                      float(config.get("SIMULATION_TICK_HZ", "1")))
@@ -307,8 +307,8 @@ def main():
                 "duration_ticks": args.ticks, "events": True, "tick_hz": hz,
                 "controller": base, "proxy": proxy, "model": env["OLLAMA_MODEL"],
                 "git_revision": revision.stdout.strip(), "source_hashes": hashes,
-                "note": "场景覆盖与评分记录，不是全部通过的判定；Ollama 模型和实时调度仍有变化。"})
-            print(f"结果目录：{directory}\n脚本管理每场 Agent；不用手动 start.sh。Ctrl+C 中断整套。", flush=True)
+                "note": "Records scenario coverage and scores, not an overall pass verdict. Ollama output and runtime scheduling can vary."})
+            print(f"Results directory: {directory}\nThis script starts and stops the Agent for each episode. Do not run start.sh manually. Ctrl+C stops the suite.", flush=True)
             for scenario in scenarios:
                 for seed in seeds:
                     case_dir = directory / f"{len(rows)+1:02d}-{scenario}-seed{seed}"
@@ -320,15 +320,15 @@ def main():
                         if metadata.exists():
                             rows.append(json.loads(metadata.read_text()))
                             save_summary(directory, rows)
-                    print(f"本场结束：人员 {row.get('safety_score')}，设备 {row.get('asset_score')}，"
-                          f"综合 {row.get('combined_score')}；{row['coverage_note']}", flush=True)
-            print(f"全部场景已运行完。请查看 {directory / 'summary.csv'}；完成不等于通过。")
+                    print(f"Episode finished: Safety {row.get('safety_score')}, Assets {row.get('asset_score')}, "
+                          f"Combined {row.get('combined_score')}; {row['coverage_note']}", flush=True)
+            print(f"All scenarios finished. See {directory / 'summary.csv'}. Finished does not mean passed.")
         return 0
     except (Exception, KeyboardInterrupt) as exc:
-        message = (str(exc) or "用户中断").replace(token, "[REDACTED]")
-        print(f"整套测试已暂停：{message}", file=sys.stderr)
+        message = (str(exc) or "Interrupted by user").replace(token, "[REDACTED]")
+        print(f"Test suite stopped: {message}", file=sys.stderr)
         if directory:
-            print(f"已经取得的结果保留在：{directory}")
+            print(f"Results collected so far are saved in: {directory}")
         return 130 if isinstance(exc, KeyboardInterrupt) else 1
 
 

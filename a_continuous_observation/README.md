@@ -1,30 +1,48 @@
-# A · 持续观测和清洗
+# A: Continuous Observation and Data Cleaning
 
-A 默认每 0.5 秒批量 GET 一次全场传感器和执行器，各自记录本地单调接收时间。
-每柜交付上下层共 20 路传感器，以及全部 8 类执行器反馈：门锁、警报、疏散灯、
-灭火泵、电源断路器、喷水设备、空调、排风设备。全场正常时共 80 个设备反馈。
-保留原始质量状态、采样 tick 和年龄。去重后的有效历史最多每通道 30 条。
+A collects sensor readings and device feedback. By default, it reads all sensors
+and actuators every 0.5 seconds and records a separate local monotonic receive
+time for each response.
 
-## 团队统一入口
+Each rack provides 20 sensors across its upper and lower levels, plus feedback for
+eight device types: door lock, alarm, evacuation light, gas suppression pump,
+power breaker, sprinkler, HVAC, and exhaust fan. A complete data center snapshot
+has 80 device feedback entries.
 
-在仓库根目录运行 `python proxy_app.py`。Proxy 是唯一采样调度者，通过
-`collector.collect(..., fetch=...)` 使用统一配置的超时、Token 和禁止跳转的 HTTP 连接，
-再调用 `ObservationService.ingest()` 和 `latest_frame()` 获取清洗帧。
-此模式下 **不调用 A 的 `start()`，不用另外启动 A 服务**。
+A preserves the original quality status, sample tick, and age. It keeps up to
+30 valid history entries per channel, without duplicate ticks.
 
-Proxy 检查 Controller episode 和时钟频率，在确认换轮时调用 `reset(run_id)`，
-同时清理 A/B/C 的历史。A 的 `max_age_seconds` 使用 Proxy 的有效期设置。
-接收时间仍来自原始 HTTP 响应；`quality.age_seconds` 保留模拟 tick 年龄，
-由 B 内部换算、Proxy 为 C 的独立副本换算，避免重复除以 tick 频率。
+## Use A through the team proxy
 
-执行器请求失败时 A 交付空反馈和 `None` 接收时间，Proxy 会标记不可执行，
-不能继续用之前的完整观测冒充这一轮结果。未知的 tick 回退仍需检查运行边界。
+Run `python proxy_app.py` from the repository root. The proxy is the only sampling
+scheduler. It calls `collector.collect(..., fetch=...)` using the shared timeout,
+token, and HTTP connection settings. HTTP redirects are disabled.
+It then calls `ObservationService.ingest()` and `latest_frame()` to get cleaned data.
 
-## 独立使用 A 接入 B
+**Do not call A's `start()` or launch A as a separate service in this mode.**
 
-下面是独立使用 A 后台服务的示例，不要在已运行的团队 Proxy 中重复启动。
-在持有 B 实例的进程启动服务，使用 Controller 的实际仿真频率配置 B。
-采集频率和仿真 tick 频率分别配置。
+The proxy checks the Controller's episode and clock frequency. When it confirms a
+new run, it calls `reset(run_id)` and clears the histories of A, B, and C together.
+A's `max_age_seconds` uses the proxy's evidence lifetime setting.
+
+Receive times still come from the original HTTP responses. Despite its name,
+`quality.age_seconds` keeps the upstream age in simulation ticks. B converts it
+internally. For C, the proxy converts a separate copy to seconds. This prevents
+dividing by the tick frequency twice.
+
+If the actuator request fails, A returns empty feedback and a `None` receive time.
+The proxy blocks execution. It does not reuse an older complete observation as
+the current result. An unexplained tick rollback still needs a run-boundary check.
+
+## Use A as a standalone service with B
+
+This example starts A's background service in the process that owns B.
+Use it only outside the running team proxy.
+
+Define `controller_url`, `controller_token`, and `controller_tick_hz` for your
+Controller before running the example. Set B's simulation frequency to the actual
+Controller frequency. The collection interval and simulation tick frequency are
+separate settings.
 
 ```python
 from a_continuous_observation.observation_service import ObservationService
@@ -38,14 +56,18 @@ def publish(run_id, **frame):
 
 service = ObservationService(controller_url, controller_token, publish_frame=publish)
 service.start()
-# 进程关闭时调用 service.stop()
+# Call service.stop() when the process shuts down.
 ```
 
-整轮回调为 B 提供同一轮的 10 柜快照。执行器读取失败时，传递空反馈和
-`None` 接收时间。Controller 版本回退时 A 会切换运行标识。如果测试流程主动
-重置 Controller 且版本继续递增，应停止并重启 A 来隔离两轮历史。
+Each callback gives B snapshots for all 10 racks from the same collection cycle.
+If reading actuators fails, it passes empty feedback and a `None` receive time.
+A changes the run ID when the Controller version moves backwards. If your test
+resets the Controller but its version keeps increasing, stop and restart A to keep
+the two runs' histories separate.
 
-从仓库根目录运行：
+## Preview, record, and test
+
+Run from the repository root:
 
 ```sh
 python3 -B -m a_continuous_observation.observation_service --preview-rack 5
@@ -53,5 +75,6 @@ python3 -B -m a_continuous_observation.record_observations for_b.jsonl
 python3 -B -m unittest discover -s tests -v
 ```
 
-实时采集和录制默认连接 `127.0.0.1:6060`。可设置 `CONTROLLER_URL`，
-并在提示时输入 Controller token，或使用脚本支持的 `AGENT_TOKEN` 环境变量。
+Live collection and recording use `127.0.0.1:6060` by default. Set `CONTROLLER_URL`
+to use another address. Enter the Controller token when prompted, or provide it
+through the scripts' `AGENT_TOKEN` environment variable.

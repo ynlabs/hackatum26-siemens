@@ -362,6 +362,7 @@ class ProxyRuntime:
         return decision
 
     def _send(self, cmd, card, deadline):
+        # EXECUTION ENTRY: shared by agent, replacement and automatic actions.
         episode, epoch = self.run_marker, self.epoch
         result = self._deliver(cmd, card, deadline)
         try:
@@ -380,6 +381,8 @@ class ProxyRuntime:
         return result
 
     def _deliver(self, cmd, card, deadline):
+        # EXECUTION - RECHECK + SEND
+        # Respect B's veto and reject expired evidence or approval.
         if card["block"]:
             return {"status": "blocked", "name": cmd.name, "reason": "B_VETO", "b_tags": card.get("tags", [])}
         if not self._available() or monotonic() >= deadline:
@@ -405,6 +408,8 @@ class ProxyRuntime:
             self.ready = False
             self.error = "RUN_CHANGED_OR_NOT_RUNNING"
             return {"status": "blocked", "name": cmd.name, "reason": self.error}
+        # RECHECK: ask C again using the current cached observations.
+        # Require allow, an unexpired approval and fresh observations.
         final = self._review_c(cmd)
         if final["decision"] != "allow" or monotonic() >= deadline or not self._available():
             return {"status": "blocked", "name": cmd.name, "reason": "PRE_SEND_REVIEW_FAILED"}
@@ -417,6 +422,7 @@ class ProxyRuntime:
         try:
             # Sole device-write location. No automatic retries or redirects.
             try:
+                # SEND: forward the reviewed action to the Controller via HTTP POST.
                 response = self._request("POST", f"actuator/{cmd.name}/command", json={"value": cmd.value})
             finally:
                 # Record after I/O while still holding the sole-writer lock.
@@ -450,6 +456,7 @@ class ProxyRuntime:
         if history_error:
             result["audit_warning"] = "DELIVERY_HISTORY_UNAVAILABLE"
             return result
+        # FEEDBACK: read back device state to check whether the action took effect.
         # Collect again before any later action; do not infer effective from 200.
         if self.sample_once():
             result["feedback"] = (self._feedback(self.actuators["details"].get(cmd.name, {}), cmd.value)
