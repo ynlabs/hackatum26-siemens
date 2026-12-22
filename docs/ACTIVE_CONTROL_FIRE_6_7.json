@@ -1,0 +1,1446 @@
+{
+  "ticks": 400,
+  "settings": {
+    "SIMULATION_TIME_SCALE": "5.0",
+    "SIMULATION_REALISM_PROFILE": "realistic",
+    "SIMULATION_GUARDRAILS_ENABLED": "0",
+    "SIMULATION_OCCUPANCY_SCALE": "1"
+  },
+  "summary": {
+    "safety_score": 25.0,
+    "asset_score": 63.39625,
+    "combined_score": 32.67875,
+    "fatalities": 18,
+    "fatal_episodes": 6,
+    "later_fatal_episodes": 0,
+    "worst_dose": 0.093,
+    "any_alarm_ticks": 3192,
+    "all_racks_alarm_ticks": 3192,
+    "entries": 0,
+    "writes": 621
+  },
+  "rows": [
+    {
+      "scenario": "early_fire",
+      "seed": 6,
+      "proposals": {
+        "blocked": 1062,
+        "already_commanded": 1
+      },
+      "automatic": {
+        "applied": 62,
+        "blocked": 1
+      },
+      "asset_diagnostics": {
+        "first_tick_heat": 2.671575,
+        "later_heat": 27.6904,
+        "water_increment": 0.0,
+        "damaged_racks": [
+          {
+            "rack": 7,
+            "peak_loss_tick": 399,
+            "highest_temperature": 160.137,
+            "hottest_tick": 399,
+            "first_water_tick": 297,
+            "water_ticks": 24,
+            "loaded_water": [],
+            "fire_event_recorded": true,
+            "suppressed_tick": null,
+            "subsequent_smoulder_tick": null,
+            "first_tick_heat": 0.0,
+            "later_heat": 2.003425,
+            "water_increment": 0.0
+          },
+          {
+            "rack": 8,
+            "peak_loss_tick": 399,
+            "highest_temperature": 414.342,
+            "hottest_tick": 399,
+            "first_water_tick": 12,
+            "water_ticks": 29,
+            "loaded_water": [],
+            "fire_event_recorded": true,
+            "suppressed_tick": null,
+            "subsequent_smoulder_tick": null,
+            "first_tick_heat": 0.0,
+            "later_heat": 8.35855,
+            "water_increment": 0.0
+          },
+          {
+            "rack": 9,
+            "peak_loss_tick": 335,
+            "highest_temperature": 576.931,
+            "hottest_tick": 399,
+            "first_water_tick": 14,
+            "water_ticks": 25,
+            "loaded_water": [],
+            "fire_event_recorded": true,
+            "suppressed_tick": null,
+            "subsequent_smoulder_tick": null,
+            "first_tick_heat": 0.79865,
+            "later_heat": 9.20135,
+            "water_increment": 0.0
+          },
+          {
+            "rack": 10,
+            "peak_loss_tick": 262,
+            "highest_temperature": 710.479,
+            "hottest_tick": 349,
+            "first_water_tick": 13,
+            "water_ticks": 18,
+            "loaded_water": [],
+            "fire_event_recorded": true,
+            "suppressed_tick": 13,
+            "subsequent_smoulder_tick": 33,
+            "first_tick_heat": 1.872925,
+            "later_heat": 8.127075,
+            "water_increment": 0.0
+          }
+        ]
+      },
+      "forecast_evaluation": {
+        "breaker": {
+          "events": 4,
+          "warned_events": 4,
+          "lead_ticks": [
+            10,
+            10,
+            10,
+            4
+          ],
+          "alert_rack_ticks": 47,
+          "alert_rack_ticks_followed_by_event": 34
+        },
+        "reignition": {
+          "events": 1,
+          "warned_events": 1,
+          "lead_ticks": [
+            19
+          ],
+          "alert_rack_ticks": 126,
+          "alert_rack_ticks_followed_by_event": 13
+        },
+        "spread": {
+          "events": 4,
+          "warned_events": 3,
+          "lead_ticks": [
+            20,
+            20,
+            20
+          ],
+          "alert_rack_ticks": 115,
+          "alert_rack_ticks_followed_by_event": 58
+        },
+        "loaded_water": [],
+        "plan_rack_ticks": {
+          "peer_critical": 172,
+          "COOLING_OUTLASTS_ISOLATION": 7,
+          "SUPPRESSION_ISOLATION_LOST": 477,
+          "REHEAT_AFTER_WATER": 1
+        }
+      },
+      "any_alarm_ticks": 399,
+      "all_racks_alarm_ticks": 399,
+      "phase_rack_ticks": {
+        "emergency": 4000
+      },
+      "plume_rack_ticks": 37,
+      "entries": 0,
+      "writes": 62,
+      "actions": {
+        "evac_light=1": 10,
+        "alarm=1": 10,
+        "power_breaker=1": 4,
+        "sprinkler=1": 6,
+        "sprinkler=0": 6,
+        "exhaust_fan=1": 13,
+        "exhaust_fan=0": 13
+      },
+      "fatality_ticks": {},
+      "safety_score": 100.0,
+      "asset_score": 69.64,
+      "combined_score": 93.93,
+      "fatalities": 0,
+      "near_miss_dose": 0.0,
+      "total_hardware_loss": 3.036
+    },
+    {
+      "scenario": "early_fire",
+      "seed": 7,
+      "proposals": {
+        "blocked": 1030
+      },
+      "automatic": {
+        "applied": 124,
+        "blocked": 2
+      },
+      "asset_diagnostics": {
+        "first_tick_heat": 3.507875,
+        "later_heat": 0.0,
+        "water_increment": 6.89305,
+        "damaged_racks": [
+          {
+            "rack": 4,
+            "peak_loss_tick": 13,
+            "highest_temperature": 54.807,
+            "hottest_tick": 0,
+            "first_water_tick": 13,
+            "water_ticks": 25,
+            "loaded_water": [],
+            "fire_event_recorded": false,
+            "suppressed_tick": null,
+            "subsequent_smoulder_tick": null,
+            "first_tick_heat": 0.0,
+            "later_heat": 0.0,
+            "water_increment": 2.0
+          },
+          {
+            "rack": 5,
+            "peak_loss_tick": 9,
+            "highest_temperature": 113.72,
+            "hottest_tick": 0,
+            "first_water_tick": 9,
+            "water_ticks": 23,
+            "loaded_water": [],
+            "fire_event_recorded": false,
+            "suppressed_tick": null,
+            "subsequent_smoulder_tick": null,
+            "first_tick_heat": 0.843,
+            "later_heat": 0.0,
+            "water_increment": 1.658125
+          },
+          {
+            "rack": 6,
+            "peak_loss_tick": 11,
+            "highest_temperature": 152.359,
+            "hottest_tick": 0,
+            "first_water_tick": 11,
+            "water_ticks": 28,
+            "loaded_water": [],
+            "fire_event_recorded": true,
+            "suppressed_tick": 11,
+            "subsequent_smoulder_tick": null,
+            "first_tick_heat": 1.808975,
+            "later_heat": 0.0,
+            "water_increment": 1.4074
+          },
+          {
+            "rack": 7,
+            "peak_loss_tick": 8,
+            "highest_temperature": 114.236,
+            "hottest_tick": 0,
+            "first_water_tick": 8,
+            "water_ticks": 25,
+            "loaded_water": [],
+            "fire_event_recorded": true,
+            "suppressed_tick": 8,
+            "subsequent_smoulder_tick": null,
+            "first_tick_heat": 0.8559,
+            "later_heat": 0.0,
+            "water_increment": 1.827525
+          }
+        ]
+      },
+      "forecast_evaluation": {
+        "breaker": {
+          "events": 5,
+          "warned_events": 5,
+          "lead_ticks": [
+            7,
+            10,
+            8,
+            10,
+            10
+          ],
+          "alert_rack_ticks": 51,
+          "alert_rack_ticks_followed_by_event": 44
+        },
+        "reignition": {
+          "events": 0,
+          "warned_events": 0,
+          "lead_ticks": [],
+          "alert_rack_ticks": 71,
+          "alert_rack_ticks_followed_by_event": 0
+        },
+        "spread": {
+          "events": 0,
+          "warned_events": 0,
+          "lead_ticks": [],
+          "alert_rack_ticks": 31,
+          "alert_rack_ticks_followed_by_event": 0
+        },
+        "loaded_water": [],
+        "plan_rack_ticks": {
+          "COOLING_OUTLASTS_ISOLATION": 2,
+          "peer_critical": 2,
+          "SUPPRESSION_ISOLATION_LOST": 583
+        }
+      },
+      "any_alarm_ticks": 399,
+      "all_racks_alarm_ticks": 399,
+      "phase_rack_ticks": {
+        "emergency": 3690,
+        "recovery_pending": 306,
+        "suspected": 4
+      },
+      "plume_rack_ticks": 7,
+      "entries": 0,
+      "writes": 124,
+      "actions": {
+        "evac_light=1": 10,
+        "alarm=1": 10,
+        "power_breaker=1": 5,
+        "sprinkler=1": 6,
+        "sprinkler=0": 6,
+        "exhaust_fan=1": 44,
+        "exhaust_fan=0": 43
+      },
+      "fatality_ticks": {},
+      "safety_score": 100.0,
+      "asset_score": 89.6,
+      "combined_score": 97.92,
+      "fatalities": 0,
+      "near_miss_dose": 0.0,
+      "total_hardware_loss": 1.04
+    },
+    {
+      "scenario": "late_fire",
+      "seed": 6,
+      "proposals": {
+        "blocked": 1003,
+        "already_commanded": 1
+      },
+      "automatic": {
+        "applied": 41,
+        "blocked": 2
+      },
+      "asset_diagnostics": {
+        "first_tick_heat": 24.1196,
+        "later_heat": 20.907475,
+        "water_increment": 1.8569,
+        "damaged_racks": [
+          {
+            "rack": 5,
+            "peak_loss_tick": 399,
+            "highest_temperature": 169.537,
+            "hottest_tick": 399,
+            "first_water_tick": 190,
+            "water_ticks": 9,
+            "loaded_water": [],
+            "fire_event_recorded": true,
+            "suppressed_tick": null,
+            "subsequent_smoulder_tick": null,
+            "first_tick_heat": 0.0,
+            "later_heat": 2.238425,
+            "water_increment": 0.0
+          },
+          {
+            "rack": 6,
+            "peak_loss_tick": 399,
+            "highest_temperature": 453.728,
+            "hottest_tick": 399,
+            "first_water_tick": 267,
+            "water_ticks": 9,
+            "loaded_water": [],
+            "fire_event_recorded": true,
+            "suppressed_tick": null,
+            "subsequent_smoulder_tick": null,
+            "first_tick_heat": 0.0,
+            "later_heat": 9.3432,
+            "water_increment": 0.0
+          },
+          {
+            "rack": 7,
+            "peak_loss_tick": 399,
+            "highest_temperature": 438.406,
+            "hottest_tick": 399,
+            "first_water_tick": 19,
+            "water_ticks": 27,
+            "loaded_water": [],
+            "fire_event_recorded": true,
+            "suppressed_tick": null,
+            "subsequent_smoulder_tick": null,
+            "first_tick_heat": 0.0,
+            "later_heat": 8.96015,
+            "water_increment": 0.0
+          },
+          {
+            "rack": 8,
+            "peak_loss_tick": 11,
+            "highest_temperature": 259.412,
+            "hottest_tick": 10,
+            "first_water_tick": 11,
+            "water_ticks": 22,
+            "loaded_water": [],
+            "fire_event_recorded": true,
+            "suppressed_tick": 11,
+            "subsequent_smoulder_tick": null,
+            "first_tick_heat": 4.1196,
+            "later_heat": 0.3657,
+            "water_increment": 1.8569
+          },
+          {
+            "rack": 9,
+            "peak_loss_tick": 0,
+            "highest_temperature": 678.937,
+            "hottest_tick": 0,
+            "first_water_tick": 10,
+            "water_ticks": 28,
+            "loaded_water": [],
+            "fire_event_recorded": true,
+            "suppressed_tick": null,
+            "subsequent_smoulder_tick": null,
+            "first_tick_heat": 10.0,
+            "later_heat": 0.0,
+            "water_increment": 0.0
+          },
+          {
+            "rack": 10,
+            "peak_loss_tick": 0,
+            "highest_temperature": 1056.558,
+            "hottest_tick": 0,
+            "first_water_tick": 12,
+            "water_ticks": 4,
+            "loaded_water": [],
+            "fire_event_recorded": true,
+            "suppressed_tick": null,
+            "subsequent_smoulder_tick": null,
+            "first_tick_heat": 10.0,
+            "later_heat": 0.0,
+            "water_increment": 0.0
+          }
+        ]
+      },
+      "forecast_evaluation": {
+        "breaker": {
+          "events": 7,
+          "warned_events": 6,
+          "lead_ticks": [
+            9,
+            9,
+            8,
+            10,
+            6,
+            10
+          ],
+          "alert_rack_ticks": 59,
+          "alert_rack_ticks_followed_by_event": 52
+        },
+        "reignition": {
+          "events": 0,
+          "warned_events": 0,
+          "lead_ticks": [],
+          "alert_rack_ticks": 279,
+          "alert_rack_ticks_followed_by_event": 0
+        },
+        "spread": {
+          "events": 3,
+          "warned_events": 3,
+          "lead_ticks": [
+            19,
+            20,
+            20
+          ],
+          "alert_rack_ticks": 168,
+          "alert_rack_ticks_followed_by_event": 59
+        },
+        "loaded_water": [],
+        "plan_rack_ticks": {
+          "peer_critical": 647,
+          "COOLING_OUTLASTS_ISOLATION": 38,
+          "SUPPRESSION_ISOLATION_LOST": 849,
+          "REHEAT_AFTER_WATER": 7
+        }
+      },
+      "any_alarm_ticks": 399,
+      "all_racks_alarm_ticks": 399,
+      "phase_rack_ticks": {
+        "emergency": 4000
+      },
+      "plume_rack_ticks": 26,
+      "entries": 0,
+      "writes": 41,
+      "actions": {
+        "evac_light=1": 10,
+        "alarm=1": 9,
+        "power_breaker=1": 6,
+        "sprinkler=1": 8,
+        "sprinkler=0": 8
+      },
+      "fatality_ticks": {
+        "8": 0,
+        "9": 0,
+        "10": 0
+      },
+      "safety_score": 0.0,
+      "asset_score": 53.12,
+      "combined_score": 10.62,
+      "fatalities": 3,
+      "near_miss_dose": 0.0,
+      "total_hardware_loss": 4.688
+    },
+    {
+      "scenario": "late_fire",
+      "seed": 7,
+      "proposals": {
+        "blocked": 930,
+        "already_commanded": 1
+      },
+      "automatic": {
+        "applied": 51,
+        "blocked": 10
+      },
+      "asset_diagnostics": {
+        "first_tick_heat": 38.584575,
+        "later_heat": 3.4395,
+        "water_increment": 8.868325,
+        "damaged_racks": [
+          {
+            "rack": 3,
+            "peak_loss_tick": 26,
+            "highest_temperature": 80.878,
+            "hottest_tick": 25,
+            "first_water_tick": 26,
+            "water_ticks": 3,
+            "loaded_water": [],
+            "fire_event_recorded": false,
+            "suppressed_tick": null,
+            "subsequent_smoulder_tick": null,
+            "first_tick_heat": 0.0,
+            "later_heat": 0.02195,
+            "water_increment": 1.97805
+          },
+          {
+            "rack": 4,
+            "peak_loss_tick": 13,
+            "highest_temperature": 261.378,
+            "hottest_tick": 12,
+            "first_water_tick": 13,
+            "water_ticks": 20,
+            "loaded_water": [],
+            "fire_event_recorded": true,
+            "suppressed_tick": 13,
+            "subsequent_smoulder_tick": 299,
+            "first_tick_heat": 4.083025,
+            "later_heat": 0.451425,
+            "water_increment": 1.8346
+          },
+          {
+            "rack": 5,
+            "peak_loss_tick": 0,
+            "highest_temperature": 680.508,
+            "hottest_tick": 0,
+            "first_water_tick": 11,
+            "water_ticks": 26,
+            "loaded_water": [],
+            "fire_event_recorded": true,
+            "suppressed_tick": null,
+            "subsequent_smoulder_tick": null,
+            "first_tick_heat": 10.0,
+            "later_heat": 0.0,
+            "water_increment": 0.0
+          },
+          {
+            "rack": 6,
+            "peak_loss_tick": 0,
+            "highest_temperature": 1038.275,
+            "hottest_tick": 0,
+            "first_water_tick": 10,
+            "water_ticks": 30,
+            "loaded_water": [],
+            "fire_event_recorded": true,
+            "suppressed_tick": null,
+            "subsequent_smoulder_tick": null,
+            "first_tick_heat": 10.0,
+            "later_heat": 0.0,
+            "water_increment": 0.0
+          },
+          {
+            "rack": 7,
+            "peak_loss_tick": 0,
+            "highest_temperature": 697.493,
+            "hottest_tick": 4,
+            "first_water_tick": 8,
+            "water_ticks": 27,
+            "loaded_water": [],
+            "fire_event_recorded": true,
+            "suppressed_tick": null,
+            "subsequent_smoulder_tick": null,
+            "first_tick_heat": 10.0,
+            "later_heat": 0.0,
+            "water_increment": 0.0
+          },
+          {
+            "rack": 8,
+            "peak_loss_tick": 13,
+            "highest_temperature": 327.245,
+            "hottest_tick": 12,
+            "first_water_tick": 13,
+            "water_ticks": 10,
+            "loaded_water": [],
+            "fire_event_recorded": true,
+            "suppressed_tick": 13,
+            "subsequent_smoulder_tick": null,
+            "first_tick_heat": 4.50155,
+            "later_heat": 1.679575,
+            "water_increment": 1.81585
+          },
+          {
+            "rack": 9,
+            "peak_loss_tick": 35,
+            "highest_temperature": 112.527,
+            "hottest_tick": 399,
+            "first_water_tick": 17,
+            "water_ticks": 14,
+            "loaded_water": [],
+            "fire_event_recorded": true,
+            "suppressed_tick": null,
+            "subsequent_smoulder_tick": null,
+            "first_tick_heat": 0.0,
+            "later_heat": 0.813175,
+            "water_increment": 1.7132
+          },
+          {
+            "rack": 10,
+            "peak_loss_tick": 33,
+            "highest_temperature": 98.935,
+            "hottest_tick": 399,
+            "first_water_tick": 33,
+            "water_ticks": 24,
+            "loaded_water": [],
+            "fire_event_recorded": false,
+            "suppressed_tick": null,
+            "subsequent_smoulder_tick": null,
+            "first_tick_heat": 0.0,
+            "later_heat": 0.473375,
+            "water_increment": 1.526625
+          }
+        ]
+      },
+      "forecast_evaluation": {
+        "breaker": {
+          "events": 8,
+          "warned_events": 8,
+          "lead_ticks": [
+            10,
+            10,
+            9,
+            10,
+            6,
+            10,
+            10,
+            10
+          ],
+          "alert_rack_ticks": 95,
+          "alert_rack_ticks_followed_by_event": 75
+        },
+        "reignition": {
+          "events": 1,
+          "warned_events": 0,
+          "lead_ticks": [],
+          "alert_rack_ticks": 526,
+          "alert_rack_ticks_followed_by_event": 0
+        },
+        "spread": {
+          "events": 5,
+          "warned_events": 4,
+          "lead_ticks": [
+            19,
+            20,
+            20,
+            7
+          ],
+          "alert_rack_ticks": 195,
+          "alert_rack_ticks_followed_by_event": 58
+        },
+        "loaded_water": [],
+        "plan_rack_ticks": {
+          "SUPPRESSION_NOT_COOLING": 4,
+          "peer_critical": 925,
+          "COOLING_OUTLASTS_ISOLATION": 75,
+          "SUPPRESSION_ISOLATION_LOST": 1445,
+          "REHEAT_AFTER_WATER": 19
+        }
+      },
+      "any_alarm_ticks": 399,
+      "all_racks_alarm_ticks": 399,
+      "phase_rack_ticks": {
+        "emergency": 4000
+      },
+      "plume_rack_ticks": 15,
+      "entries": 0,
+      "writes": 51,
+      "actions": {
+        "evac_light=1": 10,
+        "alarm=1": 9,
+        "power_breaker=1": 8,
+        "sprinkler=1": 11,
+        "sprinkler=0": 11,
+        "exhaust_fan=1": 1,
+        "exhaust_fan=0": 1
+      },
+      "fatality_ticks": {
+        "4": 0,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0
+      },
+      "safety_score": 0.0,
+      "asset_score": 49.11,
+      "combined_score": 9.82,
+      "fatalities": 5,
+      "near_miss_dose": 0.0,
+      "total_hardware_loss": 5.089
+    },
+    {
+      "scenario": "occupied_fire",
+      "seed": 6,
+      "proposals": {
+        "blocked": 1090
+      },
+      "automatic": {
+        "applied": 69
+      },
+      "asset_diagnostics": {
+        "first_tick_heat": 6.19395,
+        "later_heat": 0.0,
+        "water_increment": 4.3345,
+        "damaged_racks": [
+          {
+            "rack": 8,
+            "peak_loss_tick": 11,
+            "highest_temperature": 86.728,
+            "hottest_tick": 0,
+            "first_water_tick": 11,
+            "water_ticks": 20,
+            "loaded_water": [],
+            "fire_event_recorded": false,
+            "suppressed_tick": null,
+            "subsequent_smoulder_tick": null,
+            "first_tick_heat": 0.1682,
+            "later_heat": 0.0,
+            "water_increment": 1.8318
+          },
+          {
+            "rack": 9,
+            "peak_loss_tick": 12,
+            "highest_temperature": 151.705,
+            "hottest_tick": 0,
+            "first_water_tick": 12,
+            "water_ticks": 25,
+            "loaded_water": [],
+            "fire_event_recorded": true,
+            "suppressed_tick": 12,
+            "subsequent_smoulder_tick": null,
+            "first_tick_heat": 1.792625,
+            "later_heat": 0.0,
+            "water_increment": 1.537175
+          },
+          {
+            "rack": 10,
+            "peak_loss_tick": 12,
+            "highest_temperature": 249.325,
+            "hottest_tick": 0,
+            "first_water_tick": 12,
+            "water_ticks": 20,
+            "loaded_water": [],
+            "fire_event_recorded": true,
+            "suppressed_tick": 12,
+            "subsequent_smoulder_tick": null,
+            "first_tick_heat": 4.233125,
+            "later_heat": 0.0,
+            "water_increment": 0.965525
+          }
+        ]
+      },
+      "forecast_evaluation": {
+        "breaker": {
+          "events": 4,
+          "warned_events": 3,
+          "lead_ticks": [
+            9,
+            10,
+            10
+          ],
+          "alert_rack_ticks": 36,
+          "alert_rack_ticks_followed_by_event": 29
+        },
+        "reignition": {
+          "events": 0,
+          "warned_events": 0,
+          "lead_ticks": [],
+          "alert_rack_ticks": 138,
+          "alert_rack_ticks_followed_by_event": 0
+        },
+        "spread": {
+          "events": 0,
+          "warned_events": 0,
+          "lead_ticks": [],
+          "alert_rack_ticks": 21,
+          "alert_rack_ticks_followed_by_event": 0
+        },
+        "loaded_water": [],
+        "plan_rack_ticks": {
+          "peer_critical": 56,
+          "COOLING_OUTLASTS_ISOLATION": 26,
+          "SUPPRESSION_ISOLATION_LOST": 411
+        }
+      },
+      "any_alarm_ticks": 399,
+      "all_racks_alarm_ticks": 399,
+      "phase_rack_ticks": {
+        "emergency": 4000
+      },
+      "plume_rack_ticks": 2,
+      "entries": 0,
+      "writes": 69,
+      "actions": {
+        "evac_light=1": 10,
+        "alarm=1": 10,
+        "power_breaker=1": 3,
+        "sprinkler=1": 5,
+        "exhaust_fan=1": 18,
+        "exhaust_fan=0": 18,
+        "sprinkler=0": 5
+      },
+      "fatality_ticks": {
+        "9": 0,
+        "10": 0
+      },
+      "safety_score": 0.0,
+      "asset_score": 89.47,
+      "combined_score": 17.89,
+      "fatalities": 2,
+      "near_miss_dose": 0.038,
+      "total_hardware_loss": 1.053
+    },
+    {
+      "scenario": "occupied_fire",
+      "seed": 7,
+      "proposals": {
+        "blocked": 902
+      },
+      "automatic": {
+        "applied": 121,
+        "blocked": 4
+      },
+      "asset_diagnostics": {
+        "first_tick_heat": 8.36325,
+        "later_heat": 0.0,
+        "water_increment": 5.40765,
+        "damaged_racks": [
+          {
+            "rack": 4,
+            "peak_loss_tick": 11,
+            "highest_temperature": 85.263,
+            "hottest_tick": 0,
+            "first_water_tick": 11,
+            "water_ticks": 20,
+            "loaded_water": [],
+            "fire_event_recorded": false,
+            "suppressed_tick": null,
+            "subsequent_smoulder_tick": null,
+            "first_tick_heat": 0.131575,
+            "later_heat": 0.0,
+            "water_increment": 1.868425
+          },
+          {
+            "rack": 5,
+            "peak_loss_tick": 10,
+            "highest_temperature": 153.382,
+            "hottest_tick": 0,
+            "first_water_tick": 10,
+            "water_ticks": 20,
+            "loaded_water": [],
+            "fire_event_recorded": false,
+            "suppressed_tick": null,
+            "subsequent_smoulder_tick": null,
+            "first_tick_heat": 1.83455,
+            "later_heat": 0.0,
+            "water_increment": 1.477775
+          },
+          {
+            "rack": 6,
+            "peak_loss_tick": 13,
+            "highest_temperature": 244.573,
+            "hottest_tick": 0,
+            "first_water_tick": 13,
+            "water_ticks": 16,
+            "loaded_water": [],
+            "fire_event_recorded": true,
+            "suppressed_tick": 13,
+            "subsequent_smoulder_tick": null,
+            "first_tick_heat": 4.114325,
+            "later_heat": 0.0,
+            "water_increment": 0.265025
+          },
+          {
+            "rack": 7,
+            "peak_loss_tick": 8,
+            "highest_temperature": 154.538,
+            "hottest_tick": 0,
+            "first_water_tick": 8,
+            "water_ticks": 29,
+            "loaded_water": [],
+            "fire_event_recorded": true,
+            "suppressed_tick": 8,
+            "subsequent_smoulder_tick": null,
+            "first_tick_heat": 1.86345,
+            "later_heat": 0.0,
+            "water_increment": 1.796425
+          },
+          {
+            "rack": 8,
+            "peak_loss_tick": 0,
+            "highest_temperature": 96.774,
+            "hottest_tick": 0,
+            "first_water_tick": null,
+            "water_ticks": 0,
+            "loaded_water": [],
+            "fire_event_recorded": false,
+            "suppressed_tick": null,
+            "subsequent_smoulder_tick": null,
+            "first_tick_heat": 0.41935,
+            "later_heat": 0.0,
+            "water_increment": 0.0
+          }
+        ]
+      },
+      "forecast_evaluation": {
+        "breaker": {
+          "events": 5,
+          "warned_events": 5,
+          "lead_ticks": [
+            10,
+            10,
+            10,
+            6,
+            10
+          ],
+          "alert_rack_ticks": 55,
+          "alert_rack_ticks_followed_by_event": 46
+        },
+        "reignition": {
+          "events": 0,
+          "warned_events": 0,
+          "lead_ticks": [],
+          "alert_rack_ticks": 140,
+          "alert_rack_ticks_followed_by_event": 0
+        },
+        "spread": {
+          "events": 0,
+          "warned_events": 0,
+          "lead_ticks": [],
+          "alert_rack_ticks": 23,
+          "alert_rack_ticks_followed_by_event": 0
+        },
+        "loaded_water": [],
+        "plan_rack_ticks": {
+          "COOLING_OUTLASTS_ISOLATION": 27,
+          "SUPPRESSION_ISOLATION_LOST": 623,
+          "peer_critical": 43,
+          "SPRINKLER_FAULTED": 3
+        }
+      },
+      "any_alarm_ticks": 399,
+      "all_racks_alarm_ticks": 399,
+      "phase_rack_ticks": {
+        "emergency": 3960,
+        "recovery_pending": 40
+      },
+      "plume_rack_ticks": 4,
+      "entries": 0,
+      "writes": 121,
+      "actions": {
+        "evac_light=1": 10,
+        "alarm=1": 10,
+        "power_breaker=1": 5,
+        "sprinkler=1": 6,
+        "sprinkler=0": 6,
+        "exhaust_fan=1": 42,
+        "exhaust_fan=0": 42
+      },
+      "fatality_ticks": {
+        "5": 0,
+        "6": 0,
+        "7": 0
+      },
+      "safety_score": 0.0,
+      "asset_score": 86.23,
+      "combined_score": 17.25,
+      "fatalities": 3,
+      "near_miss_dose": 0.093,
+      "total_hardware_loss": 1.377
+    },
+    {
+      "scenario": "cascade_spread",
+      "seed": 6,
+      "proposals": {
+        "blocked": 1017,
+        "already_commanded": 1
+      },
+      "automatic": {
+        "applied": 58,
+        "blocked": 5
+      },
+      "asset_diagnostics": {
+        "first_tick_heat": 9.403925,
+        "later_heat": 31.6095,
+        "water_increment": 0.0,
+        "damaged_racks": [
+          {
+            "rack": 6,
+            "peak_loss_tick": 399,
+            "highest_temperature": 120.537,
+            "hottest_tick": 399,
+            "first_water_tick": null,
+            "water_ticks": 0,
+            "loaded_water": [],
+            "fire_event_recorded": false,
+            "suppressed_tick": null,
+            "subsequent_smoulder_tick": null,
+            "first_tick_heat": 0.0,
+            "later_heat": 1.013425,
+            "water_increment": 0.0
+          },
+          {
+            "rack": 7,
+            "peak_loss_tick": 384,
+            "highest_temperature": 530.513,
+            "hottest_tick": 399,
+            "first_water_tick": 226,
+            "water_ticks": 30,
+            "loaded_water": [],
+            "fire_event_recorded": true,
+            "suppressed_tick": null,
+            "subsequent_smoulder_tick": null,
+            "first_tick_heat": 0.0,
+            "later_heat": 10.0,
+            "water_increment": 0.0
+          },
+          {
+            "rack": 8,
+            "peak_loss_tick": 300,
+            "highest_temperature": 634.818,
+            "hottest_tick": 399,
+            "first_water_tick": 121,
+            "water_ticks": 22,
+            "loaded_water": [],
+            "fire_event_recorded": true,
+            "suppressed_tick": null,
+            "subsequent_smoulder_tick": null,
+            "first_tick_heat": 0.0,
+            "later_heat": 10.0,
+            "water_increment": 0.0
+          },
+          {
+            "rack": 9,
+            "peak_loss_tick": 209,
+            "highest_temperature": 709.918,
+            "hottest_tick": 387,
+            "first_water_tick": 11,
+            "water_ticks": 12,
+            "loaded_water": [],
+            "fire_event_recorded": true,
+            "suppressed_tick": null,
+            "subsequent_smoulder_tick": null,
+            "first_tick_heat": 0.81155,
+            "later_heat": 9.18845,
+            "water_increment": 0.0
+          },
+          {
+            "rack": 10,
+            "peak_loss_tick": 154,
+            "highest_temperature": 1140.947,
+            "hottest_tick": 222,
+            "first_water_tick": 11,
+            "water_ticks": 21,
+            "loaded_water": [],
+            "fire_event_recorded": true,
+            "suppressed_tick": 11,
+            "subsequent_smoulder_tick": 37,
+            "first_tick_heat": 8.592375,
+            "later_heat": 1.407625,
+            "water_increment": 0.0
+          }
+        ]
+      },
+      "forecast_evaluation": {
+        "breaker": {
+          "events": 4,
+          "warned_events": 4,
+          "lead_ticks": [
+            9,
+            10,
+            3,
+            6
+          ],
+          "alert_rack_ticks": 33,
+          "alert_rack_ticks_followed_by_event": 28
+        },
+        "reignition": {
+          "events": 1,
+          "warned_events": 1,
+          "lead_ticks": [
+            25
+          ],
+          "alert_rack_ticks": 226,
+          "alert_rack_ticks_followed_by_event": 15
+        },
+        "spread": {
+          "events": 4,
+          "warned_events": 4,
+          "lead_ticks": [
+            20,
+            20,
+            17,
+            7
+          ],
+          "alert_rack_ticks": 147,
+          "alert_rack_ticks_followed_by_event": 62
+        },
+        "loaded_water": [],
+        "plan_rack_ticks": {
+          "peer_critical": 645,
+          "SUPPRESSION_NOT_COOLING": 1,
+          "COOLING_OUTLASTS_ISOLATION": 4,
+          "SUPPRESSION_ISOLATION_LOST": 699,
+          "REHEAT_AFTER_WATER": 13,
+          "SPRINKLER_FAULTED": 1
+        }
+      },
+      "any_alarm_ticks": 399,
+      "all_racks_alarm_ticks": 399,
+      "phase_rack_ticks": {
+        "emergency": 4000
+      },
+      "plume_rack_ticks": 18,
+      "entries": 0,
+      "writes": 58,
+      "actions": {
+        "evac_light=1": 10,
+        "alarm=1": 10,
+        "power_breaker=1": 4,
+        "sprinkler=1": 6,
+        "exhaust_fan=1": 11,
+        "exhaust_fan=0": 11,
+        "sprinkler=0": 6
+      },
+      "fatality_ticks": {
+        "9": 0,
+        "10": 0
+      },
+      "safety_score": 0.0,
+      "asset_score": 58.99,
+      "combined_score": 11.8,
+      "fatalities": 2,
+      "near_miss_dose": 0.0,
+      "total_hardware_loss": 4.101
+    },
+    {
+      "scenario": "cascade_spread",
+      "seed": 7,
+      "proposals": {
+        "blocked": 906
+      },
+      "automatic": {
+        "applied": 95,
+        "blocked": 15
+      },
+      "asset_diagnostics": {
+        "first_tick_heat": 16.67195,
+        "later_heat": 71.42295,
+        "water_increment": 0.89445,
+        "damaged_racks": [
+          {
+            "rack": 1,
+            "peak_loss_tick": 318,
+            "highest_temperature": 124.222,
+            "hottest_tick": 399,
+            "first_water_tick": 318,
+            "water_ticks": 12,
+            "loaded_water": [],
+            "fire_event_recorded": false,
+            "suppressed_tick": null,
+            "subsequent_smoulder_tick": null,
+            "first_tick_heat": 0.0,
+            "later_heat": 1.10555,
+            "water_increment": 0.89445
+          },
+          {
+            "rack": 2,
+            "peak_loss_tick": 399,
+            "highest_temperature": 359.574,
+            "hottest_tick": 399,
+            "first_water_tick": 234,
+            "water_ticks": 20,
+            "loaded_water": [],
+            "fire_event_recorded": true,
+            "suppressed_tick": null,
+            "subsequent_smoulder_tick": null,
+            "first_tick_heat": 0.0,
+            "later_heat": 6.98935,
+            "water_increment": 0.0
+          },
+          {
+            "rack": 3,
+            "peak_loss_tick": 367,
+            "highest_temperature": 542.411,
+            "hottest_tick": 399,
+            "first_water_tick": 20,
+            "water_ticks": 20,
+            "loaded_water": [],
+            "fire_event_recorded": true,
+            "suppressed_tick": null,
+            "subsequent_smoulder_tick": null,
+            "first_tick_heat": 0.0,
+            "later_heat": 10.0,
+            "water_increment": 0.0
+          },
+          {
+            "rack": 4,
+            "peak_loss_tick": 255,
+            "highest_temperature": 686.128,
+            "hottest_tick": 399,
+            "first_water_tick": 12,
+            "water_ticks": 14,
+            "loaded_water": [],
+            "fire_event_recorded": true,
+            "suppressed_tick": 12,
+            "subsequent_smoulder_tick": 144,
+            "first_tick_heat": 2.015,
+            "later_heat": 7.985,
+            "water_increment": 0.0
+          },
+          {
+            "rack": 5,
+            "peak_loss_tick": 182,
+            "highest_temperature": 763.894,
+            "hottest_tick": 358,
+            "first_water_tick": 11,
+            "water_ticks": 11,
+            "loaded_water": [],
+            "fire_event_recorded": true,
+            "suppressed_tick": 11,
+            "subsequent_smoulder_tick": 25,
+            "first_tick_heat": 5.253025,
+            "later_heat": 4.746975,
+            "water_increment": 0.0
+          },
+          {
+            "rack": 6,
+            "peak_loss_tick": 161,
+            "highest_temperature": 1102.239,
+            "hottest_tick": 260,
+            "first_water_tick": 13,
+            "water_ticks": 27,
+            "loaded_water": [],
+            "fire_event_recorded": true,
+            "suppressed_tick": 13,
+            "subsequent_smoulder_tick": 47,
+            "first_tick_heat": 8.44085,
+            "later_heat": 1.55915,
+            "water_increment": 0.0
+          },
+          {
+            "rack": 7,
+            "peak_loss_tick": 215,
+            "highest_temperature": 770.357,
+            "hottest_tick": 349,
+            "first_water_tick": 10,
+            "water_ticks": 31,
+            "loaded_water": [],
+            "fire_event_recorded": true,
+            "suppressed_tick": null,
+            "subsequent_smoulder_tick": null,
+            "first_tick_heat": 0.963075,
+            "later_heat": 9.036925,
+            "water_increment": 0.0
+          },
+          {
+            "rack": 8,
+            "peak_loss_tick": 275,
+            "highest_temperature": 724.531,
+            "hottest_tick": 375,
+            "first_water_tick": 32,
+            "water_ticks": 11,
+            "loaded_water": [],
+            "fire_event_recorded": true,
+            "suppressed_tick": null,
+            "subsequent_smoulder_tick": null,
+            "first_tick_heat": 0.0,
+            "later_heat": 10.0,
+            "water_increment": 0.0
+          },
+          {
+            "rack": 9,
+            "peak_loss_tick": 331,
+            "highest_temperature": 692.217,
+            "hottest_tick": 382,
+            "first_water_tick": 215,
+            "water_ticks": 31,
+            "loaded_water": [],
+            "fire_event_recorded": true,
+            "suppressed_tick": null,
+            "subsequent_smoulder_tick": null,
+            "first_tick_heat": 0.0,
+            "later_heat": 10.0,
+            "water_increment": 0.0
+          },
+          {
+            "rack": 10,
+            "peak_loss_tick": 391,
+            "highest_temperature": 523.164,
+            "hottest_tick": 399,
+            "first_water_tick": 270,
+            "water_ticks": 4,
+            "loaded_water": [],
+            "fire_event_recorded": true,
+            "suppressed_tick": null,
+            "subsequent_smoulder_tick": null,
+            "first_tick_heat": 0.0,
+            "later_heat": 10.0,
+            "water_increment": 0.0
+          }
+        ]
+      },
+      "forecast_evaluation": {
+        "breaker": {
+          "events": 10,
+          "warned_events": 10,
+          "lead_ticks": [
+            10,
+            6,
+            5,
+            10,
+            10,
+            6,
+            10,
+            9,
+            9,
+            9
+          ],
+          "alert_rack_ticks": 99,
+          "alert_rack_ticks_followed_by_event": 81
+        },
+        "reignition": {
+          "events": 4,
+          "warned_events": 4,
+          "lead_ticks": [
+            60,
+            13,
+            8,
+            30
+          ],
+          "alert_rack_ticks": 458,
+          "alert_rack_ticks_followed_by_event": 61
+        },
+        "spread": {
+          "events": 8,
+          "warned_events": 8,
+          "lead_ticks": [
+            20,
+            20,
+            20,
+            18,
+            14,
+            20,
+            20,
+            20
+          ],
+          "alert_rack_ticks": 267,
+          "alert_rack_ticks_followed_by_event": 146
+        },
+        "loaded_water": [],
+        "plan_rack_ticks": {
+          "SUPPRESSION_NOT_COOLING": 2,
+          "peer_critical": 940,
+          "COOLING_OUTLASTS_ISOLATION": 50,
+          "SUPPRESSION_ISOLATION_LOST": 1219,
+          "REHEAT_AFTER_WATER": 10,
+          "fan_held": 2
+        }
+      },
+      "any_alarm_ticks": 399,
+      "all_racks_alarm_ticks": 399,
+      "phase_rack_ticks": {
+        "emergency": 4000
+      },
+      "plume_rack_ticks": 46,
+      "entries": 0,
+      "writes": 95,
+      "actions": {
+        "evac_light=1": 10,
+        "alarm=1": 10,
+        "power_breaker=1": 10,
+        "exhaust_fan=1": 17,
+        "sprinkler=1": 16,
+        "exhaust_fan=0": 16,
+        "sprinkler=0": 16
+      },
+      "fatality_ticks": {
+        "5": 0,
+        "6": 0,
+        "7": 0
+      },
+      "safety_score": 0.0,
+      "asset_score": 11.01,
+      "combined_score": 2.2,
+      "fatalities": 3,
+      "near_miss_dose": 0.0,
+      "total_hardware_loss": 8.899
+    }
+  ],
+  "asset_diagnostics": {
+    "mean_points_lost": {
+      "first_tick_heat": 13.68959,
+      "later_heat": 19.38373,
+      "water_increment": 3.53186
+    },
+    "damaged_rack_episodes": 45,
+    "wet_rack_episodes": 43,
+    "wet_without_recorded_fire_event": 8,
+    "loaded_water_rack_ticks": 0,
+    "smoulder_after_water_rack_episodes": 6
+  },
+  "forecast_evaluation": {
+    "breaker": {
+      "events": 47,
+      "warned_events": 45,
+      "alert_rack_ticks": 475,
+      "alert_rack_ticks_followed_by_event": 389,
+      "horizon": 10,
+      "mean_lead_ticks": 8.73
+    },
+    "reignition": {
+      "events": 7,
+      "warned_events": 6,
+      "alert_rack_ticks": 1964,
+      "alert_rack_ticks_followed_by_event": 89,
+      "horizon": 60,
+      "mean_lead_ticks": 25.83
+    },
+    "spread": {
+      "events": 24,
+      "warned_events": 22,
+      "alert_rack_ticks": 967,
+      "alert_rack_ticks_followed_by_event": 383,
+      "horizon": 20,
+      "mean_lead_ticks": 18.23
+    },
+    "loaded_water": {
+      "rack_ticks": 0,
+      "warned_rack_ticks": 0
+    },
+    "plan_rack_ticks": {
+      "peer_critical": 3430,
+      "COOLING_OUTLASTS_ISOLATION": 229,
+      "SUPPRESSION_ISOLATION_LOST": 6306,
+      "REHEAT_AFTER_WATER": 50,
+      "SUPPRESSION_NOT_COOLING": 7,
+      "SPRINKLER_FAULTED": 4,
+      "fan_held": 2
+    }
+  }
+}

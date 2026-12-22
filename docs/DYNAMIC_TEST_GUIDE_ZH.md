@@ -15,7 +15,7 @@ Assessment 更新整合后，Proxy 默认还会主动提出疏散、断电和喷
 
 ## 2. 西门子提供了什么
 
-以下是当前电脑上已提供的官方材料，路径相对本项目的上一级目录：
+以下材料由比赛方单独提供，路径相对本项目的上一级目录。
 
 | 文件 | 用途 |
 |---|---|
@@ -26,7 +26,7 @@ Assessment 更新整合后，Proxy 默认还会主动提出疏散、断电和喷
 | `HackaTUM11-Datacenter-VM-Package/datacenter/code/controller/Controller.py` | 可用场景列表与场景行为 |
 | `HackaTUM11-Datacenter-VM-Package/datacenter/code/controller/Scoring.py` | 评分定义 |
 
-本文的操作顺序与 `scripts/watch_episode.py` 是为你们项目整理的辅助工具，不是西门子要求必须采用的操作形式。辅助脚本只发 GET 请求。
+辅助脚本 `scripts/watch_episode.py` 只发 GET 请求。
 
 ## 3. 程序和窗口不是同一回事
 
@@ -44,7 +44,14 @@ Assessment 更新整合后，Proxy 默认还会主动提出疏散、断电和喷
 
 ## 4. 准备环境：已运行的服务跳过启动
 
-当前你已跑完第一场测试，通常只需确认 Controller、Ollama、Proxy 仍在运行，然后从第 5 节开始。
+在每个终端先进入仓库根目录，分别执行以下两行。它们只设置当前终端的路径变量。下文假设比赛包和共享的 `.venv` 位于仓库的上一级目录。如果使用其他虚拟环境，请改用对应的激活脚本。
+
+```bash
+AEGIS_ROOT="$(git rev-parse --show-toplevel)"
+PACKAGE_ROOT="$(dirname "$AEGIS_ROOT")"
+```
+
+已有 Controller、Ollama 和 Proxy 在运行时，确认配置后可从第 5 节开始。
 
 如果电脑重启或服务已停止：
 
@@ -53,8 +60,8 @@ Assessment 更新整合后，Proxy 默认还会主动提出疏散、断电和喷
 **Controller**：在一个空闲终端启动，完成后它在后台运行，此终端可以再作为 T 窗口。
 
 ```bash
-cd "/Users/yingnanliu/Desktop/HackaTUM 2026/HackaTUM11-Datacenter-VM-Package/datacenter/code/local-deploy"
-source "/Users/yingnanliu/Desktop/HackaTUM 2026/.venv/bin/activate"
+cd "$PACKAGE_ROOT/HackaTUM11-Datacenter-VM-Package/datacenter/code/local-deploy"
+source "$PACKAGE_ROOT/.venv/bin/activate"
 ./start.sh --controller-host 127.0.0.1 --controller-port 6060
 ```
 
@@ -63,8 +70,8 @@ source "/Users/yingnanliu/Desktop/HackaTUM 2026/.venv/bin/activate"
 **P 窗口：启动 Proxy。已有一份运行时跳过。**
 
 ```bash
-cd "/Users/yingnanliu/Desktop/HackaTUM 2026/hackatum26-siemens"
-source ../.venv/bin/activate
+cd "$AEGIS_ROOT"
+source "$PACKAGE_ROOT/.venv/bin/activate"
 python proxy_app.py
 ```
 
@@ -75,20 +82,20 @@ python proxy_app.py
 **A 窗口：停止上一场 Agent。**
 
 ```bash
-cd "/Users/yingnanliu/Desktop/HackaTUM 2026/HackaTUM11-Agent-VM-Package/agent_hermes/local-deploy"
-source ../../../.venv/bin/activate
+cd "$PACKAGE_ROOT/HackaTUM11-Agent-VM-Package/agent_hermes/local-deploy"
+source "$PACKAGE_ROOT/.venv/bin/activate"
 ./stop.sh
 ```
 
 如果提示没有运行中的 Agent，正常继续。如果旧 Agent 是直接在前台运行或以 `--once` 运行，用那个 Agent 终端的 Ctrl+C 停止；stop.sh 只管理它自己的后台 PID。若提示进程仍在退出，先确认旧 Agent 已停止，再开新局。
 
-Agent 的本机 `.env` 已配置匹配的 `AGENT_TOKEN`、`AGENT_BASE_URL=http://127.0.0.1:8081`、`OLLAMA_MODEL=hermes3:8b`、`AGENT_DRY_RUN=false`。不用每次重新复制配置模板，也不要把 Token 发到聊天或提交 Git。
+请确认 Agent 的本机 `.env` 已配置匹配的 `AGENT_TOKEN`、`AGENT_BASE_URL=http://127.0.0.1:8081`、`OLLAMA_MODEL=hermes3:8b`、`AGENT_DRY_RUN=false`。启用角色隔离时，`AGENT_TOKEN` 使用 Proxy 的 `PROXY_AGENT_TOKEN`。凭据保留在本地。
 
 **T 窗口：准备测试台并检查健康。**
 
 ```bash
-cd "/Users/yingnanliu/Desktop/HackaTUM 2026/hackatum26-siemens"
-source ../.venv/bin/activate
+cd "$AEGIS_ROOT"
+source "$PACKAGE_ROOT/.venv/bin/activate"
 python scripts/check_health.py
 ```
 
@@ -122,7 +129,7 @@ curl -fsS --max-time 10 \
   -d '{"scenario":"early_fire","seed":42,"duration_ticks":600,"events":true,"label":"proxy-early-fire-42"}' \
   http://127.0.0.1:6060/run/start && \
 (
-  cd "/Users/yingnanliu/Desktop/HackaTUM 2026/HackaTUM11-Agent-VM-Package/agent_hermes/local-deploy" &&
+  cd "$PACKAGE_ROOT/HackaTUM11-Agent-VM-Package/agent_hermes/local-deploy" &&
   ./start.sh --agent-base-url http://127.0.0.1:8081 --ollama-model hermes3:8b
 )
 ```
@@ -240,8 +247,8 @@ T 窗口提示本场结束后，在 A 窗口执行：
 3. 在 T 窗口进入仓库、激活环境，然后查看计划：
 
 ```bash
-cd "/Users/yingnanliu/Desktop/HackaTUM 2026/hackatum26-siemens"
-source ../.venv/bin/activate
+cd "$AEGIS_ROOT"
+source "$PACKAGE_ROOT/.venv/bin/activate"
 python scripts/run_dynamic_suite.py --list
 ```
 

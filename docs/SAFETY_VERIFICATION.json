@@ -1,0 +1,47 @@
+{
+  "passed": true,
+  "faults_detected": {
+    "gas_pump": true,
+    "sprinkler": true,
+    "door_lock": true,
+    "deny_all": true
+  },
+  "kernel": {
+    "states": 11250,
+    "decisions": 180000,
+    "approvals": {
+      "alarm=1": 11250,
+      "evac_light=1": 11250,
+      "door_lock=0": 11250,
+      "gas_pump=0": 11250,
+      "sprinkler=0": 3654,
+      "hvac=1": 3000,
+      "power_breaker=1": 450,
+      "sprinkler=1": 9,
+      "hvac=0": 4500
+    },
+    "violations": []
+  },
+  "release": {
+    "cases": 184,
+    "violations": []
+  },
+  "ventilation": {
+    "cases": 1152,
+    "approvals": 9,
+    "violations": []
+  },
+  "sequences": {
+    "traces": 4096,
+    "steps_per_trace": 6,
+    "eligible_steps": 13,
+    "violations": []
+  },
+  "proxy": {
+    "cases": 245,
+    "expected_starts": 4,
+    "observed_starts": 4,
+    "denied_cases_with_warning_writes": 241,
+    "violations": []
+  }
+}

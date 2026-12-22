@@ -16,3 +16,12 @@ Replay proposals come from command-line arguments. They are test inputs, not
 evidence of the original Agent's proposals or execution results.
 
 See the [B README](../../b_risk/README.md) for replay commands.
+
+## Agent proposal fixture
+
+[agent_proposals.json](agent_proposals.json) contains 112 proposals from a
+nine-scenario run with seed 43 and 120 ticks per scenario. Each row gives the
+elapsed second, actuator name and proposed value. The
+[extractor](../../scripts/replay_proposals.py) retains only these replay inputs.
+A fixed proposal trace cannot model how the live agent would adapt to new
+feedback. See the [experiment guide](../../docs/README.md).

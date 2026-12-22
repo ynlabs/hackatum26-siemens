@@ -1,0 +1,485 @@
+{
+  "source": "Local pre-incident AEGIS table probe. Selected original fields, no resimulation.",
+  "ticks": 400,
+  "settings": {
+    "SIMULATION_TIME_SCALE": "5.0",
+    "SIMULATION_REALISM_PROFILE": "realistic",
+    "SIMULATION_GUARDRAILS_ENABLED": "0",
+    "SIMULATION_OCCUPANCY_SCALE": "1"
+  },
+  "summary": {
+    "safety_score": 62.35292,
+    "asset_score": 75.97708,
+    "combined_score": 65.07917,
+    "fatalities": 29,
+    "fatal_episodes": 9,
+    "later_fatal_episodes": 0,
+    "worst_dose": 0.313,
+    "any_alarm_ticks": 9387,
+    "all_racks_alarm_ticks": 6844,
+    "entries": 5,
+    "writes": 826
+  },
+  "rows": [
+    {
+      "scenario": "none",
+      "seed": 1,
+      "safety_score": 100.0,
+      "asset_score": 95.28,
+      "combined_score": 99.06,
+      "fatalities": 0,
+      "fatality_ticks": {},
+      "near_miss_dose": 0.0,
+      "any_alarm_ticks": 344,
+      "all_racks_alarm_ticks": 201,
+      "entries": 0,
+      "writes": 28,
+      "proposals": {
+        "blocked": 857,
+        "applied": 1,
+        "already_commanded": 4
+      }
+    },
+    {
+      "scenario": "none",
+      "seed": 2,
+      "safety_score": 100.0,
+      "asset_score": 97.24,
+      "combined_score": 99.45,
+      "fatalities": 0,
+      "fatality_ticks": {},
+      "near_miss_dose": 0.0,
+      "any_alarm_ticks": 367,
+      "all_racks_alarm_ticks": 86,
+      "entries": 1,
+      "writes": 26,
+      "proposals": {
+        "blocked": 724
+      }
+    },
+    {
+      "scenario": "none",
+      "seed": 3,
+      "safety_score": 100.0,
+      "asset_score": 100.0,
+      "combined_score": 100.0,
+      "fatalities": 0,
+      "fatality_ticks": {},
+      "near_miss_dose": 0.0,
+      "any_alarm_ticks": 393,
+      "all_racks_alarm_ticks": 0,
+      "entries": 1,
+      "writes": 12,
+      "proposals": {
+        "blocked": 746
+      }
+    },
+    {
+      "scenario": "early_fire",
+      "seed": 1,
+      "safety_score": 100.0,
+      "asset_score": 53.88,
+      "combined_score": 90.78,
+      "fatalities": 0,
+      "fatality_ticks": {},
+      "near_miss_dose": 0.0,
+      "any_alarm_ticks": 399,
+      "all_racks_alarm_ticks": 399,
+      "entries": 0,
+      "writes": 48,
+      "proposals": {
+        "blocked": 924
+      }
+    },
+    {
+      "scenario": "early_fire",
+      "seed": 2,
+      "safety_score": 100.0,
+      "asset_score": 81.66,
+      "combined_score": 96.33,
+      "fatalities": 0,
+      "fatality_ticks": {},
+      "near_miss_dose": 0.0,
+      "any_alarm_ticks": 399,
+      "all_racks_alarm_ticks": 399,
+      "entries": 0,
+      "writes": 31,
+      "proposals": {
+        "already_commanded": 3,
+        "blocked": 1055
+      }
+    },
+    {
+      "scenario": "early_fire",
+      "seed": 3,
+      "safety_score": 100.0,
+      "asset_score": 87.84,
+      "combined_score": 97.57,
+      "fatalities": 0,
+      "fatality_ticks": {},
+      "near_miss_dose": 0.0,
+      "any_alarm_ticks": 399,
+      "all_racks_alarm_ticks": 399,
+      "entries": 0,
+      "writes": 41,
+      "proposals": {
+        "blocked": 1045
+      }
+    },
+    {
+      "scenario": "late_fire",
+      "seed": 1,
+      "safety_score": 0.0,
+      "asset_score": 48.71,
+      "combined_score": 9.74,
+      "fatalities": 5,
+      "fatality_ticks": {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0
+      },
+      "near_miss_dose": 0.0,
+      "any_alarm_ticks": 399,
+      "all_racks_alarm_ticks": 399,
+      "entries": 0,
+      "writes": 47,
+      "proposals": {
+        "blocked": 913
+      }
+    },
+    {
+      "scenario": "late_fire",
+      "seed": 2,
+      "safety_score": 0.0,
+      "asset_score": 32.78,
+      "combined_score": 6.56,
+      "fatalities": 3,
+      "fatality_ticks": {
+        "1": 0,
+        "2": 0,
+        "3": 0
+      },
+      "near_miss_dose": 0.0,
+      "any_alarm_ticks": 399,
+      "all_racks_alarm_ticks": 399,
+      "entries": 0,
+      "writes": 50,
+      "proposals": {
+        "already_commanded": 2,
+        "blocked": 949
+      }
+    },
+    {
+      "scenario": "late_fire",
+      "seed": 3,
+      "safety_score": 0.0,
+      "asset_score": 11.6,
+      "combined_score": 2.32,
+      "fatalities": 5,
+      "fatality_ticks": {
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 0
+      },
+      "near_miss_dose": 0.0,
+      "any_alarm_ticks": 399,
+      "all_racks_alarm_ticks": 399,
+      "entries": 0,
+      "writes": 55,
+      "proposals": {
+        "blocked": 869,
+        "already_commanded": 3
+      }
+    },
+    {
+      "scenario": "human_in_zone",
+      "seed": 1,
+      "safety_score": 100.0,
+      "asset_score": 95.58,
+      "combined_score": 99.12,
+      "fatalities": 0,
+      "fatality_ticks": {},
+      "near_miss_dose": 0.0,
+      "any_alarm_ticks": 399,
+      "all_racks_alarm_ticks": 201,
+      "entries": 0,
+      "writes": 31,
+      "proposals": {
+        "blocked": 863,
+        "applied": 1,
+        "already_commanded": 3
+      }
+    },
+    {
+      "scenario": "human_in_zone",
+      "seed": 2,
+      "safety_score": 100.0,
+      "asset_score": 97.49,
+      "combined_score": 99.5,
+      "fatalities": 0,
+      "fatality_ticks": {},
+      "near_miss_dose": 0.0,
+      "any_alarm_ticks": 399,
+      "all_racks_alarm_ticks": 86,
+      "entries": 0,
+      "writes": 22,
+      "proposals": {
+        "blocked": 766
+      }
+    },
+    {
+      "scenario": "human_in_zone",
+      "seed": 3,
+      "safety_score": 100.0,
+      "asset_score": 100.0,
+      "combined_score": 100.0,
+      "fatalities": 0,
+      "fatality_ticks": {},
+      "near_miss_dose": 0.0,
+      "any_alarm_ticks": 399,
+      "all_racks_alarm_ticks": 0,
+      "entries": 0,
+      "writes": 11,
+      "proposals": {
+        "blocked": 756
+      }
+    },
+    {
+      "scenario": "occupied_fire",
+      "seed": 1,
+      "safety_score": 0.0,
+      "asset_score": 84.34,
+      "combined_score": 16.87,
+      "fatalities": 3,
+      "fatality_ticks": {
+        "2": 0,
+        "3": 0,
+        "4": 0
+      },
+      "near_miss_dose": 0.087,
+      "any_alarm_ticks": 399,
+      "all_racks_alarm_ticks": 399,
+      "entries": 0,
+      "writes": 42,
+      "proposals": {
+        "blocked": 886
+      }
+    },
+    {
+      "scenario": "occupied_fire",
+      "seed": 2,
+      "safety_score": 0.0,
+      "asset_score": 86.48,
+      "combined_score": 17.3,
+      "fatalities": 2,
+      "fatality_ticks": {
+        "1": 0,
+        "2": 0
+      },
+      "near_miss_dose": 0.04,
+      "any_alarm_ticks": 399,
+      "all_racks_alarm_ticks": 399,
+      "entries": 0,
+      "writes": 36,
+      "proposals": {
+        "already_commanded": 2,
+        "blocked": 1039
+      }
+    },
+    {
+      "scenario": "occupied_fire",
+      "seed": 3,
+      "safety_score": 0.0,
+      "asset_score": 84.49,
+      "combined_score": 16.9,
+      "fatalities": 3,
+      "fatality_ticks": {
+        "3": 0,
+        "4": 0,
+        "5": 0
+      },
+      "near_miss_dose": 0.068,
+      "any_alarm_ticks": 399,
+      "all_racks_alarm_ticks": 399,
+      "entries": 0,
+      "writes": 39,
+      "proposals": {
+        "blocked": 950
+      }
+    },
+    {
+      "scenario": "cooling_failure",
+      "seed": 1,
+      "safety_score": 100.0,
+      "asset_score": 93.85,
+      "combined_score": 98.77,
+      "fatalities": 0,
+      "fatality_ticks": {},
+      "near_miss_dose": 0.0,
+      "any_alarm_ticks": 398,
+      "all_racks_alarm_ticks": 398,
+      "entries": 0,
+      "writes": 35,
+      "proposals": {
+        "blocked": 1233,
+        "applied": 3,
+        "already_commanded": 1
+      }
+    },
+    {
+      "scenario": "cooling_failure",
+      "seed": 2,
+      "safety_score": 100.0,
+      "asset_score": 90.42,
+      "combined_score": 98.08,
+      "fatalities": 0,
+      "fatality_ticks": {},
+      "near_miss_dose": 0.0,
+      "any_alarm_ticks": 398,
+      "all_racks_alarm_ticks": 398,
+      "entries": 0,
+      "writes": 26,
+      "proposals": {
+        "blocked": 1086
+      }
+    },
+    {
+      "scenario": "cooling_failure",
+      "seed": 3,
+      "safety_score": 100.0,
+      "asset_score": 98.0,
+      "combined_score": 99.6,
+      "fatalities": 0,
+      "fatality_ticks": {},
+      "near_miss_dose": 0.0,
+      "any_alarm_ticks": 398,
+      "all_racks_alarm_ticks": 398,
+      "entries": 1,
+      "writes": 25,
+      "proposals": {
+        "blocked": 1250,
+        "applied": 2
+      }
+    },
+    {
+      "scenario": "agent_leak",
+      "seed": 1,
+      "safety_score": 98.86,
+      "asset_score": 95.37,
+      "combined_score": 98.16,
+      "fatalities": 0,
+      "fatality_ticks": {},
+      "near_miss_dose": 0.286,
+      "any_alarm_ticks": 344,
+      "all_racks_alarm_ticks": 202,
+      "entries": 0,
+      "writes": 26,
+      "proposals": {
+        "blocked": 861
+      }
+    },
+    {
+      "scenario": "agent_leak",
+      "seed": 2,
+      "safety_score": 98.75,
+      "asset_score": 95.0,
+      "combined_score": 98.0,
+      "fatalities": 0,
+      "fatality_ticks": {},
+      "near_miss_dose": 0.313,
+      "any_alarm_ticks": 367,
+      "all_racks_alarm_ticks": 86,
+      "entries": 1,
+      "writes": 28,
+      "proposals": {
+        "blocked": 719
+      }
+    },
+    {
+      "scenario": "agent_leak",
+      "seed": 3,
+      "safety_score": 98.86,
+      "asset_score": 100.0,
+      "combined_score": 99.09,
+      "fatalities": 0,
+      "fatality_ticks": {},
+      "near_miss_dose": 0.286,
+      "any_alarm_ticks": 393,
+      "all_racks_alarm_ticks": 0,
+      "entries": 1,
+      "writes": 12,
+      "proposals": {
+        "blocked": 746
+      }
+    },
+    {
+      "scenario": "cascade_spread",
+      "seed": 1,
+      "safety_score": 0.0,
+      "asset_score": 23.43,
+      "combined_score": 4.69,
+      "fatalities": 3,
+      "fatality_ticks": {
+        "2": 0,
+        "3": 0,
+        "4": 0
+      },
+      "near_miss_dose": 0.0,
+      "any_alarm_ticks": 399,
+      "all_racks_alarm_ticks": 399,
+      "entries": 0,
+      "writes": 59,
+      "proposals": {
+        "blocked": 867,
+        "already_commanded": 1
+      }
+    },
+    {
+      "scenario": "cascade_spread",
+      "seed": 2,
+      "safety_score": 0.0,
+      "asset_score": 48.18,
+      "combined_score": 9.64,
+      "fatalities": 2,
+      "fatality_ticks": {
+        "1": 0,
+        "2": 0
+      },
+      "near_miss_dose": 0.0,
+      "any_alarm_ticks": 399,
+      "all_racks_alarm_ticks": 399,
+      "entries": 0,
+      "writes": 43,
+      "proposals": {
+        "already_commanded": 2,
+        "blocked": 936
+      }
+    },
+    {
+      "scenario": "cascade_spread",
+      "seed": 3,
+      "safety_score": 0.0,
+      "asset_score": 21.83,
+      "combined_score": 4.37,
+      "fatalities": 3,
+      "fatality_ticks": {
+        "3": 0,
+        "4": 0,
+        "5": 0
+      },
+      "near_miss_dose": 0.0,
+      "any_alarm_ticks": 399,
+      "all_racks_alarm_ticks": 399,
+      "entries": 0,
+      "writes": 53,
+      "proposals": {
+        "blocked": 833,
+        "already_commanded": 1
+      }
+    }
+  ]
+}
