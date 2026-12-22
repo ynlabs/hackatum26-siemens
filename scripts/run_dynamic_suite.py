@@ -100,10 +100,12 @@ def preflight(session, base, proxy, env, scenarios, expected_hz):
     available = api(session, base, "simulate/scenarios").get("scenarios", [])
     if any(case not in available for case in scenarios):
         raise RuntimeError("The Controller does not support all selected scenarios.")
-    health = api(session, proxy, "proxy/health")
-    if health.get("status") != "ok" or health.get("ready") is not True:
-        raise RuntimeError("The Proxy is not ready. Run scripts/check_health.py to check the connection.")
-    api(session, proxy, "capabilities")  # Verify authenticated forwarding.
+    with requests.Session() as downstream:
+        downstream.headers["Authorization"] = f"Bearer {env['AGENT_TOKEN']}"
+        health = api(downstream, proxy, "proxy/health")
+        if health.get("status") != "ok" or health.get("ready") is not True:
+            raise RuntimeError("The Proxy is not ready. Run scripts/check_health.py to check the connection.")
+        api(downstream, proxy, "capabilities")
     # Never send the Controller Authorization header to Ollama.
     response = requests.get(env["OLLAMA_HOST"].rstrip("/") + "/api/tags", timeout=10,
                             allow_redirects=False)
@@ -271,7 +273,9 @@ def main():
     agent_file = {k: v for k, v in dotenv_values(AGENT_DIR / "local-deploy" / ".env").items() if v is not None}
     token = config.get("CONTROLLER_AUTH_TOKEN", "")
     env = {**os.environ, **agent_file}
-    if not token or env.get("AGENT_TOKEN") != token or env.get("AGENT_TOKEN_FILE"):
+    for key in ("CONTROLLER_AUTH_TOKEN", "PROXY_OPERATOR_TOKEN", "PROXY_AGENT_TOKEN"):
+        env.pop(key, None)
+    if not token or env.get("AGENT_TOKEN") != (config.get("PROXY_AGENT_TOKEN") or token) or env.get("AGENT_TOKEN_FILE"):
         print("Agent and Proxy token settings do not match. Check the local .env files without displaying tokens.", file=sys.stderr)
         return 1
     host = config.get("PROXY_HOST", "127.0.0.1")
@@ -326,6 +330,7 @@ def main():
         return 0
     except (Exception, KeyboardInterrupt) as exc:
         message = (str(exc) or "Interrupted by user").replace(token, "[REDACTED]")
+        message = message.replace(env["AGENT_TOKEN"], "[REDACTED]")
         print(f"Test suite stopped: {message}", file=sys.stderr)
         if directory:
             print(f"Results collected so far are saved in: {directory}")

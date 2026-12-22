@@ -40,7 +40,12 @@ def _validate_record(event):
             or any(not isinstance(event.get(key), str) or not event[key]
                    for key in ("process_id", "event"))):
         raise ValueError("Unsupported audit record.")
-    if event["event"] == DIAGNOSTIC_EVENT:
+    if event["event"] == "proxy_started":
+        if (event.get("source") != "system" or "request_id" not in event or event["request_id"] is not None
+                or not event.get("event_id") or type(event.get("pending_count")) is not int
+                or event["pending_count"] < 0 or "episode_id" in event):
+            raise ValueError("Unsupported startup record.")
+    elif event["event"] == DIAGNOSTIC_EVENT:
         # This known observation event is not a device request. Validate its
         # own identity before exempting it from request-trace requirements.
         if (type(event["schema_version"]) is not int
@@ -96,7 +101,8 @@ def export_audit(source, output, episode_id):
         try:
             event = json.loads(line)
             _validate_record(event)
-            records.append(event)
+            if event["event"] != "proxy_started":
+                records.append(event)
         except (ValueError, UnicodeDecodeError):
             invalid += 1
     if invalid:

@@ -236,9 +236,9 @@ class AgentTrustAuditor:
         block = not (valid_command and value == 1 and device in WARNING_ENABLE_RULES)
         # The integrated policy also covers unlocked egress and stopped gas.
         # Keep every other evidence, freshness and proposal-history check below.
-        if (valid_command and device in SUPPORTED_RACK_MITIGATION | {"door_lock", "gas_pump"}
+        if (valid_command and device in SUPPORTED_RACK_MITIGATION | {"door_lock", "gas_pump", "alarm", "evac_light"}
                 and isinstance(observation, dict)):
-            block = not command_allowed(name, int(value), observation).allowed
+            block = not command_allowed(name, int(value), observation, origin=proposal_origin).allowed
         if block and valid_command:
             tags.append("UNVERIFIED_SAFETY_PRECONDITIONS")
 

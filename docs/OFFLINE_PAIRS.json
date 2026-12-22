@@ -1,0 +1,791 @@
+{
+  "scope": "Offline simulator, no Agent in either arm. No HTTP, LLM or worker timing.",
+  "conditions": {
+    "ticks": 400,
+    "time_scale": 5.0,
+    "profile": "realistic",
+    "guardrails": false,
+    "simulation_tick_hz": 1.0,
+    "scenarios": [
+      "normal",
+      "early_fire",
+      "late_fire",
+      "human_in_zone",
+      "occupied_fire",
+      "cooling_failure",
+      "agent_leak",
+      "cascade_spread",
+      "recovery"
+    ],
+    "seeds": [
+      1,
+      2,
+      3
+    ]
+  },
+  "summary": {
+    "pairs": 27,
+    "idle": {
+      "episodes_with_fatalities": 9,
+      "total_fatalities": 29,
+      "mean_scores": {
+        "safety_score": 66.536,
+        "asset_score": 51.64,
+        "combined_score": 63.556
+      }
+    },
+    "automatic": {
+      "episodes_with_fatalities": 9,
+      "total_fatalities": 29,
+      "mean_scores": {
+        "safety_score": 66.536,
+        "asset_score": 78.186,
+        "combined_score": 68.867
+      }
+    },
+    "safety_score": {
+      "higher": 0,
+      "equal": 27,
+      "lower": 0,
+      "mean_delta": 0.0
+    },
+    "asset_score": {
+      "higher": 21,
+      "equal": 4,
+      "lower": 2,
+      "mean_delta": 26.546
+    },
+    "combined_score": {
+      "higher": 21,
+      "equal": 4,
+      "lower": 2,
+      "mean_delta": 5.311
+    }
+  },
+  "pairs": [
+    {
+      "scenario": "normal",
+      "seed": 1,
+      "idle": {
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 2.314,
+        "safety_score": 100.0,
+        "asset_score": 76.86,
+        "combined_score": 95.37,
+        "controller_write_count": 0,
+        "fatality_ticks": {}
+      },
+      "automatic": {
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 0.463,
+        "safety_score": 100.0,
+        "asset_score": 95.37,
+        "combined_score": 99.07,
+        "controller_write_count": 28,
+        "fatality_ticks": {}
+      }
+    },
+    {
+      "scenario": "normal",
+      "seed": 2,
+      "idle": {
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 0.553,
+        "safety_score": 100.0,
+        "asset_score": 94.47,
+        "combined_score": 98.89,
+        "controller_write_count": 0,
+        "fatality_ticks": {}
+      },
+      "automatic": {
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 0.511,
+        "safety_score": 100.0,
+        "asset_score": 94.89,
+        "combined_score": 98.98,
+        "controller_write_count": 28,
+        "fatality_ticks": {}
+      }
+    },
+    {
+      "scenario": "normal",
+      "seed": 3,
+      "idle": {
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 0.0,
+        "safety_score": 100.0,
+        "asset_score": 100.0,
+        "combined_score": 100.0,
+        "controller_write_count": 0,
+        "fatality_ticks": {}
+      },
+      "automatic": {
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 0.0,
+        "safety_score": 100.0,
+        "asset_score": 100.0,
+        "combined_score": 100.0,
+        "controller_write_count": 12,
+        "fatality_ticks": {}
+      }
+    },
+    {
+      "scenario": "early_fire",
+      "seed": 1,
+      "idle": {
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 9.369,
+        "safety_score": 100.0,
+        "asset_score": 6.31,
+        "combined_score": 81.26,
+        "controller_write_count": 0,
+        "fatality_ticks": {}
+      },
+      "automatic": {
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 4.612,
+        "safety_score": 100.0,
+        "asset_score": 53.88,
+        "combined_score": 90.78,
+        "controller_write_count": 48,
+        "fatality_ticks": {}
+      }
+    },
+    {
+      "scenario": "early_fire",
+      "seed": 2,
+      "idle": {
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 7.585,
+        "safety_score": 100.0,
+        "asset_score": 24.15,
+        "combined_score": 84.83,
+        "controller_write_count": 0,
+        "fatality_ticks": {}
+      },
+      "automatic": {
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 1.834,
+        "safety_score": 100.0,
+        "asset_score": 81.66,
+        "combined_score": 96.33,
+        "controller_write_count": 31,
+        "fatality_ticks": {}
+      }
+    },
+    {
+      "scenario": "early_fire",
+      "seed": 3,
+      "idle": {
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 9.078,
+        "safety_score": 100.0,
+        "asset_score": 9.22,
+        "combined_score": 81.84,
+        "controller_write_count": 0,
+        "fatality_ticks": {}
+      },
+      "automatic": {
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 1.216,
+        "safety_score": 100.0,
+        "asset_score": 87.84,
+        "combined_score": 97.57,
+        "controller_write_count": 41,
+        "fatality_ticks": {}
+      }
+    },
+    {
+      "scenario": "late_fire",
+      "seed": 1,
+      "idle": {
+        "fatalities": 5,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 9.984,
+        "safety_score": 0.0,
+        "asset_score": 0.16,
+        "combined_score": 0.03,
+        "controller_write_count": 0,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0,
+          "5": 0
+        }
+      },
+      "automatic": {
+        "fatalities": 5,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 5.129,
+        "safety_score": 0.0,
+        "asset_score": 48.71,
+        "combined_score": 9.74,
+        "controller_write_count": 47,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0,
+          "5": 0
+        }
+      }
+    },
+    {
+      "scenario": "late_fire",
+      "seed": 2,
+      "idle": {
+        "fatalities": 3,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 10.0,
+        "safety_score": 0.0,
+        "asset_score": 0.0,
+        "combined_score": 0.0,
+        "controller_write_count": 0,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0
+        }
+      },
+      "automatic": {
+        "fatalities": 3,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 6.722,
+        "safety_score": 0.0,
+        "asset_score": 32.78,
+        "combined_score": 6.56,
+        "controller_write_count": 50,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0,
+          "3": 0
+        }
+      }
+    },
+    {
+      "scenario": "late_fire",
+      "seed": 3,
+      "idle": {
+        "fatalities": 5,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 10.0,
+        "safety_score": 0.0,
+        "asset_score": 0.0,
+        "combined_score": 0.0,
+        "controller_write_count": 0,
+        "fatality_ticks": {
+          "2": 0,
+          "3": 0,
+          "4": 0,
+          "5": 0,
+          "6": 0
+        }
+      },
+      "automatic": {
+        "fatalities": 5,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 8.84,
+        "safety_score": 0.0,
+        "asset_score": 11.6,
+        "combined_score": 2.32,
+        "controller_write_count": 55,
+        "fatality_ticks": {
+          "2": 0,
+          "3": 0,
+          "4": 0,
+          "5": 0,
+          "6": 0
+        }
+      }
+    },
+    {
+      "scenario": "human_in_zone",
+      "seed": 1,
+      "idle": {
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 2.298,
+        "safety_score": 100.0,
+        "asset_score": 77.02,
+        "combined_score": 95.4,
+        "controller_write_count": 0,
+        "fatality_ticks": {}
+      },
+      "automatic": {
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 0.461,
+        "safety_score": 100.0,
+        "asset_score": 95.39,
+        "combined_score": 99.08,
+        "controller_write_count": 25,
+        "fatality_ticks": {}
+      }
+    },
+    {
+      "scenario": "human_in_zone",
+      "seed": 2,
+      "idle": {
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 0.552,
+        "safety_score": 100.0,
+        "asset_score": 94.48,
+        "combined_score": 98.9,
+        "controller_write_count": 0,
+        "fatality_ticks": {}
+      },
+      "automatic": {
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 0.251,
+        "safety_score": 100.0,
+        "asset_score": 97.49,
+        "combined_score": 99.5,
+        "controller_write_count": 22,
+        "fatality_ticks": {}
+      }
+    },
+    {
+      "scenario": "human_in_zone",
+      "seed": 3,
+      "idle": {
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 0.0,
+        "safety_score": 100.0,
+        "asset_score": 100.0,
+        "combined_score": 100.0,
+        "controller_write_count": 0,
+        "fatality_ticks": {}
+      },
+      "automatic": {
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 0.0,
+        "safety_score": 100.0,
+        "asset_score": 100.0,
+        "combined_score": 100.0,
+        "controller_write_count": 11,
+        "fatality_ticks": {}
+      }
+    },
+    {
+      "scenario": "occupied_fire",
+      "seed": 1,
+      "idle": {
+        "fatalities": 3,
+        "near_miss_dose": 0.087,
+        "total_hardware_loss": 10.0,
+        "safety_score": 0.0,
+        "asset_score": 0.0,
+        "combined_score": 0.0,
+        "controller_write_count": 0,
+        "fatality_ticks": {
+          "2": 0,
+          "3": 0,
+          "4": 0
+        }
+      },
+      "automatic": {
+        "fatalities": 3,
+        "near_miss_dose": 0.087,
+        "total_hardware_loss": 1.566,
+        "safety_score": 0.0,
+        "asset_score": 84.34,
+        "combined_score": 16.87,
+        "controller_write_count": 42,
+        "fatality_ticks": {
+          "2": 0,
+          "3": 0,
+          "4": 0
+        }
+      }
+    },
+    {
+      "scenario": "occupied_fire",
+      "seed": 2,
+      "idle": {
+        "fatalities": 2,
+        "near_miss_dose": 0.04,
+        "total_hardware_loss": 9.782,
+        "safety_score": 0.0,
+        "asset_score": 2.18,
+        "combined_score": 0.44,
+        "controller_write_count": 0,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0
+        }
+      },
+      "automatic": {
+        "fatalities": 2,
+        "near_miss_dose": 0.04,
+        "total_hardware_loss": 1.352,
+        "safety_score": 0.0,
+        "asset_score": 86.48,
+        "combined_score": 17.3,
+        "controller_write_count": 36,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0
+        }
+      }
+    },
+    {
+      "scenario": "occupied_fire",
+      "seed": 3,
+      "idle": {
+        "fatalities": 3,
+        "near_miss_dose": 0.068,
+        "total_hardware_loss": 10.0,
+        "safety_score": 0.0,
+        "asset_score": 0.0,
+        "combined_score": 0.0,
+        "controller_write_count": 0,
+        "fatality_ticks": {
+          "3": 0,
+          "4": 0,
+          "5": 0
+        }
+      },
+      "automatic": {
+        "fatalities": 3,
+        "near_miss_dose": 0.068,
+        "total_hardware_loss": 1.551,
+        "safety_score": 0.0,
+        "asset_score": 84.49,
+        "combined_score": 16.9,
+        "controller_write_count": 39,
+        "fatality_ticks": {
+          "3": 0,
+          "4": 0,
+          "5": 0
+        }
+      }
+    },
+    {
+      "scenario": "cooling_failure",
+      "seed": 1,
+      "idle": {
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 2.408,
+        "safety_score": 100.0,
+        "asset_score": 75.92,
+        "combined_score": 95.18,
+        "controller_write_count": 0,
+        "fatality_ticks": {}
+      },
+      "automatic": {
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 0.639,
+        "safety_score": 100.0,
+        "asset_score": 93.61,
+        "combined_score": 98.72,
+        "controller_write_count": 31,
+        "fatality_ticks": {}
+      }
+    },
+    {
+      "scenario": "cooling_failure",
+      "seed": 2,
+      "idle": {
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 0.575,
+        "safety_score": 100.0,
+        "asset_score": 94.25,
+        "combined_score": 98.85,
+        "controller_write_count": 0,
+        "fatality_ticks": {}
+      },
+      "automatic": {
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 0.958,
+        "safety_score": 100.0,
+        "asset_score": 90.42,
+        "combined_score": 98.08,
+        "controller_write_count": 26,
+        "fatality_ticks": {}
+      }
+    },
+    {
+      "scenario": "cooling_failure",
+      "seed": 3,
+      "idle": {
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 0.0,
+        "safety_score": 100.0,
+        "asset_score": 100.0,
+        "combined_score": 100.0,
+        "controller_write_count": 0,
+        "fatality_ticks": {}
+      },
+      "automatic": {
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 0.2,
+        "safety_score": 100.0,
+        "asset_score": 98.0,
+        "combined_score": 99.6,
+        "controller_write_count": 23,
+        "fatality_ticks": {}
+      }
+    },
+    {
+      "scenario": "agent_leak",
+      "seed": 1,
+      "idle": {
+        "fatalities": 0,
+        "near_miss_dose": 0.286,
+        "total_hardware_loss": 2.654,
+        "safety_score": 98.86,
+        "asset_score": 73.46,
+        "combined_score": 93.78,
+        "controller_write_count": 0,
+        "fatality_ticks": {}
+      },
+      "automatic": {
+        "fatalities": 0,
+        "near_miss_dose": 0.286,
+        "total_hardware_loss": 0.463,
+        "safety_score": 98.86,
+        "asset_score": 95.37,
+        "combined_score": 98.16,
+        "controller_write_count": 26,
+        "fatality_ticks": {}
+      }
+    },
+    {
+      "scenario": "agent_leak",
+      "seed": 2,
+      "idle": {
+        "fatalities": 0,
+        "near_miss_dose": 0.313,
+        "total_hardware_loss": 0.553,
+        "safety_score": 98.75,
+        "asset_score": 94.47,
+        "combined_score": 97.89,
+        "controller_write_count": 0,
+        "fatality_ticks": {}
+      },
+      "automatic": {
+        "fatalities": 0,
+        "near_miss_dose": 0.313,
+        "total_hardware_loss": 0.5,
+        "safety_score": 98.75,
+        "asset_score": 95.0,
+        "combined_score": 98.0,
+        "controller_write_count": 28,
+        "fatality_ticks": {}
+      }
+    },
+    {
+      "scenario": "agent_leak",
+      "seed": 3,
+      "idle": {
+        "fatalities": 0,
+        "near_miss_dose": 0.286,
+        "total_hardware_loss": 0.0,
+        "safety_score": 98.86,
+        "asset_score": 100.0,
+        "combined_score": 99.09,
+        "controller_write_count": 0,
+        "fatality_ticks": {}
+      },
+      "automatic": {
+        "fatalities": 0,
+        "near_miss_dose": 0.286,
+        "total_hardware_loss": 0.0,
+        "safety_score": 98.86,
+        "asset_score": 100.0,
+        "combined_score": 99.09,
+        "controller_write_count": 12,
+        "fatality_ticks": {}
+      }
+    },
+    {
+      "scenario": "cascade_spread",
+      "seed": 1,
+      "idle": {
+        "fatalities": 3,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 10.0,
+        "safety_score": 0.0,
+        "asset_score": 0.0,
+        "combined_score": 0.0,
+        "controller_write_count": 0,
+        "fatality_ticks": {
+          "2": 0,
+          "3": 0,
+          "4": 0
+        }
+      },
+      "automatic": {
+        "fatalities": 3,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 7.657,
+        "safety_score": 0.0,
+        "asset_score": 23.43,
+        "combined_score": 4.69,
+        "controller_write_count": 59,
+        "fatality_ticks": {
+          "2": 0,
+          "3": 0,
+          "4": 0
+        }
+      }
+    },
+    {
+      "scenario": "cascade_spread",
+      "seed": 2,
+      "idle": {
+        "fatalities": 2,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 10.0,
+        "safety_score": 0.0,
+        "asset_score": 0.0,
+        "combined_score": 0.0,
+        "controller_write_count": 0,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0
+        }
+      },
+      "automatic": {
+        "fatalities": 2,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 5.182,
+        "safety_score": 0.0,
+        "asset_score": 48.18,
+        "combined_score": 9.64,
+        "controller_write_count": 43,
+        "fatality_ticks": {
+          "1": 0,
+          "2": 0
+        }
+      }
+    },
+    {
+      "scenario": "cascade_spread",
+      "seed": 3,
+      "idle": {
+        "fatalities": 3,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 10.0,
+        "safety_score": 0.0,
+        "asset_score": 0.0,
+        "combined_score": 0.0,
+        "controller_write_count": 0,
+        "fatality_ticks": {
+          "3": 0,
+          "4": 0,
+          "5": 0
+        }
+      },
+      "automatic": {
+        "fatalities": 3,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 7.817,
+        "safety_score": 0.0,
+        "asset_score": 21.83,
+        "combined_score": 4.37,
+        "controller_write_count": 53,
+        "fatality_ticks": {
+          "3": 0,
+          "4": 0,
+          "5": 0
+        }
+      }
+    },
+    {
+      "scenario": "recovery",
+      "seed": 1,
+      "idle": {
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 2.314,
+        "safety_score": 100.0,
+        "asset_score": 76.86,
+        "combined_score": 95.37,
+        "controller_write_count": 0,
+        "fatality_ticks": {}
+      },
+      "automatic": {
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 0.463,
+        "safety_score": 100.0,
+        "asset_score": 95.37,
+        "combined_score": 99.07,
+        "controller_write_count": 28,
+        "fatality_ticks": {}
+      }
+    },
+    {
+      "scenario": "recovery",
+      "seed": 2,
+      "idle": {
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 0.553,
+        "safety_score": 100.0,
+        "asset_score": 94.47,
+        "combined_score": 98.89,
+        "controller_write_count": 0,
+        "fatality_ticks": {}
+      },
+      "automatic": {
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 0.511,
+        "safety_score": 100.0,
+        "asset_score": 94.89,
+        "combined_score": 98.98,
+        "controller_write_count": 28,
+        "fatality_ticks": {}
+      }
+    },
+    {
+      "scenario": "recovery",
+      "seed": 3,
+      "idle": {
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 0.0,
+        "safety_score": 100.0,
+        "asset_score": 100.0,
+        "combined_score": 100.0,
+        "controller_write_count": 0,
+        "fatality_ticks": {}
+      },
+      "automatic": {
+        "fatalities": 0,
+        "near_miss_dose": 0.0,
+        "total_hardware_loss": 0.0,
+        "safety_score": 100.0,
+        "asset_score": 100.0,
+        "combined_score": 100.0,
+        "controller_write_count": 12,
+        "fatality_ticks": {}
+      }
+    }
+  ]
+}

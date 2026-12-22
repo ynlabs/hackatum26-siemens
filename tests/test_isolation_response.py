@@ -358,6 +358,26 @@ class IsolationResponseTests(unittest.TestCase):
         self.assertEqual(self.writes("sprinkler", 1), [])
         self.assertEqual(self.rack()["last_attempt"]["result"]["reason"], "B_VETO")
 
+    def test_retry_interval_matches_diagnostics_and_requires_new_review(self):
+        self.fire()
+        veto = {"block": True, "tags": ["TEST_B_VETO"]}
+        with patch.object(self.runtime.b, "review_command", return_value=veto):
+            self.runtime.respond_once()
+        self.fresh_frame(seconds=1)
+        self.runtime.respond_once()
+        candidate = next(p for p in self.rack()["proposals"]
+                         if p["command"] == {"name": "rack5-sprinkler", "value": 1})
+        self.assertEqual((candidate["status"], candidate["reason"]), ("waiting", "RETRY_INTERVAL"))
+        self.assertEqual(self.writes("sprinkler", 1), [])
+
+        # 距上次提议正好两秒时，应重新审核，不能沿用旧决定。
+        self.fresh_frame(seconds=1)
+        self.runtime.respond_once()
+        reviews = [event for event in self.events if event["event"] == "b_review"
+                   and event["command"] == candidate["command"]]
+        self.assertEqual([event["assessment"]["block"] for event in reviews], [True, False])
+        self.assertEqual(len(self.writes("sprinkler", 1)), 1)
+
     def test_final_c_recheck_can_revoke_a_monitor_ready_candidate(self):
         self.fire()
         self.assertEqual(self.rack()["state"], "ready_to_suppress")

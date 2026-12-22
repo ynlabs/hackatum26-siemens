@@ -233,6 +233,25 @@ class Policy:
                 crossed |= measured < threshold <= projected
         return crossed
 
+    def _release_ready(self, cmd, evidence, now, incident):
+        # C 独立核对本柜原始读数和设备反馈。清场、复电、气体释放均不由此授权。
+        if (incident.get("phase") not in ("recovery_review", "restoring")
+                or cmd.device not in incident.get("owned", ())
+                or cmd.device not in incident.get("release", ())
+                or not number(incident.get("valid_until")) or now >= incident["valid_until"]
+                or not number(incident.get("clean_ticks"), 15 if incident.get("site") else 5)
+                or not evidence.effective(cmd.device, 1, now, self.max_age, minimum_on=.7)
+                or not all(evidence.effective(d, 0, now, self.max_age)
+                           for d in ("door_lock", "sprinkler", "gas_pump"))):
+            return False
+        for kind, check in (("temperature", lambda v: max(v) < 45), ("smoke", lambda v: max(v) < 2),
+                            ("co2", lambda v: max(v) <= 1000), ("oxygen", lambda v: min(v) >= 19.5),
+                            ("proximity", lambda v: max(v) == 0), ("gas_agent", lambda v: max(v) == 0)):
+            values = evidence.pair(kind, now, self.max_age)
+            if not values or not check(values):
+                return False
+        return True
+
     def evaluate(self, name, value, evidence, now, *, assessment=None):
         def result(outcome, code, reason, requirements=(), signal=False):
             return Decision(outcome, code, reason, evidence.epoch, evidence.sensors.get("version"),
@@ -259,8 +278,16 @@ class Policy:
             return result("block", "GAS_CLEARANCE_UNVERIFIED", "B's possibly_occupied/checkable/feedback_confirmed is not proof of an empty zone.", signal=hazard)
         if d == "gas_pump" and v == 0:
             return result("allow", "STOP_GAS_DISCHARGE", "Stop further discharge; residual agent and fire still need monitoring.")
+        view = assessment if isinstance(assessment, dict) and assessment.get("rack_id") == cmd.rack else {}
+        incident, plan = view.get("incident", {}), view.get("asset_plan", {})
         if d in ("alarm", "evac_light"):
-            return result("block", "SIGNAL_RELEASE_UNVERIFIED", "No validated incident-release protocol exists in v1.")
+            if not hazard and not forecast and self._release_ready(cmd, evidence, now, incident):
+                return result("allow", "REVIEWED_SIGNAL_RELEASE", "Owned warning after verified recovery.",
+                              ("temperature", "smoke", "oxygen", "co2", "gas_agent", "proximity"))
+            return result("block", "SIGNAL_RELEASE_UNVERIFIED", "No current approval to withdraw this signal.")
+        if (d == "exhaust_fan" and v == 0 and plan.get("exhaust") == 0
+                and d in incident.get("owned", ()) and evidence.feedback(d, now, self.max_age)):
+            return result("allow", "WITHDRAW_SIMULATED_EXHAUST", "Stop the proxy's own simulator fan.")
         if d == "power_breaker" and v == 0:
             return result("block", "RECOVERY_NOT_VERIFIED", "Dryness, residual heat and recovery clearance are not established.")
         if d == "sprinkler" and v == 0:
@@ -292,6 +319,11 @@ class Policy:
                     or not all(evidence.effective(device, 1, now, self.max_age, minimum_on=WARNING_EFFECTIVE_MIN)
                                for device in ("alarm", "evac_light"))):
                 return result("defer", "EGRESS_LIGHT_NOT_CONFIRMED", "Wait for an unlocked exit, effective alarm and evacuation lighting before isolation.", ("egress_effective",), True)
+            control = view.get("control", {})
+            if (plan.get("defer_isolation") is True and number(control.get("valid_until"))
+                    and now < control["valid_until"] and min(temp) < 45 <= max(temp) < 55
+                    and 2 <= max(smoke) < 5 and not forecast):
+                return result("defer", "ISOLATION_REVIEW", "Bounded review of possible neighboring smoke.")
             return result("allow", "ISOLATE_HAZARDOUS_RACK", "Local fire with unlocked exit and effective evacuation signals.")
         if d == "sprinkler":
             sprinkler = evidence.feedback(d, now, self.max_age)
@@ -305,6 +337,8 @@ class Policy:
                 if isolated and power is not None and max(power) <= WATER_HOLD_MAX_LOAD and not cooled:
                     return result("allow", "RETAIN_REQUESTED_WATER", "Retain an existing request within the hold band; do not issue another start.")
                 return result("defer", "WATER_HOLD_NOT_CONFIRMED", "Existing water request needs withdrawal review, not another start.")
+            if plan.get("defer_water") is True:
+                return result("defer", "POSSIBLE_NEIGHBOR_PLUME", "Await independent local heat evidence.")
             if not hazard:
                 return result("block", "NO_HAZARD_FOR_WATER", "No measured hazard justifies water damage.")
             if not isolated or power is None or max(power) > WATER_START_MAX_LOAD:
@@ -319,8 +353,23 @@ class Policy:
         if d == "exhaust_fan":
             if v == 0:
                 return result("block", "VENTILATION_STOP_UNVERIFIED", "Stopping ventilation needs an approved treatment plan.", signal=hazard)
+            if plan.get("fan_held") is True:
+                return result("defer", "THERMAL_RISK_REVIEW", "Wait for reassessment before a new exhaust start.")
             oxygen, agent = evidence.pair("oxygen", now, self.max_age), evidence.pair("gas_agent", now, self.max_age)
             if oxygen is None or agent is None or not evidence.effective("gas_pump", 0, now, self.max_age):
                 return result("block", "VENTILATION_EVIDENCE_INCOMPLETE", "Require air measurements and confirmed stopped gas discharge.", signal=hazard)
-            return result("block", "VENTILATION_PLAN_REQUIRED", "Purging can alter suppression and fire growth; global plan is not implemented.", signal=hazard)
+            water = (evidence.effective("sprinkler", 1, now, self.max_age, minimum_on=.5)
+                     and evidence.effective("power_breaker", 1, now, self.max_age, minimum_on=WATER_BREAKER_MIN)
+                     and (loads := evidence.pair("power", now, self.max_age)) and max(loads) <= WATER_START_MAX_LOAD)
+            quiet = max(temp) < 45 and not hazard and not forecast
+            if (plan.get("exhaust") == 1 and number(plan.get("valid_until")) and now < plan["valid_until"]
+                    and number(plan.get("fan_evidence"), 2)
+                    and (quiet or water)
+                    and min(oxygen) >= 19.5 and max(agent) == 0 and max(smoke) >= 2
+                    and all(evidence.effective(k, 0, now, self.max_age) for k in ("hvac", "door_lock", d))
+                    and all(evidence.effective(k, 1, now, self.max_age, minimum_on=.7)
+                            for k in ("alarm", "evac_light"))):
+                return result("allow", "SIMULATED_EXHAUST", "Remove residual smoke under the simulator air plan.",
+                              ("oxygen", "gas_agent") if quiet else ("oxygen", "gas_agent", "power"))
+            return result("block", "VENTILATION_PLAN_REQUIRED", "No verified air plan.", signal=hazard)
         return result("block", "UNSUPPORTED_TRANSITION", "No verified rule covers this transition.")

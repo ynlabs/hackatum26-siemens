@@ -62,6 +62,21 @@ class ProxyAuditTests(unittest.TestCase):
         self.assertEqual(events[-1]["result"]["status"], "applied")
         self.assertNotIn("test-token", json.dumps(events))
 
+    def test_alarm_preserves_raw_proposal_and_normalizes_the_single_write(self):
+        # 1.0 是合法输入。请求日志保留原值，真正写出去的命令使用整数。
+        reply = self.client.post("/actuator/rack5-alarm/command", json={"value": 1.0},
+                                 headers={"Authorization": "Bearer test-token"})
+        self.assertEqual(reply.get_json()["status"], "applied")
+        self.assertEqual([e["event"] for e in self.events], [
+            "request_received", "request_context", "b_review", "c_allow",
+            "c_allow", "execution_result", "proxy_command",
+        ])
+        for event in (self.events[0], self.events[-1]):
+            self.assertIs(type(event["command"]["value"]), float)
+        write, = self.plant.writes
+        self.assertIs(type(write[2]["json"]["value"]), int)
+        self.assertEqual(write[2]["json"]["value"], 1)
+
     def test_feedback_resampling_does_not_overwrite_decision_evidence(self):
         send = self.plant.request
         def advance_after_write(method, url, **kwargs):
@@ -94,11 +109,16 @@ class ProxyAuditTests(unittest.TestCase):
     def test_audit_failure_before_execution_never_writes_device(self):
         for fail_event in ("request_received", "b_review", "c_allow"):
             with self.subTest(fail_event=fail_event):
+                # Each audit fault latches until startup. Exercise all three failure sites independently.
+                seen = []
                 def fail(event):
+                    seen.append(event["event"])
                     if event["event"] == fail_event:
                         raise OSError("simulated disk failure")
-                self.runtime.audit = fail
-                result = self.command().get_json()
+                runtime = ProxyRuntime(self.runtime.settings, transport=self.plant, audit=fail)
+                self.assertTrue(runtime.sample_once())
+                result = runtime.command("rack5-alarm", 1)
+                self.assertIn(fail_event, seen)
                 self.assertEqual(result["status"], "blocked")
                 self.assertIn("AUDIT", result["reason"])
                 self.assertEqual(self.plant.writes, [])

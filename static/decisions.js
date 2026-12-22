@@ -139,7 +139,7 @@ async function poll() {
     if (response.status === 401) {
       board.token = ""; board.data = null; board.rendered = null;
       el("login").hidden = false; el("pause").disabled = true;
-      el("auth-msg").textContent = "Invalid token. Enter the bearer token for the current controller.";
+      el("auth-msg").textContent = "Invalid token. Enter the operator token for this proxy.";
       status("Sign-in required", "amber"); notice(""); render(); return;
     }
     if (!response.ok) throw Error("HTTP " + response.status);
@@ -148,13 +148,38 @@ async function poll() {
     el("login").hidden = true; el("pause").disabled = false;
     el("episode").textContent = "Episode " + (data.episode || "—") + " · " + (runs[data.run_status] || data.run_status || "Awaiting scenario");
     el("updated").textContent = "Last synced " + timeLabel(Date.now());
-    el("observation").textContent = "Controller data " + (data.ready ? "ready" : "unavailable")
+    const fresh = data.observation_available ?? data.ready;
+    el("observation").textContent = "Controller data " + (fresh ? "ready" : "unavailable")
       + " · Automatic response " + (data.auto_response ? "on" : "off");
-    const live = data.feed_status === "live";
-    status(live ? "Live" : data.feed_status === "catching_up" ? "Catching up" : "Audit unavailable", live ? "mint" : "amber");
+    const live = data.feed_status === "live" && data.ready;
+    status(live ? "Live" : !data.ready ? "Degraded" : data.feed_status === "catching_up" ? "Catching up" : "Audit unavailable", live ? "mint" : "amber");
     const messages = [];
+    if (data.audit_error) messages.push("Audit writes failed. Commands are paused. Check the log and restart the proxy.");
+    if (data.storage_error) messages.push("Recovery storage failed. Commands are paused. Check storage before restarting.");
+    if (data.awaiting_reconciliation) messages.push("Waiting for fresh feedback to check " + data.awaiting_reconciliation + " saved commands.");
+    if (data.recovered_pending) messages.push("Tracking saved commands after reconciliation · " + data.recovered_pending + ". No automatic replay.");
+    if (data.stopped_workers?.length) messages.push("Stopped worker · " + data.stopped_workers.join(", "));
     if (data.feed_status === "unavailable") messages.push("The proxy could not read its audit log.");
-    if (!data.ready) messages.push("Controller data is unavailable.");
+    if (data.observation_alert) messages.push("Observation outage persists. Check the controller connection.");
+    else if (!fresh) messages.push("Controller data is unavailable.");
+    if (data.writer_overdue) messages.push("Command processing busy for " + Math.floor(data.writer_seconds)
+      + "s. Check the outstanding request before resubmitting.");
+    const limited = data.write_cooldowns || [];
+    if (limited.length) {
+      const routes = limited.slice(0, 3).map(item => item.name + " (" + item.retry_after_seconds + "s)");
+      messages.push("Controller rate limit · " + routes.join(", ")
+        + (limited.length > 3 ? " and " + (limited.length - 3) + " more." : ".")
+        + " New review required after the wait.");
+    }
+    const alerts = (data.deliveries || []).filter(item => item.requires_attention);
+    if (alerts.length) {
+      const first = alerts.slice(0, 3).map(item =>
+        item.name + " (" + item.state.replaceAll("_", " ")
+        + (item.observed_effective == null ? "" : ", effective " + item.observed_effective)
+        + ", " + Math.floor(item.elapsed_seconds) + "s)");
+      messages.push("Delivery needs attention · " + first.join(", ")
+        + (alerts.length > 3 ? " and " + (alerts.length - 3) + " more." : "."));
+    }
     if (data.incomplete) messages.push("Some recent audit records are missing.");
     notice(messages.join(" "));
     board.data = data;

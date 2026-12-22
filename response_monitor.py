@@ -110,7 +110,11 @@ class SuppressionMonitor:
             measured = view.get("hazard_active") is True or view.get("early_fire_evidence") is True
             forecast = view.get("hazard_projected") is True
             warning = view.get("early_warning") is True
-            if not (previous or measured or forecast or warning or sprinkler["commanded"] == 1):
+            # A breaker can degrade before the local fire threshold is reached.
+            predictions = _mapping(view.get("predictions"))
+            advisory = (predictions.get("alerts") and number(predictions.get("valid_until"))
+                        and now < predictions["valid_until"])
+            if not (previous or measured or forecast or warning or advisory or sprinkler["commanded"] == 1):
                 continue
             breaker = _feedback(details.get(f"rack{rack}-power_breaker"))
             channels = _mapping(_mapping(view.get("sensor_evidence")).get("channels"))

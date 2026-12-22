@@ -44,7 +44,7 @@ def run_check(settings, *, transport, wait=sleep):
     wait(delay)
     health = client.get("/proxy/health")
     response = client.post("/actuator/rack5-alarm/command", json={"value": 1},
-                           headers={"Authorization": f"Bearer {settings.token}"})
+                           headers={"Authorization": f"Bearer {settings.agent_token or settings.token}"})
     result = response.get_json() or {}
     print("[3/3] 在独立实例内提交警报命令，检查过期拦截。")
     print("status:", result.get("status"))

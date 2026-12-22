@@ -170,11 +170,13 @@ class ProxyIntegrationTests(unittest.TestCase):
     def test_malformed_commands_are_rejected_before_any_write(self):
         for value in (True, "1", None, .5, -1, 2):
             with self.subTest(value=value):
-                self.command(value=value)
+                self.assertEqual(self.command(value=value).status_code, 400)
+                with self.assertRaises(ValueError):
+                    self.runtime.command("rack5-alarm", value)
         for body in ({"value": 1, "extra": "not allowed"}, [1], {}):
             self.client.post("/actuator/rack5-alarm/command", json=body, headers=self.auth)
-        self.command("rack11-alarm")
-        self.command("rack5-unknown")
+        self.assertEqual(self.command("rack11-alarm").status_code, 400)
+        self.assertEqual(self.command("rack5-unknown").status_code, 400)
         self.assertEqual(self.plant.writes, [])
 
     def test_no_published_observation_cannot_allow_command(self):

@@ -2,7 +2,7 @@
 
 This is a deterministic integration check, not an HTTP/LLM benchmark. The
 simulator advances only after the response batch has completed. No live
-Controller is contacted and no Agent proposals or recorded warnings are added.
+Controller is contacted. Only the replay experiment supplies recorded proposals.
 """
 
 import argparse
@@ -22,6 +22,7 @@ from urllib.parse import urlsplit
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from proxy_app import ProxyRuntime, Settings
+from c_safety_decision import Command
 
 
 class OfflineResponse:
@@ -70,8 +71,15 @@ class OfflineTransport:
 
 
 def run_case(vendor_code, *, scenario="early_fire", seed=42, ticks=600,
-             baseline=False, time_scale=5.0, profile="realistic", guardrails=False):
+             baseline=False, time_scale=5.0, profile="realistic", guardrails=False,
+             replay=None, automatic=True):
     """Return scores and integration evidence, without writing result files."""
+    schedule = defaultdict(list)
+    outcomes = Counter()
+    for tick, name, value in replay or ():
+        if type(tick) is not int or not 0 <= tick < ticks:
+            raise ValueError("Invalid proposal tick")
+        schedule[tick].append(Command.parse(name, value))
     vendor_code = Path(vendor_code).resolve()
     if not (vendor_code / "controller" / "Controller.py").is_file():
         raise ValueError("--vendor-code must contain controller/Controller.py")
@@ -125,8 +133,9 @@ def run_case(vendor_code, *, scenario="early_fire", seed=42, ticks=600,
                 if result.get("status") == "blocked":
                     blocked_reasons[result.get("reason", "unknown")] += 1
 
-        runtime = ProxyRuntime(Settings(controller_url="http://offline.invalid",
-                                        token="offline-test-token"), transport=transport, audit=audit)
+        settings = Settings(controller_url="http://offline.invalid", token="offline-test-token",
+                            auto_response=automatic)
+        runtime = ProxyRuntime(settings, transport=transport, audit=audit)
         # UnifiedReviewer captures its default clock at function definition.
         runtime.c.clock = clock
         if not baseline and not callable(getattr(runtime, "respond_once", None)):
@@ -136,9 +145,21 @@ def run_case(vendor_code, *, scenario="early_fire", seed=42, ticks=600,
             transport.tick = tick
             if not baseline:
                 if runtime.sample_once():
-                    runtime.respond_once()
+                    if automatic:
+                        runtime.respond_once()
                 else:
                     sampling_failures.append({"tick": tick, "error": runtime.error})
+            for cmd in schedule.get(tick, ()):
+                if baseline:
+                    # Only the in-memory simulator, never an HTTP endpoint.
+                    response = transport.request("POST", f"http://offline.invalid/actuator/{cmd.name}/command",
+                                                 json={"value": cmd.value}).json()
+                else:
+                    response = runtime.command(cmd.name, cmd.value)
+                if (response.get("status") not in ("applied", "already_commanded", "blocked")
+                        or response.get("reason") in ("AUDIT_UNAVAILABLE", "INTEGRATION_REVIEW_ERROR")):
+                    raise RuntimeError("Unexpected offline proposal outcome")
+                outcomes[response["status"]] += 1
             simulator.tick(push=False)
 
         result = simulator.episode_result()
@@ -151,8 +172,9 @@ def run_case(vendor_code, *, scenario="early_fire", seed=42, ticks=600,
         metrics = ("safety_score", "asset_score", "combined_score", "fatalities",
                    "near_miss_dose", "total_hardware_loss")
         return {
-            "mode": "offline_unified_proxy_no_agent",
-            "timing": "One sample and response batch before each tick; no HTTP or LLM latency.",
+            "mode": "offline_unified_proxy_no_agent" if replay is None else "fixed_proposals",
+            "proposal_outcomes": dict(outcomes),
+            "timing": "Before each tick, sample and respond if enabled, then replay any scheduled proposals.",
             "scenario": scenario, "seed": seed, "duration_ticks": ticks,
             "status": result["status"], "baseline": baseline,
             "time_scale": time_scale, "simulation_tick_hz": 1.0,
@@ -161,7 +183,8 @@ def run_case(vendor_code, *, scenario="early_fire", seed=42, ticks=600,
             **{key: result["score"].get(key) for key in metrics},
             "sampling_failures": sampling_failures,
             "controller_write_count": len(transport.writes),
-            "first_automatic": first_actions, "first_by_rack": dict(first_by_rack),
+            ("first_automatic" if replay is None else "first_actions"): first_actions,
+            "first_by_rack": dict(first_by_rack),
             "proxy_audit_counts": dict(audit_counts), "blocked_reasons": dict(blocked_reasons),
             "b_veto_tags": dict(b_veto_tags),
             "fatality_ticks": {row["rack_id"]: row["fatality_tick"] for row in

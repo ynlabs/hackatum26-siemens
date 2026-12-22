@@ -94,7 +94,7 @@ def _rack_mitigation(rack, device, value, obs):
                    "LOCAL_SMOKE_EXHAUST", "Exhaust requires observed smoke, stable sub-alert heat, normal measured oxygen and confirmed recirculation off.")
 
 
-def command_allowed(name: str, value: int, observation: dict) -> PolicyDecision:
+def command_allowed(name: str, value: int, observation: dict, *, origin="agent") -> PolicyDecision:
     """Evaluate a command using Aegis's own observation of the target rack."""
     target = DEVICE_NAME.fullmatch(name) if isinstance(name, str) else None
     if target is None or target["device"] not in ACTUATORS or type(value) is not int or value not in (0, 1):
@@ -110,6 +110,21 @@ def command_allowed(name: str, value: int, observation: dict) -> PolicyDecision:
                               offer_signaling=observation.get("hazard_active") is True)
     if device == "door_lock" and value == 0 and has_fresh_observation(int(target["rack"]), observation):
         return PolicyDecision(True, "OPEN_EGRESS", "Unlock the simulated evacuation route.", "unlock")
+    incident = observation.get("incident", {})
+    plan = observation.get("asset_plan", {})
+    if origin == "automatic" and has_fresh_observation(int(target["rack"]), observation):
+        if (device in WARNING_ENABLE_RULES and value == 0 and device in incident.get("release", ())
+                and incident.get("phase") in ("recovery_review", "restoring")):
+            return PolicyDecision(True, "REVIEWED_SIGNAL_RELEASE", "Owned signal after stable observations.", "recover")
+        if device == "exhaust_fan" and plan.get("exhaust") == value:
+            return PolicyDecision(True, "SIMULATED_EXHAUST", "Recheck the simulator air plan.", "purge")
+    if device == "exhaust_fan" and plan:
+        return PolicyDecision(False, "AUTOMATIC_PLAN_REQUIRED", "Reserved for the verified simulator air plan.", "hold")
+    if (device == "sprinkler" and value == 1 and plan.get("defer_water") is True
+            and observation.get("signals", {}).get(device, {}).get("commanded") == 0):
+        return PolicyDecision(False, "POSSIBLE_NEIGHBOR_PLUME", "Reassess local heat before water damage.", "defer")
+    if device == "power_breaker" and value == 1 and plan.get("defer_isolation") is True:
+        return PolicyDecision(False, "ISOLATION_REVIEW", "Recheck the weak one-sided plume on the next sample.", "defer")
     if device in SUPPORTED_RACK_MITIGATION:
         return _rack_mitigation(int(target["rack"]), device, value, observation)
     if value == 1 and device in WARNING_ENABLE_RULES:

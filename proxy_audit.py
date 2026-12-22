@@ -17,6 +17,13 @@ class JsonlAudit:
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = RLock()
+        # 崩溃可能留下半条 JSON。保留原始字节并换行，避免拼坏下一条记录。
+        if self.path.is_file() and self.path.stat().st_size:
+            with self.path.open("rb+") as previous:
+                previous.seek(-1, 2)
+                if previous.read(1) != b"\n":
+                    previous.seek(0, 2)
+                    previous.write(b"\n")
         self._file = self.path.open("a", encoding="utf-8")
         self._failed = False
 

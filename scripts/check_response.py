@@ -10,9 +10,9 @@ import requests
 
 def main():
     load_dotenv(Path(__file__).resolve().parents[1] / ".env")
-    token = os.getenv("CONTROLLER_AUTH_TOKEN", "")
+    token = os.getenv("PROXY_OPERATOR_TOKEN") or os.getenv("CONTROLLER_AUTH_TOKEN", "")
     if not token:
-        print("缺少本机 CONTROLLER_AUTH_TOKEN 配置。", file=sys.stderr)
+        print("请检查本机只读凭证配置。", file=sys.stderr)
         return 1
     host = os.getenv("PROXY_HOST", "127.0.0.1")
     host = "127.0.0.1" if host == "0.0.0.0" else host

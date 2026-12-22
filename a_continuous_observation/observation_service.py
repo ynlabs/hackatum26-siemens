@@ -189,8 +189,7 @@ class ObservationService:
 
     def _update_capture(self, capture):
         sensor_at = capture["sensor_received_at"]
-        # The bundled Controller's age_seconds is a tick delta. Apply the
-        # local seconds limit separately using the first receipt of each tick.
+        # 模拟器的 age_seconds 实际按 tick 计数。本地另用首次收到该 tick 的时间判断是否过期。
         racks = {}
         for rack_id, sensors, actuators in rack_snapshots(capture, max_age_seconds=float("inf")):
             for position in ("top", "bottom"):
@@ -204,6 +203,7 @@ class ObservationService:
                 if samples:
                     previous = samples[-1]
                     if tick <= previous["sample_tick"]:
+                        # 重复读取同一个 tick 不刷新时间。相同 tick 却有不同值时也不能信任这次读数。
                         if tick < previous["sample_tick"] or value != previous["value"]:
                             sensors["readings"][name] = None
                         continue
@@ -218,16 +218,17 @@ class ObservationService:
             now = monotonic()
             if self._latest is None:
                 return None
-            observations = [self._latest_rack_locked(rack, now) for rack in sorted(self._racks)]
+            rack_ids = tuple(sorted(self._racks))
             sensors = {"version": self._latest["sensor_snapshot"]["version"],
                        "readings": {}, "quality": {}}
             actuators = {"details": {}}
-            for observation in observations:
+            for rack in rack_ids:
+                observation = self._latest_rack_locked(rack, now)
                 sensors["readings"].update(observation["sensor_snapshot"]["readings"])
                 sensors["quality"].update(observation["sensor_snapshot"]["quality"])
                 actuators["details"].update(observation["actuator_snapshot"]["details"])
             return self._run_id, {
-                "rack_ids": tuple(sorted(self._racks)),
+                "rack_ids": rack_ids,
                 "sensor_snapshot": sensors,
                 "actuator_snapshot": actuators,
                 "sensor_received_at": self._latest["sensor_received_at"],

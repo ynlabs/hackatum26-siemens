@@ -14,7 +14,9 @@ from time import monotonic
 from .kernel import Command, Evidence, Policy, SnapshotStore, number
 
 CODE = re.compile(r"[A-Z][A-Z0-9_]{0,79}")
-FIRST_RESPONSE = frozenset({("alarm", 1), ("evac_light", 1), ("door_lock", 0), ("gas_pump", 0)})
+# 生成替代动作时保留顺序。Proxy 和 C 从同一份清单检查动作范围。
+FIRST_RESPONSE_ORDER = (("alarm", 1), ("evac_light", 1), ("door_lock", 0), ("gas_pump", 0))
+FIRST_RESPONSE = frozenset(FIRST_RESPONSE_ORDER)
 
 
 @dataclass(frozen=True)
@@ -123,7 +125,14 @@ class UnifiedReviewer:
             if not checked.allowed:
                 return "C_EVIDENCE_EXPIRED", "Action prerequisites no longer hold after audit."
             if (cmd.device, cmd.value) not in FIRST_RESPONSE:
-                if cmd.device == "sprinkler" and cmd.value == 0:
+                if cmd.device in ("alarm", "evac_light", "exhaust_fan"):
+                    kinds.update(checked.requirements)
+                    needs_feedback = True
+                    if cmd.device != "exhaust_fan" or cmd.value == 1:
+                        kinds.update(("temperature", "smoke"))
+                        plan = "asset_plan" if cmd.device == "exhaust_fan" else "incident"
+                        expires = min(expires, entry.risk[plan]["valid_until"])
+                elif cmd.device == "sprinkler" and cmd.value == 0:
                     # Isolation-loss stops do not need thermal completeness;
                     # cooling-based stops retain the thermal evidence expiry.
                     kinds.update(checked.requirements)
@@ -198,6 +207,7 @@ class UnifiedReviewer:
             except Exception:
                 return {"decision": "block", "reason": "C_AUDIT_UNAVAILABLE: Decision audit failed.", "actions": []}
             if decision in ("allow", "replace"):
+                # 写审计日志也要耗时。返回许可前检查这段时间内是否换了回合、观测或超过时限。
                 with self._lock:
                     failure = self._approval_guard(entry, generation, command, decision, actions, deadline)
                     if failure is None:
@@ -241,7 +251,7 @@ class UnifiedReviewer:
             smoke = evidence.pair("smoke", now, self.policy.max_age)
             if b_hazard and temperature is not None and smoke is not None:
                 actions = []
-                for device, value in (("alarm", 1), ("evac_light", 1), ("door_lock", 0), ("gas_pump", 0)):
+                for device, value in FIRST_RESPONSE_ORDER:
                     feedback = evidence.feedback(device, now, self.policy.max_age)
                     # Pending/satisfied/faulted actions are not blindly resent.
                     if feedback is None or feedback["commanded"] == value:

@@ -7,6 +7,8 @@ from threading import Lock
 from time import monotonic
 
 from .agent_trust import AgentTrustAuditor, TRUST_UNTRUSTED
+from .active_control import current_control
+from .incident import IncidentManager
 from .interlock import RiskInterlock, SIGNALS, WARNING_EFFECTIVE_MIN, water_isolation_evidence
 from .occupancy_risk import OccupancyRiskEstimator, RACK_IDS
 from .risk_estimator import valid_number, wall_age_seconds
@@ -71,6 +73,7 @@ class BAssessment:
         self._reset_state()
 
     def _reset_state(self):
+        self.incidents = IncidentManager()
         self._interlock = RiskInterlock(self._max_age, horizon_ticks=5)
         self._occupancy = OccupancyRiskEstimator(self._max_age, **self._config)
         self._auditor = AgentTrustAuditor(max_sample_age_seconds=self._max_age, clock=self._clock,
@@ -138,6 +141,7 @@ class BAssessment:
                     self._awaiting_air_recovery.add(rack)
                 elif atmosphere_recovered(rack, sensor_evidence[rack], pump):
                     self._awaiting_air_recovery.discard(rack)
+            # 先收齐本帧各机柜的信号，再评估相邻机柜的影响，避免混用两轮观测。
             occupancy = self._occupancy.observe_many(
                 timed, actuator_snapshot, rack_ids=targets, **times,
                 fire_observed_by_rack={rack: obs["hazard_active"] or obs["early_fire_evidence"]
@@ -147,6 +151,7 @@ class BAssessment:
             )
             result = {rack: self._assessment(obs, occupancy[rack], sensor_evidence[rack])
                       for rack, obs in observations.items()}
+            self.incidents.update(result, timed, self._incoming, arrival, self._max_age)
             self._publish(result, sensor_snapshot.get("quality"))
             self._incomplete = False
             return result
@@ -259,6 +264,7 @@ class BAssessment:
         publication = self._publication
         latest = publication.current.get(rack)
         entry = latest
+        # 只用决策时已经发布的数据。回放旧请求时，后到的读数不能充当当时的证据。
         if entry is not None and entry.published_at > cutoff:
             entry = publication.previous.get(rack)
         after_cutoff = latest is not None and (entry is None or entry.published_at > cutoff)
@@ -275,6 +281,7 @@ class BAssessment:
 
         fresh = entry is not None and entered_at < entry.valid_until
         observation = entry.observation if fresh else publication.empty.get(rack, {})
+        observation = current_control(observation, entered_at)
         if observation.get("neighbor_air_clear") and entered_at >= observation.get("neighbor_air_valid_until", 0):
             observation = {**observation, "neighbor_air_clear": False}
         audit = publication.auditor.evaluate(
@@ -287,7 +294,7 @@ class BAssessment:
             context.append("COMMAND_SNAPSHOT_EXPIRED")
         if occupancy.get("occupancy_latch"):
             context.append(f"OCCUPANCY_LATCHED_RACK_{rack}")
-        # API clients receive their own dict, including all nested diagnostics.
+        # 返回副本，防止调用方修改缓存。复制期间若切换了回合，下面的检查会拒绝旧结果。
         output = deepcopy(observation)
         if publication.auditor is not self._publication.auditor:
             return {"trust_level": TRUST_UNTRUSTED, "block": True, "tags": ["EPISODE_CHANGED"],
@@ -298,7 +305,8 @@ class BAssessment:
                 "p_occ": occupancy.get("p_occ"), "occupancy_latched": occupancy.get("occupancy_latch"),
                 "tags": list(dict.fromkeys([*audit["tags"], *context])), "observation": output}
 
-    def note_delivery_attempt(self, actuator, value, *, run_id=None, timeout=0.015, attempted_at=None):
+    def note_delivery_attempt(self, actuator, value, *, run_id=None, timeout=0.015, attempted_at=None,
+                              accepted=False, source="agent"):
         """Record an approved sole-writer attempt in the current episode, without I/O.
 
         The integration layer supplies its epoch as run_id after attempting POST;
@@ -311,6 +319,8 @@ class BAssessment:
                 raise ValueError("Delivery attempt belongs to another episode.")
             if self._run_id is None:
                 raise ValueError("Begin an episode before recording delivery attempts.")
+            if accepted:
+                self.incidents.accepted(actuator, value, source)
             return {"run_id": self._run_id, **self._auditor.note_delivery_attempt(
                 actuator, value, timeout=min(timeout, 0.001), attempted_at=attempted_at)}
         finally:

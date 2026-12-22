@@ -1,0 +1,84 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Transform": "AWS::Serverless-2016-10-31",
+  "Description": "AEGIS offline project extension - one site's audit summaries only",
+  "Resources": {
+    "FailedSummaries": {
+      "Type": "AWS::SQS::Queue",
+      "Properties": {"SqsManagedSseEnabled": true, "MessageRetentionPeriod": 1209600}
+    },
+    "Summaries": {
+      "Type": "AWS::SQS::Queue",
+      "Properties": {
+        "SqsManagedSseEnabled": true,
+        "VisibilityTimeout": 90,
+        "RedrivePolicy": {
+          "deadLetterTargetArn": {"Fn::GetAtt": ["FailedSummaries", "Arn"]},
+          "maxReceiveCount": 5
+        }
+      }
+    },
+    "Events": {
+      "Type": "AWS::DynamoDB::Table",
+      "Properties": {
+        "BillingMode": "PAY_PER_REQUEST",
+        "AttributeDefinitions": [{"AttributeName": "event_id", "AttributeType": "S"}],
+        "KeySchema": [{"AttributeName": "event_id", "KeyType": "HASH"}]
+      }
+    },
+    "Consumer": {
+      "Type": "AWS::Serverless::Function",
+      "Properties": {
+        "CodeUri": "consumer/",
+        "Handler": "handler.handler",
+        "Runtime": "python3.12",
+        "Timeout": 15,
+        "Environment": {"Variables": {"TABLE_NAME": {"Ref": "Events"}}},
+        "Policies": [{
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Action": ["sqs:ReceiveMessage", "sqs:DeleteMessage", "sqs:GetQueueAttributes"],
+              "Resource": {"Fn::GetAtt": ["Summaries", "Arn"]}
+            },
+            {
+              "Effect": "Allow",
+              "Action": ["dynamodb:PutItem"],
+              "Resource": {"Fn::GetAtt": ["Events", "Arn"]}
+            }
+          ]
+        }],
+        "Events": {
+          "Batch": {
+            "Type": "SQS",
+            "Properties": {
+              "Queue": {"Fn::GetAtt": ["Summaries", "Arn"]},
+              "BatchSize": 10,
+              "FunctionResponseTypes": ["ReportBatchItemFailures"]
+            }
+          }
+        }
+      }
+    },
+    "FailedSummariesAlarm": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmDescription": "Inspect failed audit summaries and verify IDs before replay",
+        "Namespace": "AWS/SQS",
+        "MetricName": "ApproximateNumberOfMessagesVisible",
+        "Dimensions": [{"Name": "QueueName", "Value": {"Fn::GetAtt": ["FailedSummaries", "QueueName"]}}],
+        "Statistic": "Maximum",
+        "Period": 60,
+        "EvaluationPeriods": 1,
+        "Threshold": 1,
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "TreatMissingData": "notBreaching"
+      }
+    }
+  },
+  "Outputs": {
+    "QueueUrl": {"Value": {"Ref": "Summaries"}},
+    "TableName": {"Value": {"Ref": "Events"}}
+  }
+}
