@@ -106,12 +106,13 @@ class ProxyIntegrationTests(unittest.TestCase):
     def setUp(self):
         self.plant = FakeController()
         self.runtime = ProxyRuntime(
-            Settings(controller_url="http://controller.invalid", token="test-token"),
+            Settings(controller_url="http://controller.invalid", token="test-token",
+                     agent_token="test-agent", operator_token="test-operator"),
             transport=self.plant,
         )
         self.app = create_app(self.runtime)
         self.client = self.app.test_client()
-        self.auth = {"Authorization": "Bearer test-token"}
+        self.auth = {"Authorization": "Bearer test-agent"}
 
     def command(self, name="rack5-alarm", value=1, **kwargs):
         return self.client.post(f"/actuator/{name}/command", json={"value": value},
@@ -198,8 +199,7 @@ class ProxyIntegrationTests(unittest.TestCase):
         self.assertEqual(len(self.plant.writes), 1)
 
     def test_read_forwarding_preserves_auth_and_disables_redirects(self):
-        with patch("proxy_app.requests.get", side_effect=lambda url, **kwargs:
-                   self.plant.request("GET", url, **kwargs)):
+        with patch("proxy_app.requests.Session.request", side_effect=self.plant.request):
             response = self.client.get("/capabilities", headers=self.auth)
         self.assertEqual(response.status_code, 200)
         method, path, arguments = self.plant.calls[-1]
@@ -230,7 +230,8 @@ class ProxyIntegrationTests(unittest.TestCase):
             stack.enter_context(patch(f"{module}.monotonic", new=lambda: self.now))
         self.plant = FakeController(hz=hz)
         self.runtime = ProxyRuntime(
-            Settings(controller_url="http://controller.invalid", token="test-token", tick_hz=hz),
+            Settings(controller_url="http://controller.invalid", token="test-token",
+                     agent_token="test-agent", operator_token="test-operator", tick_hz=hz),
             transport=self.plant,
         )
         self.runtime.c.clock = lambda: self.now

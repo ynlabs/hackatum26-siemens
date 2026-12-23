@@ -15,14 +15,15 @@ class ProxyAuditTests(unittest.TestCase):
     def setUp(self):
         self.events = []
         self.plant = FakeController()
-        self.runtime = ProxyRuntime(Settings(controller_url="http://controller.invalid", token="test-token"),
+        self.runtime = ProxyRuntime(Settings(controller_url="http://controller.invalid", token="test-token",
+                     agent_token="test-agent", operator_token="test-operator"),
                                     transport=self.plant, audit=self.events.append)
         self.client = create_app(self.runtime).test_client()
         self.assertTrue(self.runtime.sample_once())
 
     def command(self, name="rack5-alarm"):
         return self.client.post(f"/actuator/{name}/command", json={"value": 1},
-                                headers={"Authorization": "Bearer test-token",
+                                headers={"Authorization": "Bearer test-agent",
                                          "X-Request-ID": "untrusted-client-id"})
 
     def observe_fire(self):
@@ -65,7 +66,7 @@ class ProxyAuditTests(unittest.TestCase):
     def test_alarm_preserves_raw_proposal_and_normalizes_the_single_write(self):
         # 1.0 是合法输入。请求日志保留原值，真正写出去的命令使用整数。
         reply = self.client.post("/actuator/rack5-alarm/command", json={"value": 1.0},
-                                 headers={"Authorization": "Bearer test-token"})
+                                 headers={"Authorization": "Bearer test-agent"})
         self.assertEqual(reply.get_json()["status"], "applied")
         self.assertEqual([e["event"] for e in self.events], [
             "request_received", "request_context", "b_review", "c_allow",

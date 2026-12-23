@@ -44,7 +44,7 @@ def run_check(settings, *, transport, wait=sleep):
     wait(delay)
     health = client.get("/proxy/health")
     response = client.post("/actuator/rack5-alarm/command", json={"value": 1},
-                           headers={"Authorization": f"Bearer {settings.agent_token or settings.token}"})
+                           headers={"Authorization": f"Bearer {settings.agent_token}"})
     result = response.get_json() or {}
     print("[3/3] 在独立实例内提交警报命令，检查过期拦截。")
     print("status:", result.get("status"))
@@ -67,6 +67,7 @@ def main():
         print("FAIL：请检查本机 .env 的 Token、地址和时间配置；不要输出 Token。")
         return 1
     with requests.Session() as session:
+        session.trust_env = False
         return run_check(settings, transport=session)
 
 

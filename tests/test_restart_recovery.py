@@ -149,7 +149,7 @@ class RecoveryTests(unittest.TestCase):
             lab.advance(1)
             self.assertFalse(lab.runtime.respond_once())
             self.assertEqual(lab.propose()["reason"], "RECOVERY_STORE_UNAVAILABLE")
-            health = lab.client.get("/proxy/health")
+            health = lab.client.get("/proxy/health", headers=lab.operator)
             self.assertEqual(health.status_code, 503)
             self.assertEqual(health.get_json()["response_status"], "recovery_store_unavailable")
             self.assertEqual(lab.client.get("/proxy/live").status_code, 200)
@@ -168,7 +168,7 @@ class RecoveryTests(unittest.TestCase):
                 result = lab.propose()
             self.assertEqual(result["status"], "applied")
             self.assertEqual(result["recovery_warning"], "RECOVERY_STORE_UNAVAILABLE")
-            self.assertEqual(lab.client.get("/proxy/health").status_code, 503)
+            self.assertEqual(lab.client.get("/proxy/health", headers=lab.operator).status_code, 503)
         with self.opened() as lab:
             row, = lab.runtime.response_snapshot()["deliveries"]
             self.assertEqual(row["outcome"], "delivery_unknown")
@@ -200,7 +200,7 @@ class RecoveryTests(unittest.TestCase):
             with patch.object(lab.runtime, "_get", side_effect=lambda path:
                               {"status": "idle"} if path == "run/status" else get(path)):
                 lab.advance(1)
-                self.assertEqual(lab.client.get("/proxy/health").status_code, 503)
+                self.assertEqual(lab.client.get("/proxy/health", headers=lab.operator).status_code, 503)
                 self.assertEqual(lab.propose()["reason"], "AWAITING_RECONCILIATION")
             lab.advance(1)
             self.assertEqual(lab.propose()["reason"], "PREVIOUS_DELIVERY_UNRESOLVED")
@@ -218,10 +218,10 @@ class RecoveryTests(unittest.TestCase):
             self.assertFalse(lab.runtime.respond_once())
             self.assertEqual(lab.propose()["reason"], "AUDIT_UNAVAILABLE")
             self.assertEqual(lab.client.get("/proxy/live").status_code, 200)
-            health = lab.client.get("/proxy/health")
+            health = lab.client.get("/proxy/health", headers=lab.operator)
             self.assertEqual(health.status_code, 503)
             self.assertEqual(health.get_json()["response_status"], "audit_unavailable")
-            feed = lab.client.get("/aegis/decisions", headers=lab.auth).get_json()
+            feed = lab.client.get("/aegis/decisions", headers=lab.operator).get_json()
             self.assertEqual(feed["audit_error"], "AUDIT_UNAVAILABLE")
             self.assertFalse(lab.plant.writes)
 
@@ -231,7 +231,7 @@ class RecoveryTests(unittest.TestCase):
             lab.advance(1)
             with patch.object(lab.runtime, "audit", side_effect=OSError("disk full")):
                 self.assertFalse(lab.runtime.respond_once())
-            self.assertEqual(lab.client.get("/proxy/health").status_code, 503)
+            self.assertEqual(lab.client.get("/proxy/health", headers=lab.operator).status_code, 503)
             self.assertEqual(lab.propose()["reason"], "AUDIT_UNAVAILABLE")
             self.assertFalse(lab.plant.writes)
 
@@ -245,7 +245,7 @@ class RecoveryTests(unittest.TestCase):
             result = lab.propose()
             self.assertEqual(result["status"], "applied")
             self.assertEqual(result["audit_warning"], "EXECUTION_AUDIT_WRITE_FAILED")
-            self.assertEqual(lab.client.get("/proxy/health").status_code, 503)
+            self.assertEqual(lab.client.get("/proxy/health", headers=lab.operator).status_code, 503)
             self.assertEqual(lab.runtime.command("rack2-alarm", 1)["reason"], "AUDIT_UNAVAILABLE")
             self.assertEqual(len(lab.plant.writes), 1)
 

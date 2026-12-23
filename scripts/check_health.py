@@ -6,20 +6,24 @@ import sys
 from dotenv import load_dotenv
 import requests
 
-load_dotenv(Path(__file__).resolve().parents[1] / ".env")
-controller = os.getenv("CONTROLLER_URL", "http://127.0.0.1:6060").rstrip("/")
-host = os.getenv("PROXY_HOST", "127.0.0.1")
-host = "127.0.0.1" if host == "0.0.0.0" else host
-proxy = f"http://{host}:{os.getenv('PROXY_PORT', '8081')}"
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from proxy_settings import local_endpoints
+
+load_dotenv(ROOT / ".env")
+controller, proxy = local_endpoints(os.environ)
 checks = [("Controller", controller + "/health"),
           ("Team Proxy", proxy + "/proxy/health"),
           ("Proxy to Controller", proxy + "/health")]
 failed = False
 for name, url in checks:
     try:
-        agent = os.getenv("PROXY_AGENT_TOKEN") or os.getenv("CONTROLLER_AUTH_TOKEN")
-        headers = {"Authorization": f"Bearer {agent}"} if agent and name == "Proxy to Controller" else {}
-        response = requests.get(url, headers=headers, timeout=5, allow_redirects=False)
+        token = {"Team Proxy": os.getenv("PROXY_OPERATOR_TOKEN"),
+                 "Proxy to Controller": os.getenv("PROXY_AGENT_TOKEN")}.get(name)
+        headers = {"Authorization": f"Bearer {token}"} if token else {}
+        with requests.Session() as session:
+            session.trust_env = False
+            response = session.get(url, headers=headers, timeout=5, allow_redirects=False)
         data = response.json()
         ok = response.status_code == 200 and isinstance(data, dict) and data.get("status") == "ok"
         detail = ""

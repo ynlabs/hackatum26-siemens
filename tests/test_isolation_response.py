@@ -21,10 +21,11 @@ class IsolationResponseTests(unittest.TestCase):
         self.events = []
         self.runtime = ProxyRuntime(
             Settings(controller_url="http://controller.invalid", token="test-token",
+                     agent_token="test-agent", operator_token="test-operator",
                      isolation_timeout=10), transport=self.plant, audit=self.events.append)
         self.runtime.c.clock = lambda: self.now
         self.client = create_app(self.runtime).test_client()
-        self.auth = {"Authorization": "Bearer test-token"}
+        self.auth = {"Authorization": "Bearer test-agent"}
         # Existing effective warnings keep these cases focused on isolation.
         for rack in range(1, 11):
             for device in ("alarm", "evac_light"):
@@ -81,7 +82,7 @@ class IsolationResponseTests(unittest.TestCase):
         self.assertGreaterEqual(state["elapsed_seconds"], 10)
         self.assertEqual(self.writes("power_breaker"), [])
         self.assertEqual(self.writes("sprinkler", 1), [])
-        health = self.client.get("/proxy/health").get_json()
+        health = self.client.get("/proxy/health", headers={"Authorization": "Bearer test-operator"}).get_json()
         self.assertEqual(health["response_status"], "attention_required")
         self.assertTrue(health["response_attention_required"])
         self.assertIn(5, health["response_affected_racks"])
@@ -394,7 +395,7 @@ class IsolationResponseTests(unittest.TestCase):
         before = list(self.plant.calls)
         for headers in ({}, {"Authorization": "Bearer wrong"}):
             self.assertEqual(self.client.get("/proxy/response", headers=headers).status_code, 401)
-        response = self.client.get("/proxy/response", headers=self.auth)
+        response = self.client.get("/proxy/response", headers={"Authorization": "Bearer test-operator"})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.get_json()["episode_id"], self.plant.episode)
         self.assertEqual(response.get_json()["racks"][0]["rack_id"], 5)

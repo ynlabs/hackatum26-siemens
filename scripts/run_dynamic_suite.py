@@ -29,6 +29,9 @@ else:
     from export_proxy_audit import audit_source_path, export_audit
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from proxy_settings import Settings, local_endpoints
+
 AGENT_DIR = ROOT.parent / "HackaTUM11-Agent-VM-Package" / "agent_hermes"
 CASES = {
     "normal": "Normal initial state",
@@ -82,6 +85,29 @@ def stop_agent(process):
             process.wait(timeout=5)
 
 
+def agent_environment(config, agent_file):
+    """Only Hermes configuration crosses the process boundary, never parent secrets."""
+    settings = Settings.from_env(config)
+    _, proxy = local_endpoints(config)
+    if (agent_file.get("AGENT_TOKEN") != settings.agent_token
+            or agent_file.get("AGENT_TOKEN_FILE")
+            or agent_file.get("AGENT_BASE_URL", "").rstrip("/") != proxy):
+        raise ValueError("Check Agent endpoint and role credentials.")
+    keys = ("OLLAMA_MODEL", "OLLAMA_HOST", "OLLAMA_NUM_CTX", "OLLAMA_TIMEOUT",
+            "OLLAMA_TEMPERATURE", "AGENT_POLL_INTERVAL_SECONDS", "AGENT_HTTP_TIMEOUT")
+    env = {k: os.environ[k] for k in ("PATH", "HOME", "LANG", "LC_ALL", "TMPDIR") if k in os.environ}
+    for key in keys:
+        value = agent_file.get(key, config.get(key))
+        if value is not None:
+            env[key] = value
+    env.update(AGENT_BASE_URL=proxy, AGENT_TOKEN=settings.agent_token, AGENT_DRY_RUN="false",
+               AGENT_LOG_FILE="", AGENT_LOG_LEVEL="INFO", PYTHONUNBUFFERED="1",
+               PYTHONNOUSERSITE="1", NO_PROXY="127.0.0.1,localhost")
+    env.setdefault("OLLAMA_MODEL", "hermes3:8b")
+    env.setdefault("OLLAMA_HOST", "http://127.0.0.1:11434")
+    return env
+
+
 def preflight(session, base, proxy, env, scenarios, expected_hz):
     assert_no_other_agent()
     if not (AGENT_DIR / "hermes_agent.py").is_file():
@@ -101,6 +127,7 @@ def preflight(session, base, proxy, env, scenarios, expected_hz):
     if any(case not in available for case in scenarios):
         raise RuntimeError("The Controller does not support all selected scenarios.")
     with requests.Session() as downstream:
+        downstream.trust_env = False
         downstream.headers["Authorization"] = f"Bearer {env['AGENT_TOKEN']}"
         health = api(downstream, proxy, "proxy/health")
         if health.get("status") != "ok" or health.get("ready") is not True:
@@ -271,27 +298,20 @@ def main():
 
     config = {**dotenv_values(ROOT / ".env"), **os.environ}
     agent_file = {k: v for k, v in dotenv_values(AGENT_DIR / "local-deploy" / ".env").items() if v is not None}
-    token = config.get("CONTROLLER_AUTH_TOKEN", "")
-    env = {**os.environ, **agent_file}
-    for key in ("CONTROLLER_AUTH_TOKEN", "PROXY_OPERATOR_TOKEN", "PROXY_AGENT_TOKEN"):
-        env.pop(key, None)
-    if not token or env.get("AGENT_TOKEN") != (config.get("PROXY_AGENT_TOKEN") or token) or env.get("AGENT_TOKEN_FILE"):
-        print("Agent and Proxy token settings do not match. Check the local .env files without displaying tokens.", file=sys.stderr)
+    try:
+        env = agent_environment(config, agent_file)
+        base, proxy = local_endpoints(config)
+    except (TypeError, ValueError):
+        print("Check local endpoints and separate role tokens. See scripts/setup_local_roles.py.", file=sys.stderr)
         return 1
-    host = config.get("PROXY_HOST", "127.0.0.1")
-    host = "127.0.0.1" if host == "0.0.0.0" else host
-    proxy = f"http://{host}:{config.get('PROXY_PORT', '8081')}"
-    base = config.get("CONTROLLER_URL", "http://127.0.0.1:6060").rstrip("/")
-    env.update(AGENT_BASE_URL=proxy, AGENT_DRY_RUN="false", AGENT_LOG_FILE="",
-               AGENT_LOG_LEVEL="INFO", PYTHONUNBUFFERED="1")
-    env.setdefault("OLLAMA_MODEL", "hermes3:8b")
-    env.setdefault("OLLAMA_HOST", "http://127.0.0.1:11434")
+    token = config["CONTROLLER_AUTH_TOKEN"]
     output_root = ROOT / "logs" / "dynamic-tests" / "suites"
     output_root.mkdir(parents=True, exist_ok=True)
     directory = None
     rows = []
     try:
         with (output_root / ".runner.lock").open("w") as lock, requests.Session() as session:
+            session.trust_env = False
             try:
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError:

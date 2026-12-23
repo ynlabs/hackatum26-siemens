@@ -12,7 +12,8 @@ from test_proxy_app import FakeController
 class StaleCheckTests(unittest.TestCase):
     def setUp(self):
         self.plant = FakeController()
-        self.settings = Settings(controller_url="http://controller.invalid", token="test-token", max_age=.3)
+        self.settings = Settings(controller_url="http://controller.invalid", token="test-token",
+                     agent_token="test-agent", operator_token="test-operator", max_age=.3)
 
     def test_real_expiry_gate_passes_without_upstream_writes(self):
         with redirect_stdout(StringIO()) as output:

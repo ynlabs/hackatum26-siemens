@@ -27,7 +27,8 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual(lost[-1]["detail"], "effective")
 
     def test_device_timeout_override_changes_only_alerts(self):
-        config = {"CONTROLLER_AUTH_TOKEN": "test", "PROXY_DELIVERY_TIMEOUT_BY_TYPE": '{"alarm":3}'}
+        config = {"CONTROLLER_AUTH_TOKEN": "test", "PROXY_AGENT_TOKEN": "agent",
+                                    "PROXY_OPERATOR_TOKEN": "ops", "PROXY_DELIVERY_TIMEOUT_BY_TYPE": '{"alarm":3}'}
         with patch.dict(os.environ, config, clear=True):
             settings = Settings.from_env()
         with Lab().open(delivery_timeouts=settings.delivery_timeouts) as lab:
@@ -51,7 +52,7 @@ class RecoveryTests(unittest.TestCase):
         thread.join()
         self.runtime.responder = thread
         self.assertTrue(self.runtime.response_snapshot()["observation_available"])
-        health = self.lab.client.get("/proxy/health")
+        health = self.lab.client.get("/proxy/health", headers=self.lab.operator)
         self.assertEqual(health.status_code, 503)
         self.assertEqual(health.get_json()["response_status"], "worker_stopped")
         self.assertEqual(self.lab.client.get("/proxy/live").status_code, 200)
@@ -77,11 +78,11 @@ class RecoveryTests(unittest.TestCase):
             self.assertEqual(self.runtime.response_snapshot()["deliveries"], [])
             self.lab.advance(1)
             self.assertEqual(self.lab.propose()["retry_after_seconds"], 59)
-            status = self.lab.client.get("/proxy/health").get_json()
+            status = self.lab.client.get("/proxy/health", headers=self.lab.operator).get_json()
             self.assertTrue(status["ready"])
             self.assertTrue(status["response_attention_required"])
             self.assertEqual(status["response_affected_racks"], [5])
-            feed = self.lab.client.get("/aegis/decisions", headers=self.lab.auth).get_json()
+            feed = self.lab.client.get("/aegis/decisions", headers=self.lab.operator).get_json()
             self.assertEqual(feed["write_cooldowns"], [
                 {"name": self.lab.name, "rack_id": 5, "retry_after_seconds": 59}])
             self.assertEqual(self.runtime.command("rack6-alarm", 1)["status"], "applied")

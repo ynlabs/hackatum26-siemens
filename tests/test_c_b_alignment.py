@@ -18,7 +18,8 @@ class AssessmentProxyAlignmentTests(unittest.TestCase):
                        'b_risk.risk_estimator', 'a_continuous_observation.observation_service'):
             self.stack.enter_context(patch(f'{module}.monotonic', new=lambda: self.now))
         self.plant, self.events = FakeController(), []
-        self.runtime = ProxyRuntime(Settings(controller_url='http://controller.invalid', token='test-token'),
+        self.runtime = ProxyRuntime(Settings(controller_url='http://controller.invalid', token='test-token',
+                     agent_token="test-agent", operator_token="test-operator"),
                                     transport=self.plant, audit=self.events.append)
         self.runtime.c.clock = lambda: self.now
         self.runtime.b._clock = lambda: self.now
@@ -36,7 +37,7 @@ class AssessmentProxyAlignmentTests(unittest.TestCase):
 
     def send(self, device, value=1):
         return self.client.post(f'/actuator/rack5-{device}/command', json={'value': value},
-                                headers={'Authorization': 'Bearer test-token'}).get_json()
+                                headers={'Authorization': 'Bearer test-agent'}).get_json()
 
     def feedback(self, device, commanded, effective):
         self.plant.actuators['details'][f'rack5-{device}'].update(commanded=commanded, effective=effective)

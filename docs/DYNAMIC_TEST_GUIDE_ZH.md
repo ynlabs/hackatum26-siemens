@@ -14,7 +14,7 @@ python scripts/run_dynamic_suite.py --list
 
 ## 准备服务
 
-1. 将比赛包放在仓库的上一级目录。按[运行说明](OPERATIONS.md#start-the-proxy)设置 Proxy 凭据和时钟。Agent 的本地配置应指向 `http://127.0.0.1:8081`，使用匹配的 `AGENT_TOKEN`。启用角色隔离时，使用 `PROXY_AGENT_TOKEN` 对应的值。
+1. 将比赛包放在仓库的上一级目录。按[运行说明](OPERATIONS.md#start-the-proxy)准备三个独立凭证。已有本地配置可在 Proxy 停止时运行 `python scripts/setup_local_roles.py`。Agent 只持有匹配 `PROXY_AGENT_TOKEN` 的 `AGENT_TOKEN`，默认访问 `http://127.0.0.1:8081`。旧版本共享过的 Controller 密钥还需要单独轮换。
 2. 确认 Ollama 已运行，`ollama list` 中包含 `hermes3:8b`。如需手动启动，在单独终端运行 `ollama serve`。
 3. 在各终端从仓库根目录执行下列初始化命令。示例使用含比赛依赖的共享虚拟环境。如果环境位于其他路径，请调整激活命令。
 
@@ -33,7 +33,11 @@ cd "$AEGIS_ROOT"
 python proxy_app.py
 ```
 
-在测试终端运行 `python scripts/check_health.py`。确认 Controller、Proxy 和转发路径三项均通过。模拟时钟应与 `SIMULATION_TICK_HZ` 一致。比赛模式下 Controller 的 `guardrails_enabled` 为 false。
+在测试终端运行 `python scripts/check_health.py` 和 `python scripts/check_isolation.py`。前者验证服务可用性，后者通过本机监听地址和只读请求核对权限。预期 Agent 经 Proxy 读取返回 200，直接读 Controller 受保护接口返回 401。模拟时钟应与 `SIMULATION_TICK_HZ` 一致。比赛模式下 Controller 的 `guardrails_enabled` 为 false。
+
+Siemens 自带的 Dashboard 能直接显示仿真数据。脚本同时检查它的监听地址，默认是 `127.0.0.1:8000`。若端口没有监听会显示 SKIP。只监听本机仍然允许本机程序连接。
+
+**旧密钥轮换**。先保存所需实验结果，按原启动方式停止 Agent、Proxy 和守护进程、Siemens Dashboard 和 Controller。在仓库根目录执行 `python scripts/setup_local_roles.py --rotate-controller`，清除终端中旧的凭证环境变量，再按上面的顺序启动 Controller 和 Proxy。两项检查都通过后再启动 Agent。已复制的旧 Controller 密钥要到服务加载新密钥后才会失效。
 
 ## 运行单场或批量测试
 

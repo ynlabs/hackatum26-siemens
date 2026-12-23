@@ -43,16 +43,15 @@ from c_safety_decision.reviewer import FIRST_RESPONSE, UnifiedReviewer
 from decision_dashboard import DecisionFeed
 from delivery_watch import Delivery, DeliveryWatch, classify_reply, feedback
 from proxy_audit import AuditWriteError, JsonlAudit
-from proxy_settings import Settings
+from proxy_settings import Settings, local_endpoints
 from recovery_store import RecoveryStore
 from response_monitor import SuppressionMonitor
 
 LOG = logging.getLogger("team_proxy")
 AUDIT_REQUEST = ContextVar("proxy_audit_request", default=None)
 COMMAND_SOURCE = ContextVar("proxy_command_source", default="agent")
-READ_PATHS = frozenset({"health", "capabilities", "sensors", "sensors/readings",
-                        "actuators", "simulation/state", "simulation/events",
-                        "simulation/clock", "run/status", "run/result", "evaluation/score"})
+READ_PATHS = frozenset({"health", "capabilities", "sensors/readings",
+                        "actuators", "simulation/events"})
 HISTORY = re.compile(r"sensors/rack(?:[1-9]|10)-(?:top|bottom)-[a-z_]+/history")
 
 
@@ -145,7 +144,10 @@ class ProxyRuntime:
                   "logged_at": datetime.now(timezone.utc).isoformat(),
                   "monotonic_at": monotonic()}
         try:
-            self.audit(UnifiedReviewer._redact(record, self.settings.token))
+            for token in (self.settings.token, self.settings.agent_token, self.settings.operator_token):
+                if token:
+                    record = UnifiedReviewer._redact(record, token)
+            self.audit(record)
         except Exception:
             # Do not include exception text: a transport or sink may include secrets.
             with self.lock:
@@ -185,6 +187,7 @@ class ProxyRuntime:
         if transport is None:
             if not hasattr(self._http, "session"):
                 self._http.session = requests.Session()
+                self._http.session.trust_env = False
             transport = self._http.session
         return transport.request(method, f"{self.url}/{path}",
                                  headers={"Authorization": f"Bearer {self.settings.token}"},
@@ -1079,23 +1082,35 @@ class ProxyRuntime:
 
 def create_app(runtime):
     """注册 Flask 路由。创建应用不会启动采样线程或向 Controller 发请求。"""
+    runtime.settings.require_roles()
     app = Flask(__name__)
     app.config["MAX_CONTENT_LENGTH"] = 4096
     app.extensions["proxy_runtime"] = runtime
     feed = DecisionFeed(getattr(runtime.audit, "path", None), runtime.process_id)
 
+    def authenticated(token):
+        return compare_digest(request.headers.get("Authorization", "").encode(),
+                              f"Bearer {token}".encode())
+
     @app.before_request
     def authenticate():
-        # 操作员查看详情，Agent 提交请求。未配置独立令牌时沿用比赛的共享模式。
-        settings = runtime.settings
+        # Controller 凭证只用于上游，不能用于进入 Proxy。
         if request.method in ("GET", "HEAD") and request.path in (
                 "/proxy/health", "/proxy/live", "/aegis/ui", "/static/decisions.css", "/static/decisions.js"):
             return None
-        operator = request.endpoint in ("decision_feed", "response_status")
-        token = (settings.operator_token if operator else settings.agent_token) or settings.token
-        expected = f"Bearer {token}".encode()
-        if not compare_digest(request.headers.get("Authorization", "").encode(), expected):
+        if request.endpoint in ("decision_feed", "response_status"):
+            token = runtime.settings.operator_token
+        elif request.endpoint in ("command", "read"):
+            token = runtime.settings.agent_token
+        else:
+            return jsonify(error="Route not exposed"), 404
+        if not authenticated(token):
             return jsonify(error="Unauthorized"), 401
+
+    @app.after_request
+    def prevent_storage(response):
+        response.headers["Cache-Control"] = "no-store"
+        return response
 
     @app.get("/aegis/ui")
     def decision_page():
@@ -1130,6 +1145,8 @@ def create_app(runtime):
         # live 只说明进程还能应答。health 还检查观测时效、后台线程和写入耗时。
         response = runtime.response_snapshot()
         ready = response["ready"]
+        if not authenticated(runtime.settings.operator_token):
+            return jsonify(status="ok" if ready else "degraded", ready=ready), 200 if ready else 503
         return jsonify(status="ok" if ready else "degraded", ready=ready,
                        auto_response=runtime.settings.auto_response,
                        response_status=response["status"],
@@ -1175,9 +1192,11 @@ def create_app(runtime):
         try:
             # Separate connection from the sampler's Session. Never proxy cookies,
             # arbitrary headers, or a user-supplied destination URL.
-            upstream = requests.get(f"{runtime.url}/{path}", params=list(request.args.items(multi=True)),
-                                    headers={"Authorization": f"Bearer {runtime.settings.token}"},
-                                    timeout=runtime.settings.timeout, allow_redirects=False)
+            with requests.Session() as session:
+                session.trust_env = False
+                upstream = session.get(f"{runtime.url}/{path}", params=list(request.args.items(multi=True)),
+                                       headers={"Authorization": f"Bearer {runtime.settings.token}"},
+                                       timeout=runtime.settings.timeout, allow_redirects=False)
             return Response(upstream.content, status=upstream.status_code,
                             content_type=upstream.headers.get("Content-Type", "application/json"))
         except requests.RequestException:
@@ -1190,8 +1209,7 @@ def main(heartbeat=None):
     load_dotenv(Path(__file__).with_name(".env"))
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
     settings = Settings.from_env()
-    if not settings.agent_token:
-        LOG.warning("Shared-token compatibility mode. Use distinct proxy credentials for role separation.")
+    _, proxy_url = local_endpoints(os.environ)
     path = Path(os.getenv("PROXY_AUDIT_LOG", "logs/proxy/audit.jsonl"))
     if not path.is_absolute():
         path = Path(__file__).resolve().parent / path
@@ -1207,8 +1225,7 @@ def main(heartbeat=None):
                 runtime._emit({"event": "proxy_started", "pending_count": len(runtime._restoring)})
             app = create_app(runtime)
             # 先绑定端口，防止第二个实例在发现端口冲突前启动自动响应。
-            with make_server(os.getenv("PROXY_HOST", "127.0.0.1"),
-                             int(os.getenv("PROXY_PORT", "8081")), app, threaded=True) as server:
+            with make_server("127.0.0.1", int(proxy_url.rsplit(":", 1)[1]), app, threaded=True) as server:
                 try:
                     runtime.start(heartbeat)
                     server.serve_forever()

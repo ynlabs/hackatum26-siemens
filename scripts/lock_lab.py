@@ -32,7 +32,9 @@ def probe(method):
     from test_proxy_app import FakeController
 
     plant = FakeController()
-    runtime = ProxyRuntime(Settings(token="lab", controller_url="http://offline.invalid"),
+    # The archived competition revision predates separate HTTP roles.
+    roles = dict(agent_token="lab-agent", operator_token="lab-ops") if hasattr(Settings, "require_roles") else {}
+    runtime = ProxyRuntime(Settings(token="lab", controller_url="http://offline.invalid", **roles),
                            transport=plant, audit=lambda event: None)
     client = create_app(runtime).test_client()
     if not runtime.sample_once():

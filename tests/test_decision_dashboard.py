@@ -15,10 +15,11 @@ class DashboardTests(unittest.TestCase):
         self.log = JsonlAudit(Path(directory) / "audit.jsonl")
         self.addCleanup(self.log.close)
         self.plant = FakeController()
-        self.runtime = ProxyRuntime(Settings(controller_url="http://controller.invalid", token="test-token"),
+        self.runtime = ProxyRuntime(Settings(controller_url="http://controller.invalid", token="test-token",
+                     agent_token="test-agent", operator_token="test-operator"),
                                     audit=self.log, transport=self.plant)
         self.client = create_app(self.runtime).test_client()
-        self.auth = {"Authorization": "Bearer test-token"}
+        self.auth = {"Authorization": "Bearer test-operator"}
 
     def feed(self):
         return self.client.get("/aegis/decisions", headers=self.auth).get_json()

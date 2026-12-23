@@ -24,9 +24,9 @@ def exercise(**options):
             return result
 
         def checkpoint(phase):
-            health = lab.client.get("/proxy/health")
-            state = lab.client.get("/proxy/response", headers=lab.auth).get_json()
-            feed = lab.client.get("/aegis/decisions", headers=lab.auth).get_json()
+            health = lab.client.get("/proxy/health", headers=lab.operator)
+            state = lab.client.get("/proxy/response", headers=lab.operator).get_json()
+            feed = lab.client.get("/aegis/decisions", headers=lab.operator).get_json()
             rows.append(dict(phase=phase, second=int(lab.now - 1000),
                              live=lab.client.get("/proxy/live").status_code,
                              health=health.status_code, fresh=state["observation_available"],

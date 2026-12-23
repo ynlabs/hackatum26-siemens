@@ -89,6 +89,10 @@ and [bounded verification](docs/README.md#local-checks).
 
 ## Recovery and operator checks
 
+The local HTTP demo requires three distinct credentials and loopback listeners.
+Follow [role setup and verification](docs/OPERATIONS.md#start-the-proxy) before
+launching Hermes. The offline labs use disposable identities.
+
 This research prototype uses a local SQLite database and an optional
 single-host supervisor. A missing reply can leave a device blocked pending
 operator review. The design has no host failover or guarantee of exactly-once

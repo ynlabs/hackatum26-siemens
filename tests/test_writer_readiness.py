@@ -18,7 +18,8 @@ class WriterReadinessTests(unittest.TestCase):
         self.assertEqual(rows[2]["status"], "writer_overdue")
 
     def test_alert_is_configurable_and_does_not_cancel_or_retry(self):
-        with patch.dict(os.environ, {"CONTROLLER_AUTH_TOKEN": "test",
+        with patch.dict(os.environ, {"CONTROLLER_AUTH_TOKEN": "test", "PROXY_AGENT_TOKEN": "agent",
+                                    "PROXY_OPERATOR_TOKEN": "ops",
                                     "PROXY_WRITER_ALERT_SECONDS": "6"}, clear=True):
             settings = Settings.from_env()
         rows = exercise(writer_alert=settings.writer_alert, auto_response=False)

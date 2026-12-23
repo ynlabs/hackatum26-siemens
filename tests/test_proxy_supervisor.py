@@ -67,14 +67,14 @@ class SupervisorTests(unittest.TestCase):
             try:
                 self.assertTrue(sample.wait(2))
                 self.assertTrue(response.wait(2))
-                self.assertEqual(lab.client.get("/proxy/health").status_code, 503)
+                self.assertEqual(lab.client.get("/proxy/health", headers=lab.operator).status_code, 503)
             finally:
                 lab.runtime.stop()
             self.assertFalse(lab.plant.writes)
 
     def test_bind_failure_prevents_sampling_and_does_not_poison_audit_export(self):
         audit = self.base / "audit.jsonl"
-        env = dict(CONTROLLER_AUTH_TOKEN="offline", CONTROLLER_URL="http://offline.invalid",
+        env = dict(CONTROLLER_AUTH_TOKEN="offline", PROXY_AGENT_TOKEN="lab-agent", PROXY_OPERATOR_TOKEN="lab-operator",
                    PROXY_AUDIT_LOG=str(audit), PROXY_RECOVERY_DB=str(self.base / "state.sqlite3"))
         with patch.dict(os.environ, env, clear=True), patch.object(proxy_app, "load_dotenv"), \
                 patch.object(proxy_app.logging, "basicConfig"), \
@@ -91,7 +91,7 @@ class SupervisorTests(unittest.TestCase):
         # Exercise main and real sampler thread. Replace only the server socket and upstream transport.
         from contextlib import nullcontext
         lab = Lab()
-        env = dict(CONTROLLER_AUTH_TOKEN="lab-agent", CONTROLLER_URL="http://offline.invalid",
+        env = dict(CONTROLLER_AUTH_TOKEN="lab-controller", PROXY_AGENT_TOKEN="lab-agent", PROXY_OPERATOR_TOKEN="lab-operator",
                    PROXY_AUDIT_LOG=str(self.base / "audit.jsonl"), PROXY_AUTO_RESPONSE="0",
                    PROXY_POLL_INTERVAL_SECONDS="10", PROXY_RECOVERY_DB=str(self.base / "state.sqlite3"))
         results = []
@@ -100,7 +100,7 @@ class SupervisorTests(unittest.TestCase):
             def serve():
                 self.assertTrue(sampled.wait(3))
                 lab.client = app.test_client()
-                health = lab.client.get("/proxy/health").get_json()
+                health = lab.client.get("/proxy/health", headers=lab.operator).get_json()
                 self.assertTrue(health["recovery_enabled"])
                 self.assertTrue(health["ready"])
                 results.append((health["recovered_pending"], lab.propose()["status"]))

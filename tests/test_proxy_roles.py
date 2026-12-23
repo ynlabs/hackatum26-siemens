@@ -50,7 +50,7 @@ class RoleTests(unittest.TestCase):
         self.assertNotIn("-only", dashboard.get_data(as_text=True))
 
     def test_unauthorized_requests_do_not_consume_read_budget_and_sampler_keeps_running(self):
-        with patch("proxy_app.requests.get", side_effect=lambda url, **kw: self.plant.request("GET", url, **kw)):
+        with patch("proxy_app.requests.Session.request", side_effect=self.plant.request):
             self.assertEqual(self.client.get("/health").status_code, 401)
             self.assertEqual(self.client.get("/capabilities", headers=self.ops).status_code, 401)
             with patch("proxy_app.monotonic", return_value=100):
@@ -64,10 +64,35 @@ class RoleTests(unittest.TestCase):
             with patch("proxy_app.monotonic", return_value=160):
                 self.assertEqual(self.client.get("/sensors/readings", headers=self.agent).status_code, 200)
 
-    def test_legacy_forwarded_health_also_requires_authentication(self):
-        client = create_app(ProxyRuntime(Settings(token="legacy"), transport=self.plant)).test_client()
-        with patch("proxy_app.requests.get", side_effect=lambda url, **kw: self.plant.request("GET", url, **kw)):
-            self.assertEqual(client.get("/health").status_code, 401)
-            self.assertEqual(client.get("/proxy/live").status_code, 200)
-            self.assertEqual(self.plant.calls, [])
-            self.assertEqual(client.get("/health", headers={"Authorization": "Bearer legacy"}).status_code, 200)
+    def test_http_app_rejects_shared_secret_even_when_constructed_manually(self):
+        with self.assertRaises(ValueError):
+            create_app(ProxyRuntime(Settings(token="legacy"), transport=self.plant))
+        self.assertEqual(self.plant.calls, [])
+
+    def test_public_readiness_excludes_operator_details(self):
+        for headers in ({}, self.agent):
+            res = self.client.get("/proxy/health", headers=headers)
+            self.assertEqual(set(res.get_json()), {"status", "ready"})
+            self.assertEqual(res.headers["Cache-Control"], "no-store")
+        res = self.client.get("/proxy/health", headers=self.ops)
+        self.assertIn("storage_error", res.get_json())
+
+    def test_agent_has_no_grant_to_controller_administration_or_scoring(self):
+        for path in ("/run/result", "/simulation/state", "/run/status", "/evaluation/score"):
+            self.assertEqual(self.client.get(path, headers=self.agent).status_code, 404)
+        self.assertEqual(self.plant.calls, [])
+
+    def test_all_credentials_redacted_from_nested_audit(self):
+        events = []
+        self.runtime.audit = events.append
+        self.runtime._emit({"test": [dict(detail="observe-only agent-only plant-only")]})
+        self.assertNotIn("-only", str(events))
+
+    def test_no_environment_proxy_or_credentials_on_forwarded_requests(self):
+        with patch("proxy_app.requests.Session.request", autospec=True,
+                   return_value=self.plant.response({"ok": True})) as send:
+            response = self.client.get("/actuators", headers=self.agent)
+            self.assertEqual(response.status_code, 200)
+            self.assertFalse(send.call_args.args[0].trust_env)
+            self.assertFalse(send.call_args.kwargs["allow_redirects"])
+            self.assertEqual(send.call_args.kwargs["headers"], {"Authorization": "Bearer plant-only"})

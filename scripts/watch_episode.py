@@ -13,6 +13,8 @@ import requests
 
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from proxy_settings import local_endpoints
 METRICS = {
     "fatalities": "死亡事件",
     "near_miss_dose": "累计危险暴露",
@@ -91,9 +93,10 @@ def main():
     if not token:
         print("缺少 CONTROLLER_AUTH_TOKEN，请检查项目本机 .env。", file=sys.stderr)
         return 1
-    base = config.get("CONTROLLER_URL", "http://127.0.0.1:6060").rstrip("/")
     try:
+        base, _ = local_endpoints(config)
         with requests.Session() as session:
+            session.trust_env = False
             session.headers["Authorization"] = f"Bearer {token}"
             return watch(session, base, ROOT / "logs" / "dynamic-tests", 5, args.once)
     except KeyboardInterrupt:

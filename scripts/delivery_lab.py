@@ -15,6 +15,7 @@ from test_proxy_app import FakeController
 class Lab:
     name = "rack5-alarm"
     auth = {"Authorization": "Bearer lab-agent"}
+    operator = {"Authorization": "Bearer lab-operator"}
 
     def __init__(self):
         self.now = 1000.
@@ -28,7 +29,8 @@ class Lab:
                            "b_risk.risk_estimator", "b_risk.occupancy_risk",
                            "a_continuous_observation.observation_service"):
                 stack.enter_context(patch(f"{module}.monotonic", new=lambda: self.now))
-            settings = Settings(controller_url="http://offline.invalid", token="lab-agent", **options)
+            settings = Settings(controller_url="http://offline.invalid", token="lab-controller",
+                                agent_token="lab-agent", operator_token="lab-operator", **options)
             self.runtime = ProxyRuntime(settings, transport=self.plant, audit=self.events.append, store=store)
             self.runtime.c.clock = lambda: self.now
             self.client = create_app(self.runtime).test_client()

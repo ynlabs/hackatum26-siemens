@@ -16,7 +16,7 @@ class DeliveryTests(unittest.TestCase):
         self.device = self.plant.actuators["details"][self.lab.name]
 
     def rows(self):
-        return self.lab.client.get("/proxy/response", headers=self.lab.auth).get_json()["deliveries"]
+        return self.lab.client.get("/proxy/response", headers=self.lab.operator).get_json()["deliveries"]
 
     def test_wait_escalate_recover_without_second_post(self):
         first = self.lab.propose()
@@ -28,7 +28,7 @@ class DeliveryTests(unittest.TestCase):
         row, = self.rows()
         self.assertEqual(row["request_id"], first["request_id"])
         self.assertTrue(row["overdue"])
-        health = self.lab.client.get("/proxy/health").get_json()
+        health = self.lab.client.get("/proxy/health", headers=self.lab.operator).get_json()
         self.assertTrue(health["ready"])
         self.assertTrue(health["response_attention_required"])
         self.assertEqual(health["response_affected_racks"], [5])
@@ -84,7 +84,7 @@ class DeliveryTests(unittest.TestCase):
         self.lab.propose()
         self.lab.now += 3
         self.assertEqual(self.lab.client.get("/proxy/live").status_code, 200)
-        self.assertEqual(self.lab.client.get("/proxy/health").status_code, 503)
+        self.assertEqual(self.lab.client.get("/proxy/health", headers=self.lab.operator).status_code, 503)
         self.assertEqual(self.rows()[0]["state"], "observation_unavailable")
         self.plant.episode = "next"
         self.lab.advance(1)
@@ -229,7 +229,7 @@ class DeliveryTests(unittest.TestCase):
         self.assertFalse(self.runtime.response_snapshot()["observation_alert"])
         self.lab.now += 5
         self.assertFalse(self.runtime.sample_once())
-        health = self.lab.client.get("/proxy/health")
+        health = self.lab.client.get("/proxy/health", headers=self.lab.operator)
         self.assertEqual(health.status_code, 503)
         self.assertTrue(health.get_json()["observation_alert"])
         self.assertTrue(health.get_json()["response_attention_required"])

@@ -5,16 +5,24 @@
 ## Start the proxy
 
 Use Python 3.12 on macOS or Linux. Complete the [environment setup](../README.md#try-a-failure-offline)
-and start the Siemens simulator separately. From the repository root, create
-a local configuration only if one does not already exist.
+and use the Siemens packages next to the repository. This profile runs the
+Controller and Proxy on the same host. Start with the Controller and Agent
+`local-deploy/.env` files already initialized. Stop the Agent and Proxy before
+changing credentials. From the repository root:
 
 ```bash
 test -f .env || cp .env.example .env
+python scripts/setup_local_roles.py
 ```
 
-Set `CONTROLLER_AUTH_TOKEN` and match `SIMULATION_TICK_HZ` to the Controller clock.
-Keep credentials outside Git. Restart the proxy after changing the clock or
-directly resetting or restarting the Controller.
+The helper reuses the Controller key and generates missing Agent and operator
+keys locally. It updates only the three local configuration files, preserves
+other settings and writes with mode 0600. It refuses to overwrite an unrelated
+credential. A second run keeps the same keys. Each replacement is atomic and
+the helper attempts to roll back earlier replacements on a write failure.
+Keep credentials outside Git. Remove stale environment overrides before startup.
+Match `SIMULATION_TICK_HZ` to the Controller clock. Restart the Proxy following
+a Controller reset, restart or clock change.
 
 | Connection | Default | Access |
 |---|---|---|
@@ -22,12 +30,33 @@ directly resetting or restarting the Controller.
 | Agent → proxy | `http://127.0.0.1:8081` | Set `AGENT_BASE_URL` to the proxy and `AGENT_TOKEN` to `PROXY_AGENT_TOKEN` for proposals and forwarded reads. |
 | Operator → proxy | `/aegis/decisions` and `/proxy/response` | `PROXY_OPERATOR_TOKEN` for decisions and diagnostics. |
 
-For role separation, configure both proxy tokens and use three distinct
-values. Partial configuration fails at startup. Leaving both proxy tokens
-empty enables shared-token demo mode with the Controller credential.
-Forwarded reads including `/health` require authentication in either mode.
-Use `/proxy/live` for an unauthenticated process check. For a remote Agent,
-configure `PROXY_HOST` and a reachable proxy address.
+All three credentials must be distinct and nonempty. The public probes are
+`/proxy/live` and a minimal `/proxy/health`. Include the operator credential for
+full health details. The Agent can propose actuator changes and read discovery,
+sensor readings, sensor history, actuator state, simulation events and upstream
+health. Experiment management and scores stay with the trusted suite runner.
+The runner passes a limited environment to Hermes. It retains the Controller
+credential in the parent for episode management.
+
+**Retire a previously shared Controller key.** Replacing the Agent key alone
+cannot invalidate an older copy of the Controller key. Save any finished
+episode first. Stop Hermes, the Proxy (including its supervisor), the Siemens
+dashboard and Controller using their original launchers. With both ports idle,
+run `python scripts/setup_local_roles.py --rotate-controller`. This updates the
+Controller and Proxy files together. Update any separately managed trusted
+clients. Restart the Siemens services with `--controller-host 127.0.0.1`, then
+the Proxy. Verify both checks below before starting Hermes.
+
+**Network boundary.** The Controller and Proxy use 127.0.0.1 on separate ports.
+The helper pins the Siemens dashboard to a loopback address in its local
+configuration (default `127.0.0.1:8000`). This separate read-only display
+can show plant data to local processes without Proxy authentication.
+The Proxy rejects wildcard binds and remote upstream origins. Loopback still
+allows local connections. Mode 0600 cannot isolate two programs running as
+the same OS user. For an untrusted Agent, use a separate account or VM with
+no access to the other two role files. Expose only the Proxy through an
+authenticated encrypted tunnel, keeping the Controller private. Do not expose
+the development servers on a public interface.
 
 ### Launch options
 
@@ -41,7 +70,15 @@ alone does not start sampling.
 | `python proxy_app.py` | Run the proxy in the foreground and restart manually. |
 | `python -B scripts/supervise_proxy.py` | Run a parent watchdog and one proxy child. Ctrl+C stops both. |
 
-Run `python scripts/check_health.py` in a second terminal before starting the Agent.
+In a second terminal, run `python scripts/check_health.py` and
+`python scripts/check_isolation.py` before starting the Agent. The second check
+requires `lsof`, verifies actual listener addresses and uses only GET requests.
+Direct Agent and operator access to protected Controller data must return 401.
+The Agent read through the Proxy and the operator diagnostics must return 200.
+Missing required listeners, unexpected responses and unavailable tools fail
+the check. The optional Siemens dashboard is checked on its configured port.
+If no listener is detected there the check reports SKIP. A wildcard or
+unexpected address on that port fails the check.
 The watchdog monitors sampling, automatic response when enabled, and time
 held by the writer. Set `--timeout` above the expected polling and review
 cycle including I/O. The default is 30 seconds. A failed sample still counts
@@ -79,8 +116,8 @@ construct `ProxyRuntime` directly use memory unless given a `RecoveryStore`.
 
 ## Live Decision Monitor
 
-Open the [monitor](http://127.0.0.1:8081/aegis/ui) and enter the operator token
-or the shared demo token. The browser keeps it in tab memory until reload.
+Open the [monitor](http://127.0.0.1:8081/aegis/ui) and enter the operator token.
+The browser keeps it in tab memory until reload.
 The page polls `/aegis/decisions` about once per second. Clicking a row pins
 its details. **Pause updates** only pauses the display.
 
