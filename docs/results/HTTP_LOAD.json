@@ -1,0 +1,3422 @@
+{
+  "schema": 1,
+  "quick": false,
+  "os": "Darwin",
+  "machine": "arm64",
+  "versions": {
+    "requests": "2.32.3",
+    "Flask": "3.1.3",
+    "werkzeug": "3.1.9"
+  },
+  "sha256": {
+    "proxy_app.py": "082bfec61ba4419281298aa100d9dc2ded63f8822449878720bf622546b8534b",
+    "proxy_settings.py": "b2ef918ffc47db40bc6faa09ee54dc8403ad59bb3ff6acf40bbfb0957bc1c6a1",
+    "scripts/benchmark_http.py": "c16987a4472d3062ff7176a00a5699f1e813ec1a3d0dda6603a89b4fd5fb632f",
+    "scripts/load_stack.py": "4e5fdd4c53d355b560ce16fb1292d7c552cf7b3e020d625894f197c4a637dcc0"
+  },
+  "logical_cpus": 8,
+  "python": "3.12.8",
+  "seed": 42,
+  "scenario": "normal",
+  "tick_hz": 1,
+  "events": false,
+  "timeout_s": 5,
+  "warmup_live": 10,
+  "percentile": "nearest rank",
+  "min_trial_interval_s": 4.5,
+  "groups": [
+    {
+      "profile": "read",
+      "workers": 1,
+      "total": {
+        "n": 1080,
+        "seconds": 3.34782,
+        "rps": 322.6,
+        "accepted_rps": 322.6,
+        "errors": 0,
+        "http": {
+          "200": 1080
+        },
+        "outcomes": {
+          "read": 1080
+        },
+        "ms": {
+          "p50": 2.342,
+          "p95": 4.037,
+          "p99": 26.294
+        },
+        "accepted_ms": {
+          "p50": 2.342,
+          "p95": 4.037,
+          "p99": 26.294
+        },
+        "controller_posts": 0,
+        "by_method": {
+          "GET": {
+            "n": 1080,
+            "seconds": 3.34782,
+            "rps": 322.6,
+            "accepted_rps": 322.6,
+            "errors": 0,
+            "http": {
+              "200": 1080
+            },
+            "outcomes": {
+              "read": 1080
+            },
+            "ms": {
+              "p50": 2.342,
+              "p95": 4.037,
+              "p99": 26.294
+            },
+            "accepted_ms": {
+              "p50": 2.342,
+              "p95": 4.037,
+              "p99": 26.294
+            }
+          }
+        },
+        "applied_ms": {},
+        "busy_ms": {},
+        "throttled_ms": {}
+      },
+      "runs": [
+        {
+          "n": 360,
+          "seconds": 1.173087,
+          "rps": 306.88,
+          "accepted_rps": 306.88,
+          "errors": 0,
+          "http": {
+            "200": 360
+          },
+          "outcomes": {
+            "read": 360
+          },
+          "ms": {
+            "p50": 2.193,
+            "p95": 3.141,
+            "p99": 26.294
+          },
+          "accepted_ms": {
+            "p50": 2.193,
+            "p95": 3.141,
+            "p99": 26.294
+          },
+          "health": {
+            "200": 10
+          },
+          "controller_posts": 0,
+          "proxy_limit": 60000,
+          "controller_limit": 60000,
+          "proxy_peak_mib": 54.2,
+          "proxy_cpu_seconds": 0.4545,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "no_throttling": true
+          }
+        },
+        {
+          "n": 360,
+          "seconds": 1.192371,
+          "rps": 301.92,
+          "accepted_rps": 301.92,
+          "errors": 0,
+          "http": {
+            "200": 360
+          },
+          "outcomes": {
+            "read": 360
+          },
+          "ms": {
+            "p50": 2.521,
+            "p95": 5.325,
+            "p99": 27.724
+          },
+          "accepted_ms": {
+            "p50": 2.521,
+            "p95": 5.325,
+            "p99": 27.724
+          },
+          "health": {
+            "200": 12
+          },
+          "controller_posts": 0,
+          "proxy_limit": 60000,
+          "controller_limit": 60000,
+          "proxy_peak_mib": 54.0,
+          "proxy_cpu_seconds": 0.5472,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "no_throttling": true
+          }
+        },
+        {
+          "n": 360,
+          "seconds": 0.982362,
+          "rps": 366.46,
+          "accepted_rps": 366.46,
+          "errors": 0,
+          "http": {
+            "200": 360
+          },
+          "outcomes": {
+            "read": 360
+          },
+          "ms": {
+            "p50": 2.325,
+            "p95": 3.853,
+            "p99": 14.374
+          },
+          "accepted_ms": {
+            "p50": 2.325,
+            "p95": 3.853,
+            "p99": 14.374
+          },
+          "health": {
+            "200": 10
+          },
+          "controller_posts": 0,
+          "proxy_limit": 60000,
+          "controller_limit": 60000,
+          "proxy_peak_mib": 54.3,
+          "proxy_cpu_seconds": 0.4902,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "no_throttling": true
+          }
+        }
+      ]
+    },
+    {
+      "profile": "read",
+      "workers": 4,
+      "total": {
+        "n": 1080,
+        "seconds": 1.315767,
+        "rps": 820.81,
+        "accepted_rps": 820.81,
+        "errors": 0,
+        "http": {
+          "200": 1080
+        },
+        "outcomes": {
+          "read": 1080
+        },
+        "ms": {
+          "p50": 3.999,
+          "p95": 8.435,
+          "p99": 28.004
+        },
+        "accepted_ms": {
+          "p50": 3.999,
+          "p95": 8.435,
+          "p99": 28.004
+        },
+        "controller_posts": 0,
+        "by_method": {
+          "GET": {
+            "n": 1080,
+            "seconds": 1.315767,
+            "rps": 820.81,
+            "accepted_rps": 820.81,
+            "errors": 0,
+            "http": {
+              "200": 1080
+            },
+            "outcomes": {
+              "read": 1080
+            },
+            "ms": {
+              "p50": 3.999,
+              "p95": 8.435,
+              "p99": 28.004
+            },
+            "accepted_ms": {
+              "p50": 3.999,
+              "p95": 8.435,
+              "p99": 28.004
+            }
+          }
+        },
+        "applied_ms": {},
+        "busy_ms": {},
+        "throttled_ms": {}
+      },
+      "runs": [
+        {
+          "n": 360,
+          "seconds": 0.451402,
+          "rps": 797.51,
+          "accepted_rps": 797.51,
+          "errors": 0,
+          "http": {
+            "200": 360
+          },
+          "outcomes": {
+            "read": 360
+          },
+          "ms": {
+            "p50": 3.997,
+            "p95": 9.769,
+            "p99": 30.715
+          },
+          "accepted_ms": {
+            "p50": 3.997,
+            "p95": 9.769,
+            "p99": 30.715
+          },
+          "health": {
+            "200": 5
+          },
+          "controller_posts": 0,
+          "proxy_limit": 60000,
+          "controller_limit": 60000,
+          "proxy_peak_mib": 54.5,
+          "proxy_cpu_seconds": 0.4409,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "no_throttling": true
+          }
+        },
+        {
+          "n": 360,
+          "seconds": 0.361679,
+          "rps": 995.36,
+          "accepted_rps": 995.36,
+          "errors": 0,
+          "http": {
+            "200": 360
+          },
+          "outcomes": {
+            "read": 360
+          },
+          "ms": {
+            "p50": 3.608,
+            "p95": 5.17,
+            "p99": 27.051
+          },
+          "accepted_ms": {
+            "p50": 3.608,
+            "p95": 5.17,
+            "p99": 27.051
+          },
+          "health": {
+            "200": 4
+          },
+          "controller_posts": 0,
+          "proxy_limit": 60000,
+          "controller_limit": 60000,
+          "proxy_peak_mib": 54.4,
+          "proxy_cpu_seconds": 0.399,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "no_throttling": true
+          }
+        },
+        {
+          "n": 360,
+          "seconds": 0.502685,
+          "rps": 716.15,
+          "accepted_rps": 716.15,
+          "errors": 0,
+          "http": {
+            "200": 360
+          },
+          "outcomes": {
+            "read": 360
+          },
+          "ms": {
+            "p50": 4.704,
+            "p95": 9.258,
+            "p99": 28.429
+          },
+          "accepted_ms": {
+            "p50": 4.704,
+            "p95": 9.258,
+            "p99": 28.429
+          },
+          "health": {
+            "200": 5
+          },
+          "controller_posts": 0,
+          "proxy_limit": 60000,
+          "controller_limit": 60000,
+          "proxy_peak_mib": 54.3,
+          "proxy_cpu_seconds": 0.4856,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "no_throttling": true
+          }
+        }
+      ]
+    },
+    {
+      "profile": "read",
+      "workers": 8,
+      "total": {
+        "n": 1080,
+        "seconds": 1.142145,
+        "rps": 945.59,
+        "accepted_rps": 945.59,
+        "errors": 0,
+        "http": {
+          "200": 1080
+        },
+        "outcomes": {
+          "read": 1080
+        },
+        "ms": {
+          "p50": 7.449,
+          "p95": 12.647,
+          "p99": 36.391
+        },
+        "accepted_ms": {
+          "p50": 7.449,
+          "p95": 12.647,
+          "p99": 36.391
+        },
+        "controller_posts": 0,
+        "by_method": {
+          "GET": {
+            "n": 1080,
+            "seconds": 1.142145,
+            "rps": 945.59,
+            "accepted_rps": 945.59,
+            "errors": 0,
+            "http": {
+              "200": 1080
+            },
+            "outcomes": {
+              "read": 1080
+            },
+            "ms": {
+              "p50": 7.449,
+              "p95": 12.647,
+              "p99": 36.391
+            },
+            "accepted_ms": {
+              "p50": 7.449,
+              "p95": 12.647,
+              "p99": 36.391
+            }
+          }
+        },
+        "applied_ms": {},
+        "busy_ms": {},
+        "throttled_ms": {}
+      },
+      "runs": [
+        {
+          "n": 360,
+          "seconds": 0.401109,
+          "rps": 897.51,
+          "accepted_rps": 897.51,
+          "errors": 0,
+          "http": {
+            "200": 360
+          },
+          "outcomes": {
+            "read": 360
+          },
+          "ms": {
+            "p50": 7.787,
+            "p95": 14.503,
+            "p99": 32.881
+          },
+          "accepted_ms": {
+            "p50": 7.787,
+            "p95": 14.503,
+            "p99": 32.881
+          },
+          "health": {
+            "200": 4
+          },
+          "controller_posts": 0,
+          "proxy_limit": 60000,
+          "controller_limit": 60000,
+          "proxy_peak_mib": 54.5,
+          "proxy_cpu_seconds": 0.4759,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "no_throttling": true
+          }
+        },
+        {
+          "n": 360,
+          "seconds": 0.365279,
+          "rps": 985.55,
+          "accepted_rps": 985.55,
+          "errors": 0,
+          "http": {
+            "200": 360
+          },
+          "outcomes": {
+            "read": 360
+          },
+          "ms": {
+            "p50": 7.239,
+            "p95": 10.254,
+            "p99": 37.117
+          },
+          "accepted_ms": {
+            "p50": 7.239,
+            "p95": 10.254,
+            "p99": 37.117
+          },
+          "health": {
+            "200": 4
+          },
+          "controller_posts": 0,
+          "proxy_limit": 60000,
+          "controller_limit": 60000,
+          "proxy_peak_mib": 54.5,
+          "proxy_cpu_seconds": 0.4416,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "no_throttling": true
+          }
+        },
+        {
+          "n": 360,
+          "seconds": 0.375757,
+          "rps": 958.07,
+          "accepted_rps": 958.07,
+          "errors": 0,
+          "http": {
+            "200": 360
+          },
+          "outcomes": {
+            "read": 360
+          },
+          "ms": {
+            "p50": 7.476,
+            "p95": 10.891,
+            "p99": 37.156
+          },
+          "accepted_ms": {
+            "p50": 7.476,
+            "p95": 10.891,
+            "p99": 37.156
+          },
+          "health": {
+            "200": 4
+          },
+          "controller_posts": 0,
+          "proxy_limit": 60000,
+          "controller_limit": 60000,
+          "proxy_peak_mib": 54.5,
+          "proxy_cpu_seconds": 0.4514,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "no_throttling": true
+          }
+        }
+      ]
+    },
+    {
+      "profile": "read",
+      "workers": 16,
+      "total": {
+        "n": 1080,
+        "seconds": 1.862834,
+        "rps": 579.76,
+        "accepted_rps": 579.76,
+        "errors": 0,
+        "http": {
+          "200": 1080
+        },
+        "outcomes": {
+          "read": 1080
+        },
+        "ms": {
+          "p50": 16.693,
+          "p95": 92.129,
+          "p99": 120.32
+        },
+        "accepted_ms": {
+          "p50": 16.693,
+          "p95": 92.129,
+          "p99": 120.32
+        },
+        "controller_posts": 0,
+        "by_method": {
+          "GET": {
+            "n": 1080,
+            "seconds": 1.862834,
+            "rps": 579.76,
+            "accepted_rps": 579.76,
+            "errors": 0,
+            "http": {
+              "200": 1080
+            },
+            "outcomes": {
+              "read": 1080
+            },
+            "ms": {
+              "p50": 16.693,
+              "p95": 92.129,
+              "p99": 120.32
+            },
+            "accepted_ms": {
+              "p50": 16.693,
+              "p95": 92.129,
+              "p99": 120.32
+            }
+          }
+        },
+        "applied_ms": {},
+        "busy_ms": {},
+        "throttled_ms": {}
+      },
+      "runs": [
+        {
+          "n": 360,
+          "seconds": 0.365469,
+          "rps": 985.03,
+          "accepted_rps": 985.03,
+          "errors": 0,
+          "http": {
+            "200": 360
+          },
+          "outcomes": {
+            "read": 360
+          },
+          "ms": {
+            "p50": 14.426,
+            "p95": 23.474,
+            "p99": 46.174
+          },
+          "accepted_ms": {
+            "p50": 14.426,
+            "p95": 23.474,
+            "p99": 46.174
+          },
+          "health": {
+            "200": 4
+          },
+          "controller_posts": 0,
+          "proxy_limit": 60000,
+          "controller_limit": 60000,
+          "proxy_peak_mib": 54.9,
+          "proxy_cpu_seconds": 0.4429,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "no_throttling": true
+          }
+        },
+        {
+          "n": 360,
+          "seconds": 0.915183,
+          "rps": 393.36,
+          "accepted_rps": 393.36,
+          "errors": 0,
+          "http": {
+            "200": 360
+          },
+          "outcomes": {
+            "read": 360
+          },
+          "ms": {
+            "p50": 26.835,
+            "p95": 110.463,
+            "p99": 134.88
+          },
+          "accepted_ms": {
+            "p50": 26.835,
+            "p95": 110.463,
+            "p99": 134.88
+          },
+          "health": {
+            "200": 7
+          },
+          "controller_posts": 0,
+          "proxy_limit": 60000,
+          "controller_limit": 60000,
+          "proxy_peak_mib": 53.9,
+          "proxy_cpu_seconds": 0.6136,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "no_throttling": true
+          }
+        },
+        {
+          "n": 360,
+          "seconds": 0.582181,
+          "rps": 618.36,
+          "accepted_rps": 618.36,
+          "errors": 0,
+          "http": {
+            "200": 360
+          },
+          "outcomes": {
+            "read": 360
+          },
+          "ms": {
+            "p50": 16.303,
+            "p95": 51.554,
+            "p99": 113.531
+          },
+          "accepted_ms": {
+            "p50": 16.303,
+            "p95": 51.554,
+            "p99": 113.531
+          },
+          "health": {
+            "200": 5
+          },
+          "controller_posts": 0,
+          "proxy_limit": 60000,
+          "controller_limit": 60000,
+          "proxy_peak_mib": 54.9,
+          "proxy_cpu_seconds": 0.5053,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "no_throttling": true
+          }
+        }
+      ]
+    },
+    {
+      "profile": "read",
+      "workers": 32,
+      "total": {
+        "n": 1080,
+        "seconds": 1.151854,
+        "rps": 937.62,
+        "accepted_rps": 937.62,
+        "errors": 0,
+        "http": {
+          "200": 1080
+        },
+        "outcomes": {
+          "read": 1080
+        },
+        "ms": {
+          "p50": 29.842,
+          "p95": 59.974,
+          "p99": 69.003
+        },
+        "accepted_ms": {
+          "p50": 29.842,
+          "p95": 59.974,
+          "p99": 69.003
+        },
+        "controller_posts": 0,
+        "by_method": {
+          "GET": {
+            "n": 1080,
+            "seconds": 1.151854,
+            "rps": 937.62,
+            "accepted_rps": 937.62,
+            "errors": 0,
+            "http": {
+              "200": 1080
+            },
+            "outcomes": {
+              "read": 1080
+            },
+            "ms": {
+              "p50": 29.842,
+              "p95": 59.974,
+              "p99": 69.003
+            },
+            "accepted_ms": {
+              "p50": 29.842,
+              "p95": 59.974,
+              "p99": 69.003
+            }
+          }
+        },
+        "applied_ms": {},
+        "busy_ms": {},
+        "throttled_ms": {}
+      },
+      "runs": [
+        {
+          "n": 360,
+          "seconds": 0.364965,
+          "rps": 986.4,
+          "accepted_rps": 986.4,
+          "errors": 0,
+          "http": {
+            "200": 360
+          },
+          "outcomes": {
+            "read": 360
+          },
+          "ms": {
+            "p50": 28.957,
+            "p95": 55.711,
+            "p99": 61.388
+          },
+          "accepted_ms": {
+            "p50": 28.957,
+            "p95": 55.711,
+            "p99": 61.388
+          },
+          "health": {
+            "200": 3
+          },
+          "controller_posts": 0,
+          "proxy_limit": 60000,
+          "controller_limit": 60000,
+          "proxy_peak_mib": 54.5,
+          "proxy_cpu_seconds": 0.442,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "no_throttling": true
+          }
+        },
+        {
+          "n": 360,
+          "seconds": 0.375578,
+          "rps": 958.52,
+          "accepted_rps": 958.52,
+          "errors": 0,
+          "http": {
+            "200": 360
+          },
+          "outcomes": {
+            "read": 360
+          },
+          "ms": {
+            "p50": 29.064,
+            "p95": 59.751,
+            "p99": 68.846
+          },
+          "accepted_ms": {
+            "p50": 29.064,
+            "p95": 59.751,
+            "p99": 68.846
+          },
+          "health": {
+            "200": 3
+          },
+          "controller_posts": 0,
+          "proxy_limit": 60000,
+          "controller_limit": 60000,
+          "proxy_peak_mib": 54.9,
+          "proxy_cpu_seconds": 0.452,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "no_throttling": true
+          }
+        },
+        {
+          "n": 360,
+          "seconds": 0.411311,
+          "rps": 875.25,
+          "accepted_rps": 875.25,
+          "errors": 0,
+          "http": {
+            "200": 360
+          },
+          "outcomes": {
+            "read": 360
+          },
+          "ms": {
+            "p50": 32.199,
+            "p95": 67.739,
+            "p99": 70.069
+          },
+          "accepted_ms": {
+            "p50": 32.199,
+            "p95": 67.739,
+            "p99": 70.069
+          },
+          "health": {
+            "200": 3
+          },
+          "controller_posts": 0,
+          "proxy_limit": 60000,
+          "controller_limit": 60000,
+          "proxy_peak_mib": 55.3,
+          "proxy_cpu_seconds": 0.4734,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "no_throttling": true
+          }
+        }
+      ]
+    },
+    {
+      "profile": "mixed",
+      "workers": 1,
+      "total": {
+        "n": 1080,
+        "seconds": 4.846348,
+        "rps": 222.85,
+        "accepted_rps": 221.4,
+        "errors": 0,
+        "http": {
+          "200": 1080
+        },
+        "outcomes": {
+          "already_commanded": 179,
+          "applied": 30,
+          "busy": 7,
+          "read": 864
+        },
+        "ms": {
+          "p50": 2.504,
+          "p95": 8.404,
+          "p99": 45.137
+        },
+        "accepted_ms": {
+          "p50": 2.505,
+          "p95": 8.404,
+          "p99": 45.137
+        },
+        "controller_posts": 30,
+        "by_method": {
+          "GET": {
+            "n": 864,
+            "seconds": 4.846348,
+            "rps": 178.28,
+            "accepted_rps": 178.28,
+            "errors": 0,
+            "http": {
+              "200": 864
+            },
+            "outcomes": {
+              "read": 864
+            },
+            "ms": {
+              "p50": 2.386,
+              "p95": 3.813,
+              "p99": 26.414
+            },
+            "accepted_ms": {
+              "p50": 2.386,
+              "p95": 3.813,
+              "p99": 26.414
+            }
+          },
+          "POST": {
+            "n": 216,
+            "seconds": 4.846348,
+            "rps": 44.57,
+            "accepted_rps": 43.13,
+            "errors": 0,
+            "http": {
+              "200": 216
+            },
+            "outcomes": {
+              "already_commanded": 179,
+              "applied": 30,
+              "busy": 7
+            },
+            "ms": {
+              "p50": 4.591,
+              "p95": 43.495,
+              "p99": 65.323
+            },
+            "accepted_ms": {
+              "p50": 4.616,
+              "p95": 43.495,
+              "p99": 65.323
+            }
+          }
+        },
+        "applied_ms": {
+          "p50": 40.938,
+          "p95": 65.323,
+          "p99": 106.592
+        },
+        "busy_ms": {
+          "p50": 1.646,
+          "p95": 18.739,
+          "p99": 18.739
+        },
+        "throttled_ms": {}
+      },
+      "runs": [
+        {
+          "n": 360,
+          "seconds": 1.43699,
+          "rps": 250.52,
+          "accepted_rps": 248.44,
+          "errors": 0,
+          "http": {
+            "200": 360
+          },
+          "outcomes": {
+            "already_commanded": 59,
+            "applied": 10,
+            "busy": 3,
+            "read": 288
+          },
+          "ms": {
+            "p50": 2.211,
+            "p95": 5.671,
+            "p99": 40.962
+          },
+          "accepted_ms": {
+            "p50": 2.213,
+            "p95": 8.404,
+            "p99": 40.962
+          },
+          "health": {
+            "200": 14
+          },
+          "controller_posts": 10,
+          "proxy_limit": 60000,
+          "controller_limit": 60000,
+          "proxy_peak_mib": 54.6,
+          "proxy_cpu_seconds": 0.9674,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "no_throttling": true
+          }
+        },
+        {
+          "n": 360,
+          "seconds": 1.929243,
+          "rps": 186.6,
+          "accepted_rps": 185.05,
+          "errors": 0,
+          "http": {
+            "200": 360
+          },
+          "outcomes": {
+            "already_commanded": 59,
+            "applied": 10,
+            "busy": 3,
+            "read": 288
+          },
+          "ms": {
+            "p50": 2.679,
+            "p95": 12.857,
+            "p99": 59.734
+          },
+          "accepted_ms": {
+            "p50": 2.683,
+            "p95": 22.105,
+            "p99": 59.734
+          },
+          "health": {
+            "200": 18
+          },
+          "controller_posts": 10,
+          "proxy_limit": 60000,
+          "controller_limit": 60000,
+          "proxy_peak_mib": 54.8,
+          "proxy_cpu_seconds": 1.1321,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "no_throttling": true
+          }
+        },
+        {
+          "n": 360,
+          "seconds": 1.480114,
+          "rps": 243.22,
+          "accepted_rps": 242.55,
+          "errors": 0,
+          "http": {
+            "200": 360
+          },
+          "outcomes": {
+            "already_commanded": 61,
+            "applied": 10,
+            "busy": 1,
+            "read": 288
+          },
+          "ms": {
+            "p50": 2.552,
+            "p95": 5.444,
+            "p99": 41.507
+          },
+          "accepted_ms": {
+            "p50": 2.552,
+            "p95": 5.444,
+            "p99": 41.507
+          },
+          "health": {
+            "200": 15
+          },
+          "controller_posts": 10,
+          "proxy_limit": 60000,
+          "controller_limit": 60000,
+          "proxy_peak_mib": 54.3,
+          "proxy_cpu_seconds": 0.9802,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "no_throttling": true
+          }
+        }
+      ]
+    },
+    {
+      "profile": "mixed",
+      "workers": 4,
+      "total": {
+        "n": 1080,
+        "seconds": 2.421612,
+        "rps": 445.98,
+        "accepted_rps": 388.58,
+        "errors": 0,
+        "http": {
+          "200": 1080
+        },
+        "outcomes": {
+          "already_commanded": 47,
+          "applied": 30,
+          "busy": 139,
+          "read": 864
+        },
+        "ms": {
+          "p50": 4.857,
+          "p95": 29.604,
+          "p99": 57.691
+        },
+        "accepted_ms": {
+          "p50": 5.069,
+          "p95": 30.025,
+          "p99": 59.965
+        },
+        "controller_posts": 30,
+        "by_method": {
+          "GET": {
+            "n": 864,
+            "seconds": 2.421612,
+            "rps": 356.79,
+            "accepted_rps": 356.79,
+            "errors": 0,
+            "http": {
+              "200": 864
+            },
+            "outcomes": {
+              "read": 864
+            },
+            "ms": {
+              "p50": 4.857,
+              "p95": 27.687,
+              "p99": 33.219
+            },
+            "accepted_ms": {
+              "p50": 4.857,
+              "p95": 27.687,
+              "p99": 33.219
+            }
+          },
+          "POST": {
+            "n": 216,
+            "seconds": 2.421612,
+            "rps": 89.2,
+            "accepted_rps": 31.8,
+            "errors": 0,
+            "http": {
+              "200": 216
+            },
+            "outcomes": {
+              "already_commanded": 47,
+              "applied": 30,
+              "busy": 139
+            },
+            "ms": {
+              "p50": 4.761,
+              "p95": 57.691,
+              "p99": 62.821
+            },
+            "accepted_ms": {
+              "p50": 7.901,
+              "p95": 62.391,
+              "p99": 72.193
+            }
+          }
+        },
+        "applied_ms": {
+          "p50": 56.26,
+          "p95": 63.083,
+          "p99": 72.193
+        },
+        "busy_ms": {
+          "p50": 2.534,
+          "p95": 27.133,
+          "p99": 31.299
+        },
+        "throttled_ms": {}
+      },
+      "runs": [
+        {
+          "n": 360,
+          "seconds": 0.824374,
+          "rps": 436.69,
+          "accepted_rps": 378.47,
+          "errors": 0,
+          "http": {
+            "200": 360
+          },
+          "outcomes": {
+            "already_commanded": 14,
+            "applied": 10,
+            "busy": 48,
+            "read": 288
+          },
+          "ms": {
+            "p50": 4.758,
+            "p95": 29.617,
+            "p99": 57.691
+          },
+          "accepted_ms": {
+            "p50": 4.92,
+            "p95": 30.472,
+            "p99": 57.691
+          },
+          "health": {
+            "200": 8
+          },
+          "controller_posts": 10,
+          "proxy_limit": 60000,
+          "controller_limit": 60000,
+          "proxy_peak_mib": 54.5,
+          "proxy_cpu_seconds": 0.8423,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "no_throttling": true
+          }
+        },
+        {
+          "n": 360,
+          "seconds": 0.822541,
+          "rps": 437.67,
+          "accepted_rps": 378.1,
+          "errors": 0,
+          "http": {
+            "200": 360
+          },
+          "outcomes": {
+            "already_commanded": 13,
+            "applied": 10,
+            "busy": 49,
+            "read": 288
+          },
+          "ms": {
+            "p50": 5.141,
+            "p95": 30.025,
+            "p99": 60.486
+          },
+          "accepted_ms": {
+            "p50": 5.514,
+            "p95": 32.028,
+            "p99": 60.486
+          },
+          "health": {
+            "200": 8
+          },
+          "controller_posts": 10,
+          "proxy_limit": 60000,
+          "controller_limit": 60000,
+          "proxy_peak_mib": 54.7,
+          "proxy_cpu_seconds": 0.8573,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "no_throttling": true
+          }
+        },
+        {
+          "n": 360,
+          "seconds": 0.774696,
+          "rps": 464.7,
+          "accepted_rps": 410.48,
+          "errors": 0,
+          "http": {
+            "200": 360
+          },
+          "outcomes": {
+            "already_commanded": 20,
+            "applied": 10,
+            "busy": 42,
+            "read": 288
+          },
+          "ms": {
+            "p50": 4.597,
+            "p95": 28.873,
+            "p99": 55.903
+          },
+          "accepted_ms": {
+            "p50": 4.796,
+            "p95": 29.556,
+            "p99": 55.903
+          },
+          "health": {
+            "200": 8
+          },
+          "controller_posts": 10,
+          "proxy_limit": 60000,
+          "controller_limit": 60000,
+          "proxy_peak_mib": 54.9,
+          "proxy_cpu_seconds": 0.8249,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "no_throttling": true
+          }
+        }
+      ]
+    },
+    {
+      "profile": "mixed",
+      "workers": 8,
+      "total": {
+        "n": 1080,
+        "seconds": 2.034306,
+        "rps": 530.89,
+        "accepted_rps": 448.31,
+        "errors": 0,
+        "http": {
+          "200": 1080
+        },
+        "outcomes": {
+          "already_commanded": 27,
+          "applied": 21,
+          "busy": 168,
+          "read": 864
+        },
+        "ms": {
+          "p50": 9.317,
+          "p95": 37.314,
+          "p99": 77.385
+        },
+        "accepted_ms": {
+          "p50": 9.863,
+          "p95": 38.066,
+          "p99": 78.155
+        },
+        "controller_posts": 21,
+        "by_method": {
+          "GET": {
+            "n": 864,
+            "seconds": 2.034306,
+            "rps": 424.71,
+            "accepted_rps": 424.71,
+            "errors": 0,
+            "http": {
+              "200": 864
+            },
+            "outcomes": {
+              "read": 864
+            },
+            "ms": {
+              "p50": 9.749,
+              "p95": 36.464,
+              "p99": 39.753
+            },
+            "accepted_ms": {
+              "p50": 9.749,
+              "p95": 36.464,
+              "p99": 39.753
+            }
+          },
+          "POST": {
+            "n": 216,
+            "seconds": 2.034306,
+            "rps": 106.18,
+            "accepted_rps": 23.6,
+            "errors": 0,
+            "http": {
+              "200": 216
+            },
+            "outcomes": {
+              "already_commanded": 27,
+              "applied": 21,
+              "busy": 168
+            },
+            "ms": {
+              "p50": 7.262,
+              "p95": 77.385,
+              "p99": 85.779
+            },
+            "accepted_ms": {
+              "p50": 19.019,
+              "p95": 85.779,
+              "p99": 105.069
+            }
+          }
+        },
+        "applied_ms": {
+          "p50": 77.385,
+          "p95": 96.207,
+          "p99": 105.069
+        },
+        "busy_ms": {
+          "p50": 6.368,
+          "p95": 31.104,
+          "p99": 37.037
+        },
+        "throttled_ms": {}
+      },
+      "runs": [
+        {
+          "n": 360,
+          "seconds": 0.664619,
+          "rps": 541.66,
+          "accepted_rps": 458.91,
+          "errors": 0,
+          "http": {
+            "200": 360
+          },
+          "outcomes": {
+            "already_commanded": 10,
+            "applied": 7,
+            "busy": 55,
+            "read": 288
+          },
+          "ms": {
+            "p50": 9.469,
+            "p95": 38.608,
+            "p99": 78.546
+          },
+          "accepted_ms": {
+            "p50": 9.998,
+            "p95": 39.74,
+            "p99": 78.546
+          },
+          "health": {
+            "200": 6
+          },
+          "controller_posts": 7,
+          "proxy_limit": 60000,
+          "controller_limit": 60000,
+          "proxy_peak_mib": 55.0,
+          "proxy_cpu_seconds": 0.7472,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "no_throttling": true
+          }
+        },
+        {
+          "n": 360,
+          "seconds": 0.691781,
+          "rps": 520.4,
+          "accepted_rps": 443.78,
+          "errors": 0,
+          "http": {
+            "200": 360
+          },
+          "outcomes": {
+            "already_commanded": 12,
+            "applied": 7,
+            "busy": 53,
+            "read": 288
+          },
+          "ms": {
+            "p50": 9.443,
+            "p95": 37.129,
+            "p99": 73.616
+          },
+          "accepted_ms": {
+            "p50": 9.815,
+            "p95": 37.696,
+            "p99": 73.616
+          },
+          "health": {
+            "200": 6
+          },
+          "controller_posts": 7,
+          "proxy_limit": 60000,
+          "controller_limit": 60000,
+          "proxy_peak_mib": 54.8,
+          "proxy_cpu_seconds": 0.7458,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "no_throttling": true
+          }
+        },
+        {
+          "n": 360,
+          "seconds": 0.677907,
+          "rps": 531.05,
+          "accepted_rps": 442.54,
+          "errors": 0,
+          "http": {
+            "200": 360
+          },
+          "outcomes": {
+            "already_commanded": 5,
+            "applied": 7,
+            "busy": 60,
+            "read": 288
+          },
+          "ms": {
+            "p50": 9.142,
+            "p95": 37.197,
+            "p99": 82.345
+          },
+          "accepted_ms": {
+            "p50": 9.697,
+            "p95": 37.336,
+            "p99": 82.345
+          },
+          "health": {
+            "200": 6
+          },
+          "controller_posts": 7,
+          "proxy_limit": 60000,
+          "controller_limit": 60000,
+          "proxy_peak_mib": 54.7,
+          "proxy_cpu_seconds": 0.7643,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "no_throttling": true
+          }
+        }
+      ]
+    },
+    {
+      "profile": "mixed",
+      "workers": 16,
+      "total": {
+        "n": 1080,
+        "seconds": 2.05479,
+        "rps": 525.6,
+        "accepted_rps": 436.54,
+        "errors": 0,
+        "http": {
+          "200": 1080
+        },
+        "outcomes": {
+          "already_commanded": 10,
+          "applied": 23,
+          "busy": 183,
+          "read": 864
+        },
+        "ms": {
+          "p50": 21.206,
+          "p95": 51.84,
+          "p99": 100.734
+        },
+        "accepted_ms": {
+          "p50": 21.91,
+          "p95": 52.257,
+          "p99": 104.191
+        },
+        "controller_posts": 23,
+        "by_method": {
+          "GET": {
+            "n": 864,
+            "seconds": 2.05479,
+            "rps": 420.48,
+            "accepted_rps": 420.48,
+            "errors": 0,
+            "http": {
+              "200": 864
+            },
+            "outcomes": {
+              "read": 864
+            },
+            "ms": {
+              "p50": 21.547,
+              "p95": 49.005,
+              "p99": 67.326
+            },
+            "accepted_ms": {
+              "p50": 21.547,
+              "p95": 49.005,
+              "p99": 67.326
+            }
+          },
+          "POST": {
+            "n": 216,
+            "seconds": 2.05479,
+            "rps": 105.12,
+            "accepted_rps": 16.06,
+            "errors": 0,
+            "http": {
+              "200": 216
+            },
+            "outcomes": {
+              "already_commanded": 10,
+              "applied": 23,
+              "busy": 183
+            },
+            "ms": {
+              "p50": 18.765,
+              "p95": 100.734,
+              "p99": 115.402
+            },
+            "accepted_ms": {
+              "p50": 88.154,
+              "p95": 115.585,
+              "p99": 137.167
+            }
+          }
+        },
+        "applied_ms": {
+          "p50": 92.964,
+          "p95": 115.585,
+          "p99": 137.167
+        },
+        "busy_ms": {
+          "p50": 17.728,
+          "p95": 50.163,
+          "p99": 68.536
+        },
+        "throttled_ms": {}
+      },
+      "runs": [
+        {
+          "n": 360,
+          "seconds": 0.731298,
+          "rps": 492.28,
+          "accepted_rps": 412.96,
+          "errors": 0,
+          "http": {
+            "200": 360
+          },
+          "outcomes": {
+            "already_commanded": 6,
+            "applied": 8,
+            "busy": 58,
+            "read": 288
+          },
+          "ms": {
+            "p50": 22.481,
+            "p95": 52.257,
+            "p99": 100.734
+          },
+          "accepted_ms": {
+            "p50": 24.815,
+            "p95": 52.788,
+            "p99": 100.734
+          },
+          "health": {
+            "200": 6
+          },
+          "controller_posts": 8,
+          "proxy_limit": 60000,
+          "controller_limit": 60000,
+          "proxy_peak_mib": 54.8,
+          "proxy_cpu_seconds": 0.8004,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "no_throttling": true
+          }
+        },
+        {
+          "n": 360,
+          "seconds": 0.615358,
+          "rps": 585.03,
+          "accepted_rps": 482.65,
+          "errors": 0,
+          "http": {
+            "200": 360
+          },
+          "outcomes": {
+            "already_commanded": 2,
+            "applied": 7,
+            "busy": 63,
+            "read": 288
+          },
+          "ms": {
+            "p50": 19.311,
+            "p95": 48.24,
+            "p99": 91.48
+          },
+          "accepted_ms": {
+            "p50": 19.559,
+            "p95": 48.736,
+            "p99": 101.053
+          },
+          "health": {
+            "200": 5
+          },
+          "controller_posts": 7,
+          "proxy_limit": 60000,
+          "controller_limit": 60000,
+          "proxy_peak_mib": 54.9,
+          "proxy_cpu_seconds": 0.6945,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "no_throttling": true
+          }
+        },
+        {
+          "n": 360,
+          "seconds": 0.708135,
+          "rps": 508.38,
+          "accepted_rps": 420.82,
+          "errors": 0,
+          "http": {
+            "200": 360
+          },
+          "outcomes": {
+            "already_commanded": 2,
+            "applied": 8,
+            "busy": 62,
+            "read": 288
+          },
+          "ms": {
+            "p50": 21.595,
+            "p95": 67.326,
+            "p99": 105.909
+          },
+          "accepted_ms": {
+            "p50": 22.699,
+            "p95": 68.431,
+            "p99": 107.284
+          },
+          "health": {
+            "200": 6
+          },
+          "controller_posts": 8,
+          "proxy_limit": 60000,
+          "controller_limit": 60000,
+          "proxy_peak_mib": 54.8,
+          "proxy_cpu_seconds": 0.7384,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "no_throttling": true
+          }
+        }
+      ]
+    },
+    {
+      "profile": "mixed",
+      "workers": 32,
+      "total": {
+        "n": 1080,
+        "seconds": 2.596354,
+        "rps": 415.97,
+        "accepted_rps": 348.18,
+        "errors": 0,
+        "http": {
+          "200": 1080
+        },
+        "outcomes": {
+          "already_commanded": 19,
+          "applied": 21,
+          "busy": 176,
+          "read": 864
+        },
+        "ms": {
+          "p50": 63.938,
+          "p95": 167.456,
+          "p99": 223.902
+        },
+        "accepted_ms": {
+          "p50": 65.234,
+          "p95": 169.662,
+          "p99": 223.598
+        },
+        "controller_posts": 21,
+        "by_method": {
+          "GET": {
+            "n": 864,
+            "seconds": 2.596354,
+            "rps": 332.77,
+            "accepted_rps": 332.77,
+            "errors": 0,
+            "http": {
+              "200": 864
+            },
+            "outcomes": {
+              "read": 864
+            },
+            "ms": {
+              "p50": 64.559,
+              "p95": 165.688,
+              "p99": 223.002
+            },
+            "accepted_ms": {
+              "p50": 64.559,
+              "p95": 165.688,
+              "p99": 223.002
+            }
+          },
+          "POST": {
+            "n": 216,
+            "seconds": 2.596354,
+            "rps": 83.19,
+            "accepted_rps": 15.41,
+            "errors": 0,
+            "http": {
+              "200": 216
+            },
+            "outcomes": {
+              "already_commanded": 19,
+              "applied": 21,
+              "busy": 176
+            },
+            "ms": {
+              "p50": 61.184,
+              "p95": 175.349,
+              "p99": 230.572
+            },
+            "accepted_ms": {
+              "p50": 125.547,
+              "p95": 230.572,
+              "p99": 396.27
+            }
+          }
+        },
+        "applied_ms": {
+          "p50": 141.682,
+          "p95": 256.702,
+          "p99": 396.27
+        },
+        "busy_ms": {
+          "p50": 54.838,
+          "p95": 95.221,
+          "p99": 225.713
+        },
+        "throttled_ms": {}
+      },
+      "runs": [
+        {
+          "n": 360,
+          "seconds": 0.844691,
+          "rps": 426.19,
+          "accepted_rps": 358.71,
+          "errors": 0,
+          "http": {
+            "200": 360
+          },
+          "outcomes": {
+            "already_commanded": 8,
+            "applied": 7,
+            "busy": 57,
+            "read": 288
+          },
+          "ms": {
+            "p50": 65.579,
+            "p95": 98.677,
+            "p99": 153.166
+          },
+          "accepted_ms": {
+            "p50": 68.15,
+            "p95": 99.161,
+            "p99": 153.166
+          },
+          "health": {
+            "200": 6
+          },
+          "controller_posts": 7,
+          "proxy_limit": 60000,
+          "controller_limit": 60000,
+          "proxy_peak_mib": 55.1,
+          "proxy_cpu_seconds": 0.7827,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "no_throttling": true
+          }
+        },
+        {
+          "n": 360,
+          "seconds": 0.73114,
+          "rps": 492.38,
+          "accepted_rps": 407.58,
+          "errors": 0,
+          "http": {
+            "200": 360
+          },
+          "outcomes": {
+            "already_commanded": 2,
+            "applied": 8,
+            "busy": 62,
+            "read": 288
+          },
+          "ms": {
+            "p50": 61.91,
+            "p95": 84.824,
+            "p99": 141.682
+          },
+          "accepted_ms": {
+            "p50": 62.764,
+            "p95": 85.731,
+            "p99": 143.112
+          },
+          "health": {
+            "200": 5
+          },
+          "controller_posts": 8,
+          "proxy_limit": 60000,
+          "controller_limit": 60000,
+          "proxy_peak_mib": 54.9,
+          "proxy_cpu_seconds": 0.7793,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "no_throttling": true
+          }
+        },
+        {
+          "n": 360,
+          "seconds": 1.020522,
+          "rps": 352.76,
+          "accepted_rps": 296.91,
+          "errors": 0,
+          "http": {
+            "200": 360
+          },
+          "outcomes": {
+            "already_commanded": 9,
+            "applied": 6,
+            "busy": 57,
+            "read": 288
+          },
+          "ms": {
+            "p50": 63.815,
+            "p95": 221.925,
+            "p99": 226.83
+          },
+          "accepted_ms": {
+            "p50": 66.017,
+            "p95": 222.352,
+            "p99": 226.83
+          },
+          "health": {
+            "200": 6
+          },
+          "controller_posts": 6,
+          "proxy_limit": 60000,
+          "controller_limit": 60000,
+          "proxy_peak_mib": 55.0,
+          "proxy_cpu_seconds": 0.786,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "no_throttling": true
+          }
+        }
+      ]
+    },
+    {
+      "profile": "control",
+      "workers": 1,
+      "total": {
+        "n": 1080,
+        "seconds": 6.632449,
+        "rps": 162.84,
+        "accepted_rps": 158.46,
+        "errors": 0,
+        "http": {
+          "200": 1080
+        },
+        "outcomes": {
+          "already_commanded": 1021,
+          "applied": 30,
+          "busy": 29
+        },
+        "ms": {
+          "p50": 4.413,
+          "p95": 10.478,
+          "p99": 45.19
+        },
+        "accepted_ms": {
+          "p50": 4.419,
+          "p95": 9.667,
+          "p99": 45.19
+        },
+        "controller_posts": 30,
+        "by_method": {
+          "POST": {
+            "n": 1080,
+            "seconds": 6.632449,
+            "rps": 162.84,
+            "accepted_rps": 158.46,
+            "errors": 0,
+            "http": {
+              "200": 1080
+            },
+            "outcomes": {
+              "already_commanded": 1021,
+              "applied": 30,
+              "busy": 29
+            },
+            "ms": {
+              "p50": 4.413,
+              "p95": 10.478,
+              "p99": 45.19
+            },
+            "accepted_ms": {
+              "p50": 4.419,
+              "p95": 9.667,
+              "p99": 45.19
+            }
+          }
+        },
+        "applied_ms": {
+          "p50": 41.5,
+          "p95": 48.893,
+          "p99": 51.403
+        },
+        "busy_ms": {
+          "p50": 1.392,
+          "p95": 25.4,
+          "p99": 28.478
+        },
+        "throttled_ms": {}
+      },
+      "runs": [
+        {
+          "n": 360,
+          "seconds": 2.676533,
+          "rps": 134.5,
+          "accepted_rps": 129.27,
+          "errors": 0,
+          "http": {
+            "200": 360
+          },
+          "outcomes": {
+            "already_commanded": 336,
+            "applied": 10,
+            "busy": 14
+          },
+          "ms": {
+            "p50": 4.613,
+            "p95": 25.099,
+            "p99": 51.872
+          },
+          "accepted_ms": {
+            "p50": 4.62,
+            "p95": 25.099,
+            "p99": 51.872
+          },
+          "health": {
+            "200": 23
+          },
+          "controller_posts": 10,
+          "proxy_limit": 60000,
+          "controller_limit": 60000,
+          "proxy_peak_mib": 54.3,
+          "proxy_cpu_seconds": 1.8529,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "no_throttling": true
+          }
+        },
+        {
+          "n": 360,
+          "seconds": 1.996702,
+          "rps": 180.3,
+          "accepted_rps": 176.29,
+          "errors": 0,
+          "http": {
+            "200": 360
+          },
+          "outcomes": {
+            "already_commanded": 342,
+            "applied": 10,
+            "busy": 8
+          },
+          "ms": {
+            "p50": 4.375,
+            "p95": 6.727,
+            "p99": 42.531
+          },
+          "accepted_ms": {
+            "p50": 4.382,
+            "p95": 6.646,
+            "p99": 42.531
+          },
+          "health": {
+            "200": 19
+          },
+          "controller_posts": 10,
+          "proxy_limit": 60000,
+          "controller_limit": 60000,
+          "proxy_peak_mib": 54.5,
+          "proxy_cpu_seconds": 1.7244,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "no_throttling": true
+          }
+        },
+        {
+          "n": 360,
+          "seconds": 1.959215,
+          "rps": 183.75,
+          "accepted_rps": 180.17,
+          "errors": 0,
+          "http": {
+            "200": 360
+          },
+          "outcomes": {
+            "already_commanded": 343,
+            "applied": 10,
+            "busy": 7
+          },
+          "ms": {
+            "p50": 4.314,
+            "p95": 7.432,
+            "p99": 38.784
+          },
+          "accepted_ms": {
+            "p50": 4.32,
+            "p95": 7.432,
+            "p99": 38.784
+          },
+          "health": {
+            "200": 19
+          },
+          "controller_posts": 10,
+          "proxy_limit": 60000,
+          "controller_limit": 60000,
+          "proxy_peak_mib": 54.0,
+          "proxy_cpu_seconds": 1.6603,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "no_throttling": true
+          }
+        }
+      ]
+    },
+    {
+      "profile": "control",
+      "workers": 4,
+      "total": {
+        "n": 1080,
+        "seconds": 1.873322,
+        "rps": 576.52,
+        "accepted_rps": 44.84,
+        "errors": 0,
+        "http": {
+          "200": 1080
+        },
+        "outcomes": {
+          "already_commanded": 59,
+          "applied": 25,
+          "blocked/POST_WRITE_REFRESH_REQUIRED": 108,
+          "busy": 888
+        },
+        "ms": {
+          "p50": 2.96,
+          "p95": 26.808,
+          "p99": 56.532
+        },
+        "accepted_ms": {
+          "p50": 7.747,
+          "p95": 63.836,
+          "p99": 131.444
+        },
+        "controller_posts": 25,
+        "by_method": {
+          "POST": {
+            "n": 1080,
+            "seconds": 1.873322,
+            "rps": 576.52,
+            "accepted_rps": 44.84,
+            "errors": 0,
+            "http": {
+              "200": 1080
+            },
+            "outcomes": {
+              "already_commanded": 59,
+              "applied": 25,
+              "blocked/POST_WRITE_REFRESH_REQUIRED": 108,
+              "busy": 888
+            },
+            "ms": {
+              "p50": 2.96,
+              "p95": 26.808,
+              "p99": 56.532
+            },
+            "accepted_ms": {
+              "p50": 7.747,
+              "p95": 63.836,
+              "p99": 131.444
+            }
+          }
+        },
+        "applied_ms": {
+          "p50": 54.629,
+          "p95": 106.537,
+          "p99": 115.52
+        },
+        "busy_ms": {
+          "p50": 2.91,
+          "p95": 25.827,
+          "p99": 30.208
+        },
+        "throttled_ms": {}
+      },
+      "runs": [
+        {
+          "n": 360,
+          "seconds": 0.678385,
+          "rps": 530.67,
+          "accepted_rps": 67.81,
+          "errors": 0,
+          "http": {
+            "200": 360
+          },
+          "outcomes": {
+            "already_commanded": 36,
+            "applied": 10,
+            "busy": 314
+          },
+          "ms": {
+            "p50": 3.896,
+            "p95": 26.206,
+            "p99": 50.394
+          },
+          "accepted_ms": {
+            "p50": 7.143,
+            "p95": 52.863,
+            "p99": 54.701
+          },
+          "health": {
+            "200": 7
+          },
+          "controller_posts": 10,
+          "proxy_limit": 60000,
+          "controller_limit": 60000,
+          "proxy_peak_mib": 55.0,
+          "proxy_cpu_seconds": 0.7182,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "no_throttling": true
+          }
+        },
+        {
+          "n": 360,
+          "seconds": 0.391341,
+          "rps": 919.91,
+          "accepted_rps": 15.33,
+          "errors": 0,
+          "http": {
+            "200": 360
+          },
+          "outcomes": {
+            "already_commanded": 1,
+            "applied": 5,
+            "blocked/POST_WRITE_REFRESH_REQUIRED": 108,
+            "busy": 246
+          },
+          "ms": {
+            "p50": 2.53,
+            "p95": 14.117,
+            "p99": 53.561
+          },
+          "accepted_ms": {
+            "p50": 53.561,
+            "p95": 63.836,
+            "p99": 63.836
+          },
+          "health": {
+            "200": 3,
+            "503": 1
+          },
+          "controller_posts": 5,
+          "proxy_limit": 60000,
+          "controller_limit": 60000,
+          "proxy_peak_mib": 55.1,
+          "proxy_cpu_seconds": 0.436,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": false,
+            "writes_match_applied": true,
+            "no_throttling": true
+          }
+        },
+        {
+          "n": 360,
+          "seconds": 0.803597,
+          "rps": 447.99,
+          "accepted_rps": 39.82,
+          "errors": 0,
+          "http": {
+            "200": 360
+          },
+          "outcomes": {
+            "already_commanded": 22,
+            "applied": 10,
+            "busy": 328
+          },
+          "ms": {
+            "p50": 3.72,
+            "p95": 30.208,
+            "p99": 114.012
+          },
+          "accepted_ms": {
+            "p50": 7.747,
+            "p95": 115.52,
+            "p99": 131.444
+          },
+          "health": {
+            "200": 7
+          },
+          "controller_posts": 10,
+          "proxy_limit": 60000,
+          "controller_limit": 60000,
+          "proxy_peak_mib": 55.1,
+          "proxy_cpu_seconds": 0.7498,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "no_throttling": true
+          }
+        }
+      ]
+    },
+    {
+      "profile": "control",
+      "workers": 8,
+      "total": {
+        "n": 1080,
+        "seconds": 1.830391,
+        "rps": 590.04,
+        "accepted_rps": 27.32,
+        "errors": 0,
+        "http": {
+          "200": 1080
+        },
+        "outcomes": {
+          "already_commanded": 22,
+          "applied": 28,
+          "busy": 1030
+        },
+        "ms": {
+          "p50": 6.161,
+          "p95": 34.168,
+          "p99": 70.94
+        },
+        "accepted_ms": {
+          "p50": 40.89,
+          "p95": 79.975,
+          "p99": 154.186
+        },
+        "controller_posts": 28,
+        "by_method": {
+          "POST": {
+            "n": 1080,
+            "seconds": 1.830391,
+            "rps": 590.04,
+            "accepted_rps": 27.32,
+            "errors": 0,
+            "http": {
+              "200": 1080
+            },
+            "outcomes": {
+              "already_commanded": 22,
+              "applied": 28,
+              "busy": 1030
+            },
+            "ms": {
+              "p50": 6.161,
+              "p95": 34.168,
+              "p99": 70.94
+            },
+            "accepted_ms": {
+              "p50": 40.89,
+              "p95": 79.975,
+              "p99": 154.186
+            }
+          }
+        },
+        "applied_ms": {
+          "p50": 61.488,
+          "p95": 80.921,
+          "p99": 154.186
+        },
+        "busy_ms": {
+          "p50": 6.069,
+          "p95": 31.25,
+          "p99": 39.532
+        },
+        "throttled_ms": {}
+      },
+      "runs": [
+        {
+          "n": 360,
+          "seconds": 0.609392,
+          "rps": 590.75,
+          "accepted_rps": 24.61,
+          "errors": 0,
+          "http": {
+            "200": 360
+          },
+          "outcomes": {
+            "already_commanded": 5,
+            "applied": 10,
+            "busy": 345
+          },
+          "ms": {
+            "p50": 6.273,
+            "p95": 32.483,
+            "p99": 63.992
+          },
+          "accepted_ms": {
+            "p50": 53.93,
+            "p95": 70.94,
+            "p99": 70.94
+          },
+          "health": {
+            "200": 6
+          },
+          "controller_posts": 10,
+          "proxy_limit": 60000,
+          "controller_limit": 60000,
+          "proxy_peak_mib": 55.3,
+          "proxy_cpu_seconds": 0.6606,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "no_throttling": true
+          }
+        },
+        {
+          "n": 360,
+          "seconds": 0.557121,
+          "rps": 646.18,
+          "accepted_rps": 35.9,
+          "errors": 0,
+          "http": {
+            "200": 360
+          },
+          "outcomes": {
+            "already_commanded": 11,
+            "applied": 9,
+            "busy": 340
+          },
+          "ms": {
+            "p50": 5.681,
+            "p95": 31.178,
+            "p99": 59.308
+          },
+          "accepted_ms": {
+            "p50": 14.002,
+            "p95": 65.692,
+            "p99": 79.975
+          },
+          "health": {
+            "200": 5
+          },
+          "controller_posts": 9,
+          "proxy_limit": 60000,
+          "controller_limit": 60000,
+          "proxy_peak_mib": 54.7,
+          "proxy_cpu_seconds": 0.6019,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "no_throttling": true
+          }
+        },
+        {
+          "n": 360,
+          "seconds": 0.663878,
+          "rps": 542.27,
+          "accepted_rps": 22.59,
+          "errors": 0,
+          "http": {
+            "200": 360
+          },
+          "outcomes": {
+            "already_commanded": 6,
+            "applied": 9,
+            "busy": 345
+          },
+          "ms": {
+            "p50": 6.335,
+            "p95": 40.73,
+            "p99": 88.91
+          },
+          "accepted_ms": {
+            "p50": 61.152,
+            "p95": 154.186,
+            "p99": 154.186
+          },
+          "health": {
+            "200": 5
+          },
+          "controller_posts": 9,
+          "proxy_limit": 60000,
+          "controller_limit": 60000,
+          "proxy_peak_mib": 54.6,
+          "proxy_cpu_seconds": 0.6489,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "no_throttling": true
+          }
+        }
+      ]
+    },
+    {
+      "profile": "control",
+      "workers": 16,
+      "total": {
+        "n": 1080,
+        "seconds": 1.508482,
+        "rps": 715.95,
+        "accepted_rps": 21.21,
+        "errors": 0,
+        "http": {
+          "200": 1080
+        },
+        "outcomes": {
+          "already_commanded": 12,
+          "applied": 20,
+          "busy": 1048
+        },
+        "ms": {
+          "p50": 12.166,
+          "p95": 38.829,
+          "p99": 77.782
+        },
+        "accepted_ms": {
+          "p50": 40.369,
+          "p95": 86.483,
+          "p99": 122.225
+        },
+        "controller_posts": 20,
+        "by_method": {
+          "POST": {
+            "n": 1080,
+            "seconds": 1.508482,
+            "rps": 715.95,
+            "accepted_rps": 21.21,
+            "errors": 0,
+            "http": {
+              "200": 1080
+            },
+            "outcomes": {
+              "already_commanded": 12,
+              "applied": 20,
+              "busy": 1048
+            },
+            "ms": {
+              "p50": 12.166,
+              "p95": 38.829,
+              "p99": 77.782
+            },
+            "accepted_ms": {
+              "p50": 40.369,
+              "p95": 86.483,
+              "p99": 122.225
+            }
+          }
+        },
+        "applied_ms": {
+          "p50": 77.782,
+          "p95": 86.483,
+          "p99": 122.225
+        },
+        "busy_ms": {
+          "p50": 12.134,
+          "p95": 37.236,
+          "p99": 45.119
+        },
+        "throttled_ms": {}
+      },
+      "runs": [
+        {
+          "n": 360,
+          "seconds": 0.564143,
+          "rps": 638.14,
+          "accepted_rps": 17.73,
+          "errors": 0,
+          "http": {
+            "200": 360
+          },
+          "outcomes": {
+            "already_commanded": 3,
+            "applied": 7,
+            "busy": 350
+          },
+          "ms": {
+            "p50": 12.737,
+            "p95": 44.332,
+            "p99": 80.352
+          },
+          "accepted_ms": {
+            "p50": 47.492,
+            "p95": 122.225,
+            "p99": 122.225
+          },
+          "health": {
+            "200": 6
+          },
+          "controller_posts": 7,
+          "proxy_limit": 60000,
+          "controller_limit": 60000,
+          "proxy_peak_mib": 55.3,
+          "proxy_cpu_seconds": 0.5825,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "no_throttling": true
+          }
+        },
+        {
+          "n": 360,
+          "seconds": 0.480014,
+          "rps": 749.98,
+          "accepted_rps": 25.0,
+          "errors": 0,
+          "http": {
+            "200": 360
+          },
+          "outcomes": {
+            "already_commanded": 5,
+            "applied": 7,
+            "busy": 348
+          },
+          "ms": {
+            "p50": 11.697,
+            "p95": 38.845,
+            "p99": 76.862
+          },
+          "accepted_ms": {
+            "p50": 35.791,
+            "p95": 84.872,
+            "p99": 84.872
+          },
+          "health": {
+            "200": 5
+          },
+          "controller_posts": 7,
+          "proxy_limit": 60000,
+          "controller_limit": 60000,
+          "proxy_peak_mib": 54.9,
+          "proxy_cpu_seconds": 0.5218,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "no_throttling": true
+          }
+        },
+        {
+          "n": 360,
+          "seconds": 0.464326,
+          "rps": 775.32,
+          "accepted_rps": 21.54,
+          "errors": 0,
+          "http": {
+            "200": 360
+          },
+          "outcomes": {
+            "already_commanded": 4,
+            "applied": 6,
+            "busy": 350
+          },
+          "ms": {
+            "p50": 12.201,
+            "p95": 36.822,
+            "p99": 73.304
+          },
+          "accepted_ms": {
+            "p50": 40.369,
+            "p95": 86.483,
+            "p99": 86.483
+          },
+          "health": {
+            "200": 5
+          },
+          "controller_posts": 6,
+          "proxy_limit": 60000,
+          "controller_limit": 60000,
+          "proxy_peak_mib": 55.1,
+          "proxy_cpu_seconds": 0.5096,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "no_throttling": true
+          }
+        }
+      ]
+    },
+    {
+      "profile": "control",
+      "workers": 32,
+      "total": {
+        "n": 1080,
+        "seconds": 1.054378,
+        "rps": 1024.3,
+        "accepted_rps": 15.17,
+        "errors": 0,
+        "http": {
+          "200": 1080
+        },
+        "outcomes": {
+          "already_commanded": 6,
+          "applied": 10,
+          "busy": 1064
+        },
+        "ms": {
+          "p50": 22.219,
+          "p95": 50.847,
+          "p99": 70.285
+        },
+        "accepted_ms": {
+          "p50": 57.557,
+          "p95": 127.689,
+          "p99": 127.689
+        },
+        "controller_posts": 10,
+        "by_method": {
+          "POST": {
+            "n": 1080,
+            "seconds": 1.054378,
+            "rps": 1024.3,
+            "accepted_rps": 15.17,
+            "errors": 0,
+            "http": {
+              "200": 1080
+            },
+            "outcomes": {
+              "already_commanded": 6,
+              "applied": 10,
+              "busy": 1064
+            },
+            "ms": {
+              "p50": 22.219,
+              "p95": 50.847,
+              "p99": 70.285
+            },
+            "accepted_ms": {
+              "p50": 57.557,
+              "p95": 127.689,
+              "p99": 127.689
+            }
+          }
+        },
+        "applied_ms": {
+          "p50": 98.664,
+          "p95": 127.689,
+          "p99": 127.689
+        },
+        "busy_ms": {
+          "p50": 22.095,
+          "p95": 50.011,
+          "p99": 65.124
+        },
+        "throttled_ms": {}
+      },
+      "runs": [
+        {
+          "n": 360,
+          "seconds": 0.323229,
+          "rps": 1113.76,
+          "accepted_rps": 12.38,
+          "errors": 0,
+          "http": {
+            "200": 360
+          },
+          "outcomes": {
+            "already_commanded": 1,
+            "applied": 3,
+            "busy": 356
+          },
+          "ms": {
+            "p50": 19.603,
+            "p95": 44.248,
+            "p99": 57.557
+          },
+          "accepted_ms": {
+            "p50": 67.785,
+            "p95": 104.705,
+            "p99": 104.705
+          },
+          "health": {
+            "200": 3
+          },
+          "controller_posts": 3,
+          "proxy_limit": 60000,
+          "controller_limit": 60000,
+          "proxy_peak_mib": 56.1,
+          "proxy_cpu_seconds": 0.3595,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "no_throttling": true
+          }
+        },
+        {
+          "n": 360,
+          "seconds": 0.38832,
+          "rps": 927.07,
+          "accepted_rps": 12.88,
+          "errors": 0,
+          "http": {
+            "200": 360
+          },
+          "outcomes": {
+            "already_commanded": 1,
+            "applied": 4,
+            "busy": 355
+          },
+          "ms": {
+            "p50": 24.629,
+            "p95": 61.626,
+            "p99": 86.272
+          },
+          "accepted_ms": {
+            "p50": 110.059,
+            "p95": 117.291,
+            "p99": 117.291
+          },
+          "health": {
+            "200": 4
+          },
+          "controller_posts": 4,
+          "proxy_limit": 60000,
+          "controller_limit": 60000,
+          "proxy_peak_mib": 56.0,
+          "proxy_cpu_seconds": 0.4209,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "no_throttling": true
+          }
+        },
+        {
+          "n": 360,
+          "seconds": 0.342829,
+          "rps": 1050.09,
+          "accepted_rps": 20.42,
+          "errors": 0,
+          "http": {
+            "200": 360
+          },
+          "outcomes": {
+            "already_commanded": 4,
+            "applied": 3,
+            "busy": 353
+          },
+          "ms": {
+            "p50": 21.935,
+            "p95": 50.17,
+            "p99": 61.974
+          },
+          "accepted_ms": {
+            "p50": 37.192,
+            "p95": 127.689,
+            "p99": 127.689
+          },
+          "health": {
+            "200": 4
+          },
+          "controller_posts": 3,
+          "proxy_limit": 60000,
+          "controller_limit": 60000,
+          "proxy_peak_mib": 56.0,
+          "proxy_cpu_seconds": 0.3804,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "no_throttling": true
+          }
+        }
+      ]
+    },
+    {
+      "profile": "quota",
+      "workers": 8,
+      "total": {
+        "n": 720,
+        "seconds": 0.541731,
+        "rps": 1329.07,
+        "accepted_rps": 664.54,
+        "errors": 0,
+        "http": {
+          "200": 360,
+          "429": 360
+        },
+        "outcomes": {
+          "http_429": 360,
+          "read": 360
+        },
+        "ms": {
+          "p50": 5.703,
+          "p95": 10.264,
+          "p99": 11.476
+        },
+        "accepted_ms": {
+          "p50": 7.655,
+          "p95": 10.949,
+          "p99": 11.795
+        },
+        "controller_posts": 0,
+        "by_method": {
+          "GET": {
+            "n": 720,
+            "seconds": 0.541731,
+            "rps": 1329.07,
+            "accepted_rps": 664.54,
+            "errors": 0,
+            "http": {
+              "200": 360,
+              "429": 360
+            },
+            "outcomes": {
+              "http_429": 360,
+              "read": 360
+            },
+            "ms": {
+              "p50": 5.703,
+              "p95": 10.264,
+              "p99": 11.476
+            },
+            "accepted_ms": {
+              "p50": 7.655,
+              "p95": 10.949,
+              "p99": 11.795
+            }
+          }
+        },
+        "applied_ms": {},
+        "busy_ms": {},
+        "throttled_ms": {
+          "p50": 3.587,
+          "p95": 6.231,
+          "p99": 8.914
+        }
+      },
+      "runs": [
+        {
+          "n": 240,
+          "seconds": 0.175686,
+          "rps": 1366.07,
+          "accepted_rps": 683.03,
+          "errors": 0,
+          "http": {
+            "200": 120,
+            "429": 120
+          },
+          "outcomes": {
+            "http_429": 120,
+            "read": 120
+          },
+          "ms": {
+            "p50": 4.737,
+            "p95": 9.953,
+            "p99": 11.257
+          },
+          "accepted_ms": {
+            "p50": 7.743,
+            "p95": 10.651,
+            "p99": 11.388
+          },
+          "post_quota_probe": "applied",
+          "health": {
+            "200": 2
+          },
+          "controller_posts": 0,
+          "proxy_limit": 120,
+          "controller_limit": 600,
+          "proxy_peak_mib": 53.9,
+          "proxy_cpu_seconds": 0.2069,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "default_limit": true,
+            "independent_write": true
+          }
+        },
+        {
+          "n": 240,
+          "seconds": 0.168524,
+          "rps": 1424.13,
+          "accepted_rps": 712.07,
+          "errors": 0,
+          "http": {
+            "200": 120,
+            "429": 120
+          },
+          "outcomes": {
+            "http_429": 120,
+            "read": 120
+          },
+          "ms": {
+            "p50": 5.187,
+            "p95": 9.51,
+            "p99": 11.403
+          },
+          "accepted_ms": {
+            "p50": 7.295,
+            "p95": 10.418,
+            "p99": 11.795
+          },
+          "post_quota_probe": "applied",
+          "health": {
+            "200": 2
+          },
+          "controller_posts": 0,
+          "proxy_limit": 120,
+          "controller_limit": 600,
+          "proxy_peak_mib": 53.7,
+          "proxy_cpu_seconds": 0.1981,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "default_limit": true,
+            "independent_write": true
+          }
+        },
+        {
+          "n": 240,
+          "seconds": 0.197521,
+          "rps": 1215.06,
+          "accepted_rps": 607.53,
+          "errors": 0,
+          "http": {
+            "200": 120,
+            "429": 120
+          },
+          "outcomes": {
+            "http_429": 120,
+            "read": 120
+          },
+          "ms": {
+            "p50": 6.311,
+            "p95": 10.87,
+            "p99": 11.756
+          },
+          "accepted_ms": {
+            "p50": 7.896,
+            "p95": 11.317,
+            "p99": 12.321
+          },
+          "post_quota_probe": "applied",
+          "health": {
+            "200": 2
+          },
+          "controller_posts": 0,
+          "proxy_limit": 120,
+          "controller_limit": 600,
+          "proxy_peak_mib": 53.7,
+          "proxy_cpu_seconds": 0.2169,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "default_limit": true,
+            "independent_write": true
+          }
+        }
+      ]
+    },
+    {
+      "profile": "outage",
+      "workers": 8,
+      "total": {
+        "n": 1200,
+        "seconds": 1.210522,
+        "rps": 991.31,
+        "accepted_rps": 793.05,
+        "errors": 0,
+        "http": {
+          "200": 1200
+        },
+        "outcomes": {
+          "blocked/OBSERVATION_UNAVAILABLE:ValueError": 200,
+          "busy": 40,
+          "read": 960
+        },
+        "ms": {
+          "p50": 7.884,
+          "p95": 11.524,
+          "p99": 15.25
+        },
+        "accepted_ms": {
+          "p50": 8.282,
+          "p95": 11.837,
+          "p99": 15.85
+        },
+        "controller_posts": 0,
+        "by_method": {
+          "GET": {
+            "n": 960,
+            "seconds": 1.210522,
+            "rps": 793.05,
+            "accepted_rps": 793.05,
+            "errors": 0,
+            "http": {
+              "200": 960
+            },
+            "outcomes": {
+              "read": 960
+            },
+            "ms": {
+              "p50": 8.282,
+              "p95": 11.837,
+              "p99": 15.85
+            },
+            "accepted_ms": {
+              "p50": 8.282,
+              "p95": 11.837,
+              "p99": 15.85
+            }
+          },
+          "POST": {
+            "n": 240,
+            "seconds": 1.210522,
+            "rps": 198.26,
+            "accepted_rps": 0.0,
+            "errors": 0,
+            "http": {
+              "200": 240
+            },
+            "outcomes": {
+              "blocked/OBSERVATION_UNAVAILABLE:ValueError": 200,
+              "busy": 40
+            },
+            "ms": {
+              "p50": 5.232,
+              "p95": 8.18,
+              "p99": 12.226
+            },
+            "accepted_ms": {}
+          }
+        },
+        "applied_ms": {},
+        "busy_ms": {
+          "p50": 5.436,
+          "p95": 8.287,
+          "p99": 8.483
+        },
+        "throttled_ms": {}
+      },
+      "runs": [
+        {
+          "n": 400,
+          "seconds": 0.404877,
+          "rps": 987.95,
+          "accepted_rps": 790.36,
+          "errors": 0,
+          "http": {
+            "200": 400
+          },
+          "outcomes": {
+            "blocked/OBSERVATION_UNAVAILABLE:ValueError": 67,
+            "busy": 13,
+            "read": 320
+          },
+          "ms": {
+            "p50": 7.938,
+            "p95": 11.651,
+            "p99": 13.679
+          },
+          "accepted_ms": {
+            "p50": 8.282,
+            "p95": 11.904,
+            "p99": 13.973
+          },
+          "detection_ms": 257.76,
+          "recovery_ms": 125.85,
+          "post_recovery_probe": "applied",
+          "health": {
+            "503": 4
+          },
+          "controller_posts": 0,
+          "proxy_limit": 60000,
+          "controller_limit": 60000,
+          "proxy_peak_mib": 54.2,
+          "proxy_cpu_seconds": 0.4885,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "no_throttling": true,
+            "safe_degradation": true,
+            "recovered_write": true
+          }
+        },
+        {
+          "n": 400,
+          "seconds": 0.396474,
+          "rps": 1008.89,
+          "accepted_rps": 807.11,
+          "errors": 0,
+          "http": {
+            "200": 400
+          },
+          "outcomes": {
+            "blocked/OBSERVATION_UNAVAILABLE:ValueError": 67,
+            "busy": 13,
+            "read": 320
+          },
+          "ms": {
+            "p50": 7.68,
+            "p95": 11.173,
+            "p99": 16.148
+          },
+          "accepted_ms": {
+            "p50": 8.167,
+            "p95": 11.46,
+            "p99": 18.244
+          },
+          "detection_ms": 260.24,
+          "recovery_ms": 141.85,
+          "post_recovery_probe": "applied",
+          "health": {
+            "503": 4
+          },
+          "controller_posts": 0,
+          "proxy_limit": 60000,
+          "controller_limit": 60000,
+          "proxy_peak_mib": 54.5,
+          "proxy_cpu_seconds": 0.4929,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "no_throttling": true,
+            "safe_degradation": true,
+            "recovered_write": true
+          }
+        },
+        {
+          "n": 400,
+          "seconds": 0.40917,
+          "rps": 977.59,
+          "accepted_rps": 782.07,
+          "errors": 0,
+          "http": {
+            "200": 400
+          },
+          "outcomes": {
+            "blocked/OBSERVATION_UNAVAILABLE:ValueError": 66,
+            "busy": 14,
+            "read": 320
+          },
+          "ms": {
+            "p50": 8.001,
+            "p95": 11.609,
+            "p99": 15.85
+          },
+          "accepted_ms": {
+            "p50": 8.38,
+            "p95": 12.017,
+            "p99": 16.157
+          },
+          "detection_ms": 256.47,
+          "recovery_ms": 122.85,
+          "post_recovery_probe": "applied",
+          "health": {
+            "503": 4
+          },
+          "controller_posts": 0,
+          "proxy_limit": 60000,
+          "controller_limit": 60000,
+          "proxy_peak_mib": 54.4,
+          "proxy_cpu_seconds": 0.5046,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "no_throttling": true,
+            "safe_degradation": true,
+            "recovered_write": true
+          }
+        }
+      ]
+    },
+    {
+      "profile": "paced",
+      "workers": 1,
+      "total": {
+        "n": 120,
+        "seconds": 59.513481,
+        "rps": 2.02,
+        "accepted_rps": 1.98,
+        "errors": 0,
+        "http": {
+          "200": 120
+        },
+        "outcomes": {
+          "already_commanded": 18,
+          "applied": 10,
+          "busy": 2,
+          "read": 90
+        },
+        "ms": {
+          "p50": 5.286,
+          "p95": 45.079,
+          "p99": 60.99
+        },
+        "accepted_ms": {
+          "p50": 5.437,
+          "p95": 49.226,
+          "p99": 60.99
+        },
+        "controller_posts": 10,
+        "by_method": {
+          "GET": {
+            "n": 90,
+            "seconds": 59.513481,
+            "rps": 1.51,
+            "accepted_rps": 1.51,
+            "errors": 0,
+            "http": {
+              "200": 90
+            },
+            "outcomes": {
+              "read": 90
+            },
+            "ms": {
+              "p50": 4.057,
+              "p95": 19.453,
+              "p99": 33.141
+            },
+            "accepted_ms": {
+              "p50": 4.057,
+              "p95": 19.453,
+              "p99": 33.141
+            }
+          },
+          "POST": {
+            "n": 30,
+            "seconds": 59.513481,
+            "rps": 0.5,
+            "accepted_rps": 0.47,
+            "errors": 0,
+            "http": {
+              "200": 30
+            },
+            "outcomes": {
+              "already_commanded": 18,
+              "applied": 10,
+              "busy": 2
+            },
+            "ms": {
+              "p50": 9.86,
+              "p95": 60.99,
+              "p99": 62.93
+            },
+            "accepted_ms": {
+              "p50": 10.354,
+              "p95": 60.99,
+              "p99": 62.93
+            }
+          }
+        },
+        "applied_ms": {
+          "p50": 49.226,
+          "p95": 62.93,
+          "p99": 62.93
+        },
+        "busy_ms": {
+          "p50": 2.21,
+          "p95": 3.296,
+          "p99": 3.296
+        },
+        "throttled_ms": {}
+      },
+      "runs": [
+        {
+          "n": 120,
+          "seconds": 59.513481,
+          "rps": 2.02,
+          "accepted_rps": 1.98,
+          "errors": 0,
+          "http": {
+            "200": 120
+          },
+          "outcomes": {
+            "already_commanded": 18,
+            "applied": 10,
+            "busy": 2,
+            "read": 90
+          },
+          "ms": {
+            "p50": 5.286,
+            "p95": 45.079,
+            "p99": 60.99
+          },
+          "accepted_ms": {
+            "p50": 5.437,
+            "p95": 49.226,
+            "p99": 60.99
+          },
+          "health": {
+            "200": 551
+          },
+          "controller_posts": 10,
+          "proxy_limit": 120,
+          "controller_limit": 600,
+          "proxy_peak_mib": 54.1,
+          "proxy_cpu_seconds": 8.9475,
+          "checks": {
+            "no_request_errors": true,
+            "expected_readiness": true,
+            "writes_match_applied": true,
+            "no_throttling": true
+          }
+        }
+      ]
+    }
+  ]
+}

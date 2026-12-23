@@ -204,9 +204,8 @@ are tracked separately.
   The proxy blocks administrative writes such as reset or manual ticks.
 - Fresh observations cannot establish the age of an Agent proposal. When the
   source tick is unavailable, B records `UNKNOWN_PROPOSAL_SOURCE_TICK`.
-- Local review and remote execution cannot be atomic. Contending proposals
-  receive a busy response. Measure real HTTP latency and contention separately
-  from the stepped simulator benchmark.
+- Local review and remote execution cannot be atomic. The [HTTP load test](DYNAMIC_TEST_GUIDE_ZH.md#http-并发压测)
+  separates busy responses, duplicate commands and actual Controller writes.
 
 ## Run checks
 
@@ -231,6 +230,22 @@ scores or a full Agent comparison with and without the proxy.
 For live integration use the [dynamic test guide](DYNAMIC_TEST_GUIDE_ZH.md).
 Use `scripts/summarize_request_latency.py` on saved audit logs to measure
 proxy processing time by source.
+
+For isolated HTTP load tests, install the Siemens simulator dependencies and
+place the Datacenter package at the path above. Run from the repository root.
+
+```bash
+mkdir -p logs/http-load
+python -B scripts/benchmark_http.py --quick > logs/http-load/smoke.json
+python -B scripts/benchmark_http.py > logs/http-load/repeat.json
+```
+
+Each trial launches its own loopback Controller and Proxy with disposable
+credentials and local storage. No live Agent or running service is required.
+Use `--profile quota` or `--profile paced` to test the default limits. The
+other profiles raise the limits in the test processes only. Check each run's
+`checks`, `health` and `outcomes` before quoting throughput. A nonzero exit
+signals a failed check or an interrupted run. Keep failed runs separate.
 
 ## Check expired observations
 

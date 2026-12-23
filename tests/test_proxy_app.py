@@ -3,6 +3,7 @@
 No test connects to a running simulator or sends a real device command.
 """
 from copy import deepcopy
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
 import json
 from threading import Event, Thread
@@ -514,6 +515,42 @@ class ProxyIntegrationTests(unittest.TestCase):
         self.assertIsNone(self.runtime.a._thread)
         self.assertFalse(self.runtime.worker.is_alive())
         self.assertTrue(self.runtime.ready)
+
+    def test_overlapping_post_and_sample_require_a_fresh_frame_before_next_write(self):
+        """Reproduce the short readiness drop observed in the HTTP command burst."""
+        self.assertTrue(self.runtime.sample_once())
+        posted, reading, release = Event(), Event(), Event()
+        request = self.plant.request
+
+        def overlap(method, url, **kwargs):
+            response = request(method, url, **kwargs)
+            if method == "POST":
+                posted.set()
+                if not reading.wait(3):
+                    raise TimeoutError("Expected a concurrent sample")
+            elif url.endswith("/sensors/readings"):
+                reading.set()
+                if not release.wait(3):
+                    raise TimeoutError("Expected a POST acknowledgement")
+            return response
+
+        with patch.object(self.plant, "request", side_effect=overlap), ThreadPoolExecutor(2) as pool:
+            command = pool.submit(self.runtime.command, "rack5-alarm", 1)
+            self.assertTrue(posted.wait(2))
+            sample = pool.submit(self.runtime.sample_once)
+            try:
+                self.assertEqual(command.result(timeout=2)["status"], "applied")
+                self.assertEqual(self.client.get("/proxy/health").status_code, 503)
+            finally:
+                release.set()
+            self.assertFalse(sample.result(timeout=2))
+
+        self.assertEqual(self.command("rack6-alarm").get_json()["reason"], "POST_WRITE_REFRESH_REQUIRED")
+        self.assertEqual(len(self.plant.writes), 1)
+        self.assertTrue(self.runtime.sample_once())
+        self.assertEqual(self.client.get("/proxy/health").status_code, 200)
+        self.assertEqual(self.command("rack6-alarm").get_json()["status"], "applied")
+        self.assertEqual(len(self.plant.writes), 2)
 
     def test_command_does_not_use_old_approval_while_a_refresh_is_blocked(self):
         self.assertTrue(self.runtime.sample_once())

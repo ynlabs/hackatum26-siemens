@@ -7,6 +7,7 @@
 | Configure the simulator or diagnose a fault | [Operations](OPERATIONS.md) |
 | Compare the original and updated proxy | [40 paired runs · 中文](ORIGINAL_VS_CURRENT_ZH.md) and [raw results](results/) |
 | Run a live episode or trace one request | [动态测试](DYNAMIC_TEST_GUIDE_ZH.md) · [审计日志](TRACEABLE_LOGS_ZH.md) |
+| Measure HTTP throughput, latency and command contention | [并发压测](DYNAMIC_TEST_GUIDE_ZH.md#http-并发压测) · [Baseline](results/HTTP_LOAD.json) |
 
 ## Evaluation
 
