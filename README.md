@@ -5,8 +5,8 @@ hackaTUM 2026 data center simulator. It can also propose emergency actions
 when the agent is slow. Both paths use the same review, execution and
 feedback checks.
 
-[Run the simulator](docs/OPERATIONS.md) · [Experiment guide](docs/README.md) ·
-[中文实验对照](docs/ORIGINAL_VS_CURRENT_ZH.md) · [AWS audit prototype](cloud/README.md)
+[Architecture](#how-a-command-reaches-a-device) · [Operations](docs/OPERATIONS.md) ·
+[Evaluation](docs/README.md#evaluation) · [AWS audit prototype](cloud/README.md)
 
 ## Try a failure offline
 
@@ -73,7 +73,7 @@ with seeds 4–7.
 
 Average hardware loss fell by 18.6% on the standard set. The extra fire
 cases showed a regression, and exhaust fan switching contributed 677 writes
-on the standard set. See the [paired results and per-scenario changes](docs/ORIGINAL_VS_CURRENT_ZH.md)
+on the standard set. See the [40 paired runs · 中文实验对照](docs/ORIGINAL_VS_CURRENT_ZH.md)
 before interpreting the averages.
 
 ## Verify the checkout
@@ -84,8 +84,8 @@ python -B -m scripts.verify_safety
 ```
 
 Some integration tests skip when the adjacent Siemens simulator package is
-absent. The [experiment guide](docs/README.md) explains how to rerun each
-group, what the bounded checks cover and where to find the recorded results.
+absent. See [reproduction commands](docs/README.md#reproduce-the-current-simulation-groups)
+and [bounded verification](docs/README.md#local-checks).
 
 ## Recovery and operator checks
 
@@ -94,6 +94,5 @@ single-host supervisor. A missing reply can leave a device blocked pending
 operator review. The design has no host failover or guarantee of exactly-once
 execution. All device rules are specific to the simulator.
 
-See [startup, credentials and recovery](docs/OPERATIONS.md#start-the-proxy),
-[operator checks](docs/OPERATIONS.md#recovery-and-operator-checks) and
+See [operator checks](docs/OPERATIONS.md#recovery-and-operator-checks) and
 [component origins](docs/OPERATIONS.md#integration-sources).

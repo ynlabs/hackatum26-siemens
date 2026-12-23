@@ -44,7 +44,7 @@
 
 ### 事故恢复
 
-[状态机](../b_risk/incident.py)按回合和机柜维护。一次指令回读可能触发多次采样，只有独立、连续且一致的新 tick 才能累计稳定时间。[Proxy](../proxy_app.py) 将状态和候选动作写入自动响应审计，并在 `/proxy/response` 的各机柜中提供 `incident` 和 `asset_plan`。
+[状态机](../../../b_risk/incident.py)按回合和机柜维护。一次指令回读可能触发多次采样，只有独立、连续且一致的新 tick 才能累计稳定时间。[Proxy](../../../proxy_app.py) 将状态和候选动作写入自动响应审计，并在 `/proxy/response` 的各机柜中提供 `incident` 和 `asset_plan`。
 
 | 阶段 | 触发和处理 |
 |---|---|
@@ -62,11 +62,11 @@
 - 相邻柜已出现明显危险，温度至少高 25，本柜仅单侧达到 45、峰值低于 60 且烟雾在 2 到 20 之间时，最多推迟 3 个 tick 再评估新喷淋。两侧均升温、超过独立危险阈值或已经请求喷水时，不应用这项暂缓。断电时机保持原规则。
 - 新喷淋仍要求断路器反馈至少 0.95、上下两路功率读数都不超过 0.25。保持喷淋采用原有的 0.45 上限。隔离失效仍优先请求停水。
 - 排烟仅用于模拟器。需要独立的连续两帧、烟雾至少 2、本柜与邻柜气体条件正常、疏散反馈有效、HVAC 关闭，并且本柜低温无当前或预测危险，或喷淋已经生效且隔离成立。自动风机失去前提或烟雾低于 0.5 时申请停止。重启以最近符合要求的采样为基准，至少间隔 30 tick。证据不足、故障或未确认送达均可能阻止实际执行。
-- [B 提案规则](../b_risk/proposal_policy.py)和 [C 决策内核](../c_safety_decision/kernel.py)共同审查。自动动作和表格提议走同一条发送链，发送前重新检查。仍禁止开启气体灭火、锁门、自动复电。
+- [B 提案规则](../../../b_risk/proposal_policy.py)和 [C 决策内核](../../../c_safety_decision/kernel.py)共同审查。自动动作和表格提议走同一条发送链，发送前重新检查。仍禁止开启气体灭火、锁门、自动复电。
 
 ### 系统性安全验证
 
-[验证脚本](../scripts/verify_safety.py)与[结果](SAFETY_VERIFICATION.json)分开列出各层证据。
+[验证脚本](../../../scripts/verify_safety.py)与[结果](../../results/SAFETY_VERIFICATION.json)分开列出各层证据。
 
 | 范围 | 结果与边界 |
 |---|---|
@@ -88,4 +88,4 @@ python -B scripts/verify_safety.py
 python -B scripts/benchmark_incidents.py --workers 4 > incident-rerun.json
 ```
 
-[改前数据](INCIDENT_BASELINE_24.json)来自修改前本地工作树的同口径记录，保留原始逐场关键字段。[最终数据](INCIDENT_24.json)来自[基准脚本](../scripts/benchmark_incidents.py)。模拟器使用 realistic、时间缩放 5、占用比例 1、关闭内置 guardrails。离线时钟每 tick 推进一秒。每一步先读取 Siemens Hermes 表格的数值并轮询一柜，再采样、运行自动响应、逐条审核原始提议，最后推进仿真。使用独立临时 SQLite 恢复库，审计回调不写文件。评分和事件真值只在回合结束后读取。没有启动真实 Agent、LLM 或 HTTP 服务。
+[改前数据](INCIDENT_BASELINE_24.json)来自修改前本地工作树的同口径记录，保留原始逐场关键字段。[最终数据](INCIDENT_24.json)来自[基准脚本](../../../scripts/benchmark_incidents.py)。模拟器使用 realistic、时间缩放 5、占用比例 1、关闭内置 guardrails。离线时钟每 tick 推进一秒。每一步先读取 Siemens Hermes 表格的数值并轮询一柜，再采样、运行自动响应、逐条审核原始提议，最后推进仿真。使用独立临时 SQLite 恢复库，审计回调不写文件。评分和事件真值只在回合结束后读取。没有启动真实 Agent、LLM 或 HTTP 服务。

@@ -128,5 +128,5 @@ the teammate branch's `run_b_proxy.py`, old proxy, C copy, or standalone rescue
 threads; they would create a separate path for device writes.
 
 The merge with `jiaqi_Cpart@3937493` kept the sprinkler-stop and gas-stop switching
-fixes above. See the [C/B alignment notes](../docs/C_B_PROXY_ALIGNMENT.md) for C's
+fixes above. See the [C/B alignment notes](../docs/archive/integration/C_B_PROXY_ALIGNMENT.md) for C's
 independent rules.

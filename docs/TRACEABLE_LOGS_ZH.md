@@ -1,27 +1,20 @@
-# 可追溯日志：怎么用、展示什么
+# 审计日志与命令回读
 
-新版 Proxy 会把请求、观测证据、B/C 审核和执行反馈写入 `logs/proxy/audit.jsonl`。JSONL 表示一行一条 JSON 记录；同一请求用 `request_id` 串起来，Proxy 每次启动还有独立的 `process_id`。
+[运行配置](OPERATIONS.md) · [动态测试](DYNAMIC_TEST_GUIDE_ZH.md)
 
-Assessment 更新后，记录中的 `source=agent` 表示 Agent 请求，`source=automatic` 表示 Proxy
+Proxy 会把请求、观测证据、B/C 审核和执行反馈写入 `logs/proxy/audit.jsonl`。JSONL 表示一行一条 JSON 记录；同一请求用 `request_id` 串起来，Proxy 每次启动还有独立的 `process_id`。
+
+记录中的 `source=agent` 表示 Agent 请求，`source=automatic` 表示 Proxy
 主动提出的疏散或灭火动作。两类动作共用同一套 B/C 和执行审计，也会一起导出到对应 episode。
 旧记录没有 source 字段时，不凭空推断来源。自动动作没有外部 HTTP 响应头，但同样有 request_id。
 
-## 1. 什么时候生效
+## 1. 日志位置
 
-代码修改不会更新已经运行的 Python 进程。等当前测试结束、Agent 停止后，在原 Proxy 终端按 Ctrl+C，再在仓库目录用原来的环境启动：
+代理默认追加写入 `logs/proxy/audit.jsonl`。通过 `PROXY_AUDIT_LOG` 修改路径时，确保代理和批量脚本使用同一路径。相对路径从仓库根目录计算。配置变更后，等待当前测试结束，再按[启动说明](OPERATIONS.md#launch-options)重启。旧日志缺少的观测无法事后补录。
 
-```bash
-source ../.venv/bin/activate
-python proxy_app.py
-```
+## 2. 导出单场记录
 
-默认自动保存，不需要增加 `.env` 配置。可用 `PROXY_AUDIT_LOG` 指定其他文件；相对路径从仓库根目录计算。Proxy 和批量脚本必须使用相同路径。
-
-旧测试里没有记录下来的观测，不能事后补造。旧 `agent.log` 和评分仍然保留原有价值。
-
-## 2. 新测试会多出什么
-
-仍然使用原来的批量测试命令。每场结束后，脚本会按 `episode_id` 找到相关请求，保存：
+批量脚本按 `episode_id` 汇总每场请求和诊断记录。
 
 - `proxy_audit.jsonl`：该场关联请求的完整记录，包括原始拒绝和替代动作。
 - `run_metadata.json`：增加日志导出状态、请求数、事件数和警告。
@@ -62,7 +55,7 @@ rg '复制的request_id' logs/proxy/audit.jsonl
 `automatic_response_state` 的 `request_id` 为 null，按 episode 导出并单独统计
 `proxy_audit_diagnostic_count`，不计入请求数或不完整请求数。只有诊断时导出状态为
 `diagnostics_only`；出现损坏记录等警告仍为 `partial`。字段和查看方式见
-[隔离不足响应说明](ISOLATION_RESPONSE_ZH.md)。
+[隔离不足响应说明](archive/integration/ISOLATION_RESPONSE_ZH.md)。
 
 请求可能在早期被拒绝，因而没有 B/C 或执行事件；这不等于漏记。没有获得处理锁的忙碌拒绝可能无法关联到具体场景，应在总日志按请求编号查找。未通过认证或格式验证的 HTTP 请求不属于此执行审计链。
 

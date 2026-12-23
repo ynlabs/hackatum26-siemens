@@ -15,7 +15,7 @@ class ReplayTests(unittest.TestCase):
 
     def test_results_match_all_inputs_and_preserve_every_arm(self):
         data = json.loads(FIXTURE.read_text())
-        report = json.loads((ROOT / "docs/PROPOSAL_REPLAY.json").read_text())
+        report = json.loads((ROOT / "docs/results/PROPOSAL_REPLAY.json").read_text())
         self.assertEqual((data["seed"], data["ticks"]), (report["seed"], report["ticks"]))
         self.assertEqual(list(data["proposals"]), list(CASES))
         self.assertEqual([r["scenario"] for r in report["rows"]], list(CASES))

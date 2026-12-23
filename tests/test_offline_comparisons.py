@@ -23,7 +23,7 @@ class ComparisonTests(unittest.TestCase):
                 self.assertIn(("/actuator/rack5-alarm/command", 1), writes)
 
     def test_report_is_complete_and_includes_regressions(self):
-        path = Path(__file__).resolve().parents[1] / "docs/OFFLINE_PAIRS.json"
+        path = Path(__file__).resolve().parents[1] / "docs/results/OFFLINE_PAIRS.json"
         report = json.loads(path.read_text())
         rows = report["pairs"]
         cfg = report["conditions"]
