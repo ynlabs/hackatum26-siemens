@@ -52,6 +52,7 @@ class Settings:
     read_limit: int = 120
     delivery_timeouts: Mapping[str, float] = field(default_factory=dict)
     writer_alert: float = 5.0
+    admission_wait: float = .1
 
     def __post_init__(self):
         if type(self.auto_response) is not bool:
@@ -68,6 +69,8 @@ class Settings:
             self.require_roles()
         if type(self.read_limit) is not int or not 1 <= self.read_limit <= 60000:
             raise ValueError("PROXY_FORWARDED_READS_PER_MINUTE must be an integer in [1, 60000].")
+        if not number(self.admission_wait, 0, .2):
+            raise ValueError("PROXY_ADMISSION_WAIT_SECONDS must be in [0, 0.2].")
         # 设备类型只影响多久后提醒操作员，不改变命令是否获准。
         if (not isinstance(self.delivery_timeouts, Mapping)
                 or any(name not in DEVICES or not number(delay, .001)
@@ -111,6 +114,7 @@ class Settings:
             delivery_timeouts=json.loads(env.get("PROXY_DELIVERY_TIMEOUT_BY_TYPE", "{}")),
             observation_alert=float(env.get("PROXY_OBSERVATION_ALERT_SECONDS", cls.observation_alert)),
             writer_alert=float(env.get("PROXY_WRITER_ALERT_SECONDS", cls.writer_alert)),
+            admission_wait=float(env.get("PROXY_ADMISSION_WAIT_SECONDS", cls.admission_wait)),
             auto_response=automatic == "1",
         )
         settings.require_roles()

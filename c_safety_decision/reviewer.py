@@ -20,12 +20,16 @@ FIRST_RESPONSE = frozenset(FIRST_RESPONSE_ORDER)
 
 
 @dataclass(frozen=True)
-class AssessedObservation:
+class Assessment:
     risk: dict
-    evidence: Evidence
     assessed_at: float
     controller_url: str
     revision: int
+
+
+@dataclass(frozen=True)
+class AssessedObservation(Assessment):
+    evidence: Evidence
 
 
 class UnifiedReviewer:
@@ -86,11 +90,12 @@ class UnifiedReviewer:
             old = self._assessments.get(evidence.rack_id)
             if old and (assessed_at < old.assessed_at or controller_url.rstrip("/") != old.controller_url):
                 raise ValueError("Out-of-order B result or changed controller; reset explicitly.")
+            # Keep one detached frame in SnapshotStore. Associate the risk
+            # under the same lock, then copy evidence only on actual review.
+            entry = Assessment(deepcopy(risk), assessed_at, controller_url.rstrip("/"), self._revision + 1)
             self._store.publish(evidence)
             self._revision += 1
-            self._assessments[evidence.rack_id] = AssessedObservation(
-                deepcopy(risk), self._store.current(evidence.rack_id), assessed_at, controller_url.rstrip("/"),
-                self._revision)
+            self._assessments[evidence.rack_id] = entry
 
     def _approval_guard(self, entry, generation, command, decision, actions, deadline):
         """Called under _lock AFTER audit, immediately before an approval returns.
@@ -224,7 +229,10 @@ class UnifiedReviewer:
         except ValueError:
             return result("block", "INVALID_COMMAND", "Unknown rack/device or invalid binary value.")
         with self._lock:
-            entry = deepcopy(self._assessments.get(cmd.rack))
+            meta = self._assessments.get(cmd.rack)
+            entry = None if meta is None else AssessedObservation(
+                deepcopy(meta.risk), meta.assessed_at, meta.controller_url, meta.revision,
+                self._store.current(cmd.rack))
             generation = self._generation
         if entry is None:
             return result("block", "B_ASSESSMENT_UNAVAILABLE", "B has not published risk evidence for this rack.")

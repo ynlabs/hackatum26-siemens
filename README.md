@@ -76,7 +76,10 @@ cases showed a regression, and exhaust fan switching contributed 677 writes
 on the standard set. See the [40 paired runs · 中文实验对照](docs/ORIGINAL_VS_CURRENT_ZH.md)
 before interpreting the averages.
 
-The [HTTP load test](docs/DYNAMIC_TEST_GUIDE_ZH.md#http-并发压测) records latency, throughput, busy rejections and actual Controller writes. See the [baseline](docs/results/HTTP_LOAD.json).
+The [HTTP load test](docs/DYNAMIC_TEST_GUIDE_ZH.md#http-并发压测) measures a separate
+question. It records client latency, throughput, busy rejections and actual
+Controller writes under concurrent requests. Compare the [baseline](docs/results/HTTP_LOAD.json)
+and [updated results](docs/results/HTTP_LOAD_P03.json) with `python -B scripts/compare_http.py`.
 
 ## Verify the checkout
 

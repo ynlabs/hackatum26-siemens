@@ -207,6 +207,24 @@ are tracked separately.
 - Local review and remote execution cannot be atomic. The [HTTP load test](DYNAMIC_TEST_GUIDE_ZH.md#http-并发压测)
   separates busy responses, duplicate commands and actual Controller writes.
 
+### Contention before review
+
+Only one proposal may hold the writer slot. Up to 32 unreviewed Agent requests
+may wait in arrival order for up to `PROXY_ADMISSION_WAIT_SECONDS` (default
+0.1, range 0–0.2). Set 0 and restart the Proxy to restore immediate BUSY
+responses. This budget covers admission, not the subsequent review or HTTP
+round trip. Monitoring shows the current count as `waiting_proposals` in
+`/proxy/response`. A timeout, shutdown, lost observation, change of episode or
+conflicting target change cancels the waiter. The client must reassess the
+scene before proposing again. The Proxy never stores an approval in the queue.
+
+Background sampling and automatic response take priority over waiting Agent
+requests. A scheduled sample gives a writer up to 25 ms to complete a fresh
+readback. Longer POSTs still allow sampling. A capture crossing the end of a
+POST is discarded and the sampler can fetch another frame immediately. An
+unknown delivery stays pending until reconciled. The same B/C checks, audit,
+checkpoint and final evidence deadlines apply to every newly admitted write.
+
 ## Run checks
 
 For [local drills and benchmarks](README.md), use the repository root with the
@@ -238,6 +256,7 @@ place the Datacenter package at the path above. Run from the repository root.
 mkdir -p logs/http-load
 python -B scripts/benchmark_http.py --quick > logs/http-load/smoke.json
 python -B scripts/benchmark_http.py > logs/http-load/repeat.json
+python -B scripts/compare_http.py docs/results/HTTP_LOAD.json logs/http-load/repeat.json
 ```
 
 Each trial launches its own loopback Controller and Proxy with disposable
@@ -246,6 +265,8 @@ Use `--profile quota` or `--profile paced` to test the default limits. The
 other profiles raise the limits in the test processes only. Check each run's
 `checks`, `health` and `outcomes` before quoting throughput. A nonzero exit
 signals a failed check or an interrupted run. Keep failed runs separate.
+Run `python -B scripts/compare_http.py` without arguments for the two recorded
+matrices. It checks matching workloads, driver hashes, limits and host metadata.
 
 ## Check expired observations
 

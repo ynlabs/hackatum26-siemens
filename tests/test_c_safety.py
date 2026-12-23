@@ -127,6 +127,19 @@ class StoreTests(unittest.TestCase):
         snapshot.sensors["readings"].clear()
         self.assertTrue(self.store.current(5).sensors["readings"])
 
+    def test_nested_quality_feedback_and_personnel_cannot_mutate_the_store(self):
+        source = fixture()
+        source.personnel["regions"] = [{"active": [1]}]
+        self.store.publish(source)
+        for data in (source, self.store.current(5)):
+            data.sensors["quality"]["rack5-top-smoke"].clear()
+            data.actuators["details"]["rack5-alarm"].clear()
+            data.personnel["regions"][0]["active"].clear()
+        stored = self.store.current(5)
+        self.assertEqual(stored.sensors["quality"]["rack5-top-smoke"]["status"], "good")
+        self.assertIs(stored.actuators["details"]["rack5-alarm"]["faulted"], False)
+        self.assertEqual(stored.personnel["regions"], [{"active": [1]}])
+
     def test_repeated_tick_does_not_become_fresh_again(self):
         e = fixture()
         self.store.publish(e)

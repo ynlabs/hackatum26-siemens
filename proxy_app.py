@@ -22,8 +22,8 @@ from math import ceil
 import os
 from pathlib import Path
 import re
-from threading import Event, RLock, Thread, local
-from time import monotonic
+from threading import Condition, Event, RLock, Thread, local
+from time import monotonic, perf_counter
 from uuid import uuid4
 
 from dotenv import load_dotenv
@@ -53,6 +53,7 @@ COMMAND_SOURCE = ContextVar("proxy_command_source", default="agent")
 READ_PATHS = frozenset({"health", "capabilities", "sensors/readings",
                         "actuators", "simulation/events"})
 HISTORY = re.compile(r"sensors/rack(?:[1-9]|10)-(?:top|bottom)-[a-z_]+/history")
+MAX_WAITERS = 32
 
 
 @contextmanager
@@ -79,11 +80,18 @@ class ProxyRuntime:
         self.settings = settings
         self.process_id = uuid4().hex
         self.audit = audit if audit is not None else self._console_audit
+        self._secrets = tuple(t for t in (settings.token, settings.agent_token, settings.operator_token) if t)
+        self._audit_frame = None
         self.url = settings.controller_url.rstrip("/")
         self.transport = transport
         self._http = local()
         # 状态锁保护共享数据。_writer_since 记录独占写入资格的起始时间，空闲时为 None。
         self.lock = RLock()
+        self._changed = Condition(self.lock)
+        self._waiters = deque()
+        self._admission_generation = 0
+        self._sampler_due = False
+        self._response_priority = False
         self._read_times = deque()
         self._rejected_reads = 0
         self._unavailable_since = monotonic()
@@ -137,16 +145,34 @@ class ProxyRuntime:
     def _console_audit(event):
         LOG.info("%s", json.dumps(event, ensure_ascii=False, allow_nan=False))
 
-    def _emit(self, event):
+    def _audit_copy(self, value):
+        """Detach JSON containers and mask all role credentials in a single traversal."""
+        if isinstance(value, dict):
+            return {k: self._audit_copy(v) for k, v in value.items()}
+        if isinstance(value, (list, tuple)):
+            return [self._audit_copy(v) for v in value]
+        if isinstance(value, str):
+            for token in self._secrets:
+                value = value.replace(token, "[redacted]")
+        return value
+
+    def _emit(self, event, *, observation=False):
         record = {**event, "schema_version": 1, "process_id": self.process_id,
                   "source": COMMAND_SOURCE.get(),
                   "event_id": uuid4().hex, "request_id": AUDIT_REQUEST.get(),
                   "logged_at": datetime.now(timezone.utc).isoformat(),
                   "monotonic_at": monotonic()}
         try:
-            for token in (self.settings.token, self.settings.agent_token, self.settings.operator_token):
-                if token:
-                    record = UnifiedReviewer._redact(record, token)
+            record = self._audit_copy(record)
+            if observation:
+                # The synchronous JSONL sink only serializes the detached frame.
+                # External callbacks always receive their own detached snapshot.
+                if type(self.audit) is JsonlAudit:
+                    if self._audit_frame is None:
+                        self._audit_frame = self._audit_copy(self._observation_record())
+                    record["observation"] = self._audit_frame
+                else:
+                    record["observation"] = self._audit_copy(self._observation_record())
             self.audit(record)
         except Exception:
             # Do not include exception text: a transport or sink may include secrets.
@@ -167,7 +193,7 @@ class ProxyRuntime:
                 "actuator_received_monotonic": self.actuator_at,
                 "sensor_age_unit": "simulation_ticks",
                 "simulation_tick_hz": self.settings.tick_hz,
-                "sensors": deepcopy(self.sensors), "actuators": deepcopy(self.actuators)}
+                "sensors": self.sensors, "actuators": self.actuators}
 
     def admit_forwarded_read(self):
         """One rolling budget for all pass-through paths, separate from sampling."""
@@ -228,6 +254,8 @@ class ProxyRuntime:
 
     def _begin_run(self, marker):
         # marker 来自 Controller，epoch 是本地回合标识。回合切换时丢弃旧的审核依据。
+        self._admission_generation += 1
+        self._audit_frame = None
         if self.store is not None and self.delivery.entries:
             # 若仅短暂报告 idle 或采集中途切换，先保留旧目标，完整新回合才能淘汰它们。
             self._restoring = deepcopy(self.delivery.entries)
@@ -290,11 +318,61 @@ class ProxyRuntime:
         self._stored_episode = episode
         return True
 
+    def _free(self):
+        return self._writer_since is None and not self._sampling
+
+    def _agent_turn(self):
+        return self._free() and not self._sampler_due and not self._response_priority
+
+    def _admit(self, cmd, until):
+        """Under lock. Only unreviewed Agent proposals may wait, never a permit."""
+        if cmd is None:
+            return self._free()  # Internal response never queues behind waiting Agents.
+        if self._agent_turn() and not self._waiters:
+            return True
+        if (len(self._waiters) >= MAX_WAITERS or not self._available()
+                or self.run_status != "running" or self._restoring or self.stop_event.is_set()
+                or self.audit_error or self.storage_error or until <= perf_counter()):
+            return False
+        # 等待的是当前 HTTP 请求本身。过期、跨回合或期间丢失观测都要重新提议。
+        generation = self._admission_generation
+        epoch = self.epoch
+        prior = self.actuators["details"].get(cmd.name, {}).get("commanded")
+        turn = Condition(self.lock)
+        self._waiters.append(turn)
+        admitted = False
+        try:
+            while True:
+                remaining = until - perf_counter()
+                if (remaining <= 0 or self.stop_event.is_set() or self.epoch != epoch
+                        or self._admission_generation != generation or self.audit_error
+                        or self.storage_error or self._restoring or not self._available()
+                        or self.run_status != "running"):
+                    return False
+                if self._waiters[0] is turn and self._agent_turn():
+                    # Do not undo a conflicting change that arrived during the wait.
+                    current = self.actuators["details"].get(cmd.name, {}).get("commanded")
+                    admitted = current == prior or current == cmd.value
+                    return admitted
+                if not turn.wait(remaining):
+                    return False
+        finally:
+            head = self._waiters[0] is turn
+            self._waiters.remove(turn)
+            if head and not admitted:
+                self._wake_next()
+
+    def _wake_next(self):
+        self._changed.notify_all()
+        if self._waiters:
+            self._waiters[0].notify()
+
     @contextmanager
-    def _writer_slot(self):
-        """一次只处理一个写请求。忙时立即告知调用方，避免旧提议排队后被执行。"""
+    def _writer_slot(self, cmd=None):
+        """一次只允许一项审核进入执行路径。等待期间释放共享锁。"""
+        until = perf_counter() + self.settings.admission_wait
         with self.lock:
-            acquired = self._writer_since is None and not self._sampling
+            acquired = self._admit(cmd, until)
             if acquired:
                 self._writer_since = monotonic()
         # yield 时已经释放状态锁，写入资格一直保留到 finally。
@@ -304,6 +382,7 @@ class ProxyRuntime:
             if acquired:
                 with self.lock:
                     self._writer_since = None
+                    self._wake_next()
 
     # 观测和发布
 
@@ -369,6 +448,7 @@ class ProxyRuntime:
         finally:
             with self.lock:
                 self._sampling = False
+                self._wake_next()
 
     def _check_progress(self, sensors):
         if (type(sensors.get("version")) is not int or sensors["version"] < 0
@@ -408,6 +488,7 @@ class ProxyRuntime:
             self.c.publish(risk, evidence, assessed_at=assessed_at,
                            source_version=sensors["version"], controller_url=self.url)
         self.sensors, self.actuators = deepcopy(sensors), deepcopy(actuators)
+        self._audit_frame = None
         self.risks = deepcopy(risks)
         self.sensor_at, self.actuator_at = sensor_at, actuator_at
         self.last_sample = assessed_at
@@ -421,6 +502,7 @@ class ProxyRuntime:
         self.delivery.observe(self.actuators["details"])
 
     def _invalidate(self, reason):
+        self._admission_generation += 1
         self.b.incidents.interrupt()
         if self._unavailable_since is None:
             self._unavailable_since = monotonic()
@@ -445,17 +527,19 @@ class ProxyRuntime:
         cmd = Command.parse(name, value)
         if source not in ("agent", "automatic"):
             raise ValueError("Unknown command source.")
-        with self._writer_slot() as acquired:
+        started = perf_counter()
+        with self._writer_slot(cmd if source == "agent" else None) as acquired:
             return self._logged_command(cmd, requested_value=value, source=source,
-                                        expected_epoch=expected_epoch, acquired=acquired)
+                                        expected_epoch=expected_epoch, acquired=acquired,
+                                        wait_ms=(perf_counter() - started) * 1000)
 
-    def _logged_command(self, cmd: Command, *, requested_value, source, expected_epoch, acquired):
+    def _logged_command(self, cmd: Command, *, requested_value, source, expected_epoch, acquired, wait_ms=0.):
         # 日志保留请求中的数值类型（例如 1.0），审核和执行使用校验后的整数命令。
         proposal = {"name": cmd.name, "value": requested_value}
         request_id = uuid4().hex
         with _audit_context(request_id, source):
             try:
-                self._emit({"event": "request_received", "command": proposal})
+                self._emit({"event": "request_received", "command": proposal, "admission_ms": round(wait_ms, 3)})
             except AuditWriteError:
                 return {"status": "blocked", "reason": "AUDIT_UNAVAILABLE", "request_id": request_id}
             if acquired:
@@ -571,8 +655,7 @@ class ProxyRuntime:
                 deadline = min(deadline, started + self.settings.max_age - row["age_seconds"] - .001)
         self._emit({"event": "b_review", "episode_id": self.run_marker,
                     "command": {"name": cmd.name, "value": cmd.value},
-                    "observation": self._observation_record(), "assessment": card,
-                    "deadline_monotonic": deadline})
+                    "assessment": card, "deadline_monotonic": deadline}, observation=True)
         return card, deadline
 
     def _review_c(self, cmd):
@@ -921,6 +1004,7 @@ class ProxyRuntime:
                     "observation_alert": observation_alert, "blind_seconds": round(blind_seconds, 3),
                     "delivery_timeout_seconds": self.settings.delivery_timeout,
                     "sampling": self._sampling, "writer_active": busy,
+                    "waiting_proposals": len(self._waiters),
                     "writer_seconds": round(writer_seconds, 3), "writer_overdue": writer_overdue,
                     "writer_alert_seconds": self.settings.writer_alert,
                     "ready": available and not stopped and not writer_overdue and not write_fault and not self._restoring,
@@ -1038,6 +1122,32 @@ class ProxyRuntime:
 
     # 后台线程的启动与停止
 
+    def _scheduled_sample(self):
+        # A short POST normally supplies its own full readback. Give that
+        # refresh a head start, but keep sampling during a stalled POST.
+        with self._changed:
+            self._sampler_due = True
+            previous = self.last_sample
+        try:
+            with self._changed:
+                if self._writer_since is not None:
+                    self._changed.wait_for(lambda: self._writer_since is None or self.stop_event.is_set(),
+                                           timeout=min(.025, self.settings.poll_interval))
+                if self.stop_event.is_set() or (self.last_sample != previous and self._available()):
+                    return
+            ok = self.sample_once()
+            # A frame spanning the end of a POST is ambiguous. Discard it,
+            # then try a fresh GET immediately, never replay the command.
+            if not ok and self.error == "POST_WRITE_REFRESH_REQUIRED" and not self.stop_event.is_set():
+                self.sample_once()
+        finally:
+            with self.lock:
+                self._sampler_due = False
+                if self.settings.auto_response and not self.stop_event.is_set():
+                    self._response_priority = True
+                    self._response_due.set()
+                self._wake_next()
+
     def start(self, heartbeat=None):
         if self.worker is not None:
             raise RuntimeError("Sampler already started.")
@@ -1045,7 +1155,7 @@ class ProxyRuntime:
 
         def sample_loop():
             while not self.stop_event.is_set():
-                self.sample_once()
+                self._scheduled_sample()
                 if heartbeat:
                     # 即使上游不可用，完成一次失败的采样也说明线程仍在运行。
                     heartbeat("sample" if self.settings.auto_response else "sample_only")
@@ -1053,9 +1163,6 @@ class ProxyRuntime:
                         since = self._writer_since
                     if since is not None:
                         heartbeat(("writer", monotonic() - since))
-                # 多次唤醒可以合并。只通知“有新一轮采样”，由响应线程重算候选动作。
-                if self.settings.auto_response:
-                    self._response_due.set()
                 self.stop_event.wait(self.settings.poll_interval)
 
         def response_loop():
@@ -1064,7 +1171,12 @@ class ProxyRuntime:
                 self._response_due.clear()
                 if self.stop_event.is_set():
                     return
-                self.respond_once()
+                try:
+                    self.respond_once()
+                finally:
+                    with self.lock:
+                        self._response_priority = self._response_due.is_set()
+                        self._wake_next()
 
         if self.settings.auto_response:
             self.responder = Thread(target=response_loop, name="automatic-response", daemon=True)
@@ -1074,6 +1186,10 @@ class ProxyRuntime:
 
     def stop(self):
         self.stop_event.set()
+        with self.lock:
+            for turn in self._waiters:
+                turn.notify()
+            self._changed.notify_all()
         self._response_due.set()
         for thread in (self.worker, self.responder):
             if thread:

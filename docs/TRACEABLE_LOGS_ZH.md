@@ -44,7 +44,7 @@ rg '复制的request_id' logs/proxy/audit.jsonl
 
 | 事件 | 回答什么问题 |
 |---|---|
-| `request_received` | Agent 或主动响应模块要操作哪个设备、设置什么值？ |
+| `request_received` | 要操作哪个设备、设置什么值？`admission_ms` 记录 Agent 在进入审核前获取写入资格所用的毫秒数。 |
 | `request_context` | 获得处理锁后，Proxy 关联的是哪场测试？ |
 | `b_review` | B 用了什么观测、给出什么风险判断？含当时的完整清洗后传感器和设备快照 |
 | `c_allow` / `c_intercept` | C 给出什么审核理由？`observation_ref` 指向当时实际使用的观测版本和接收时间 |
@@ -58,6 +58,8 @@ rg '复制的request_id' logs/proxy/audit.jsonl
 [隔离不足响应说明](archive/integration/ISOLATION_RESPONSE_ZH.md)。
 
 请求可能在早期被拒绝，因而没有 B/C 或执行事件；这不等于漏记。没有获得处理锁的忙碌拒绝可能无法关联到具体场景，应在总日志按请求编号查找。未通过认证或格式验证的 HTTP 请求不属于此执行审计链。
+
+新版的 `request_received` 写在等待结束后。`summarize_request_latency.py` 从这一事件开始计时，未包含 `admission_ms`。比较客户端实际等待时间时，使用 [HTTP 并发压测](DYNAMIC_TEST_GUIDE_ZH.md#http-并发压测) 的端到端延迟。
 
 ## 4. 时间和结果要准确解释
 

@@ -7,14 +7,29 @@ from unittest.mock import patch
 
 from scripts import benchmark_http as bench
 from scripts.benchmark_http import Sample, checks, classify, proposal, summarize
-from pathlib import Path
-
-RESULTS = Path(__file__).resolve().parents[1] / "docs" / "results"
+from scripts.compare_http import RESULTS, busy_rate, paired, rollup
 
 
 class HttpLoadTests(unittest.TestCase):
+    def test_comparison_requires_matching_driver_and_request_mix(self):
+        baseline = json.loads((RESULTS / "HTTP_LOAD.json").read_text())
+        after = json.loads((RESULTS / "HTTP_LOAD_P03.json").read_text())
+        pairs = paired(baseline, after)
+        self.assertEqual(len(pairs), 18)
+        self.assertEqual(rollup(baseline)["requests"], rollup(after)["requests"])
+        self.assertEqual(busy_rate(pairs[0][2]), "-")
+        mixed = next(x for x in pairs if x[:2] == ("mixed", 8))
+        self.assertEqual(busy_rate(mixed[2]), "77.8%")
+        changed = deepcopy(after)
+        changed["sha256"]["scripts/load_stack.py"] = "different"
+        with self.assertRaises(ValueError):
+            paired(baseline, changed)
+        after["groups"][0]["runs"][0]["proxy_limit"] = 1
+        with self.assertRaises(ValueError):
+            paired(baseline, after)
+
     def test_recorded_matrix_reconciles_without_machine_dependent_thresholds(self):
-        for name in ("HTTP_LOAD.json",):
+        for name in ("HTTP_LOAD.json", "HTTP_LOAD_P03.json"):
             with self.subTest(name=name):
                 self.check_report(json.loads((RESULTS / name).read_text()))
 

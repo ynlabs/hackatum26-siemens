@@ -5,7 +5,7 @@ No network calls, controller-private truth, or device writes belong here.
 """
 
 from copy import deepcopy
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from math import isfinite
 import re
 from threading import Lock
@@ -103,6 +103,26 @@ class Evidence:
             row["effective"] >= minimum_on if value else row["effective"] <= .01)
 
 
+_SCALARS = frozenset((str, int, float, bool, type(None)))
+
+
+def _copy_payload(value):
+    """Detach every mutable branch of a JSON observation, sharing only scalar leaves."""
+    if type(value) is dict:
+        return {k: v if type(v) in _SCALARS else _copy_payload(v) for k, v in value.items()}
+    if type(value) is list:
+        return [v if type(v) in _SCALARS else _copy_payload(v) for v in value]
+    return deepcopy(value)
+
+
+def _detach(evidence):
+    # Keep every rack and the original receipt times. Copy both at ingress
+    # and on read so a caller cannot mutate the store through a nested row.
+    return replace(evidence, sensors=_copy_payload(evidence.sensors),
+                   actuators=_copy_payload(evidence.actuators),
+                   personnel=_copy_payload(evidence.personnel))
+
+
 class SnapshotStore:
     """Atomic detached snapshots; episode resets cannot silently reuse old evidence."""
     def __init__(self, epoch="initial"):
@@ -119,7 +139,7 @@ class SnapshotStore:
     def publish(self, evidence):
         if type(evidence.rack_id) is not int or not 1 <= evidence.rack_id <= 10:
             raise ValueError("Invalid rack.")
-        evidence = deepcopy(evidence)
+        evidence = _detach(evidence)
         for key in ("sensor_received_at", "actuator_received_at", "personnel_received_at"):
             stamp = getattr(evidence, key)
             if stamp is not None and not number(stamp):
@@ -160,7 +180,7 @@ class SnapshotStore:
 
     def current(self, rack):
         with self._lock:
-            return deepcopy(self._racks.get(rack, Evidence(rack, self.epoch)))
+            return _detach(self._racks.get(rack, Evidence(rack, self.epoch)))
 
 
 @dataclass(frozen=True)
