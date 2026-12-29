@@ -6,13 +6,13 @@ when the agent is slow. Both paths use the same review, execution and
 feedback checks.
 
 [Architecture](#how-a-command-reaches-a-device) · [Operations](docs/OPERATIONS.md) ·
-[Evaluation](docs/README.md#evaluation) · [AWS audit prototype](cloud/README.md)
+[Evaluation](docs/README.md#evaluation)
 
 ## Try a failure offline
 
 Use Python 3.12 on macOS or Linux. Run these commands from the repository root.
 With the dependencies installed, these demos run locally without a Siemens VM,
-an AI model, a token or a cloud account.
+an AI model or a token.
 
 ```bash
 python3.12 -m venv .venv

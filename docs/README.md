@@ -52,7 +52,7 @@ The runner sends JSON to stdout and progress to stderr. Leave the experimental
 ## Local checks
 
 With the [project dependencies](../requirements.txt) installed, these checks
-run without a live Controller, VM or cloud account.
+run without a live Controller or VM.
 
 | Command | What to check |
 |---|---|
@@ -61,7 +61,6 @@ run without a live Controller, VM or cloud account.
 | `python -B scripts/recovery_lab.py` | A known pre-dispatch rejection and a lost acknowledgement require different handling. |
 | `python -B scripts/restart_lab.py` | A deliberate child exit exercises SQLite recovery and feedback reconciliation. |
 | `python -B scripts/telemetry_lab.py` | The local outbox survives an outage and deduplicates replayed summaries. |
-| `python -B scripts/cloud_lab.py` | The [AWS consumer](../cloud/README.md) runs with a fake database client. No AWS resources are provisioned. |
 | `python -B -m scripts.verify_safety` | Compare device decisions with explicitly defined expectations and detect four deliberately faulty policies. |
 
 The [recorded verification](results/SAFETY_VERIFICATION.json) covers 180,000 decisions

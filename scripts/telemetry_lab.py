@@ -1,7 +1,7 @@
-"""Offline audit replay. The two SQLite files stand in for edge and remote storage.
+"""Replay audit summaries between two temporary local SQLite databases.
 
-Only terminal request summaries cross the simulated boundary. No AWS credentials,
-network calls, device operations, or changes to the input audit file.
+Only terminal request summaries enter the outbox. The replay makes no network
+calls, operates no devices and leaves the input audit file unchanged.
 """
 import argparse
 from contextlib import closing
@@ -51,7 +51,7 @@ def count(db):
 
 
 def drain(edge, send):
-    """Release each local record only after the remote sink acknowledges it."""
+    """Release each queued record only after the receiver acknowledges it."""
     while (row := edge.execute("SELECT * FROM events ORDER BY rowid LIMIT 1").fetchone()):
         send(row)
         with edge:
